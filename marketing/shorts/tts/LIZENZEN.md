@@ -63,10 +63,12 @@ Folgen für die Pipeline, unabhängig von der Wahl:
   „Liesel“ klingt nach Roboter, „Wolfgang“ ok, aber nicht zufriedenstellend; mit höherem Tempo verspricht sich das
   Modell bei Uhrzeiten („16 Uhr zwei und fünf Uhr“). Kokoro-82M und Chatterbox-Turbo können kein Deutsch.
   Mistral Voxtral TTS: offene Gewichte CC BY-NC 4.0, braucht ≥ 16 GB Grafikspeicher; nur über die bezahlte API denkbar.
-- **30.11.2026: Qwen3-TTS, männlicher Werbesprecher** (Repo-Inhaber: von vier Werbe-Proben „der erste am besten“).
-  Die Stimme entstand einmal per Stimmentwurf (`Qwen3-TTS-12Hz-1.7B-VoiceDesign`, Beschreibung „Männlicher deutscher
-  Werbesprecher, Anfang dreißig, mittlere Tonlage, klare, präsente Stimme …“, Startwert 22). Die ersten 9,85 s dieser
-  Aufnahme liegen als Vorlage unter `referenz/qwen-werbesprecher.wav` (Text in `.txt`); jeder Satz wird daraus mit
-  `Qwen3-TTS-12Hz-1.7B-Base` geklont (`synth.py`, Engine `qwen`). Programm `qwen-tts` 0.1.1 (Apache-2.0), Modelle
-  Apache-2.0. Rechenzeit ohne Grafikkarte in der Cloud-Umgebung 11 bis 30 s je Satz.
+- **30.11.2026: Qwen3-TTS, männlicher Radiosprecher (`referenz/qwen-radiosprecher`)** (Repo-Inhaber: nach erweitertem
+  Hörtest mit vier zusätzlichen männlichen und weiblichen Stimmen sowie Klon-Test auf `feierabend-rechnen` und
+  `pausen` die bevorzugte Stimme gegenüber der früheren Vorlage `referenz/qwen-werbesprecher`). Die Stimme entstand
+  einmal per Stimmentwurf (`Qwen3-TTS-12Hz-1.7B-VoiceDesign`, Beschreibung eines warmen, souveränen deutschen
+  Radio-/Werbesprechers im Bariton, Startwert 22). Die ersten 9,15 s dieser Aufnahme liegen als Vorlage unter
+  `referenz/qwen-radiosprecher.wav` (Text in `.txt`); jeder Satz wird daraus mit `Qwen3-TTS-12Hz-1.7B-Base` geklont
+  (`synth.py`, Engine `qwen`). Programm `qwen-tts` 0.1.1 (Apache-2.0), Modelle Apache-2.0. Rechenzeit auf GTX 1060
+  6GB (`cuda`, `float16`) 3 bis 11 s je Satz, ohne Grafikkarte in der Cloud-Umgebung 11 bis 30 s je Satz.
 

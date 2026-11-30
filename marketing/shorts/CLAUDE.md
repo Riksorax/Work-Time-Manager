@@ -24,7 +24,7 @@ zweite Form: Bedienung zeigen, mit echter Wischgeste und Tipp.
 - **App bildfüllend, kein blauer Hintergrund** in App-Szenen. Nur die Schlusskarte ist die blaue Markenkarte.
 - **Nichts retuschieren.** Rote Zahlen (z. B. „Heutige Überstunden −03:21“) sind normales App-Verhalten und
   bleiben sichtbar; das Schild darf sie nicht überdecken.
-- **Stimme:** Qwen3-TTS, männlicher Werbesprecher, Vorlage `tts/referenz/qwen-werbesprecher` (Entscheidung
+- **Stimme:** Qwen3-TTS, männlicher Radiosprecher, Vorlage `tts/referenz/qwen-radiosprecher` (Entscheidung
   30.11.2026). Nur Deutsch. Ton: verkaufend, aber ehrlich (Wunsch des Inhabers: „die Stimme will die App ja quasi
   verkaufen“). OmniVoice ist nur nicht-kommerziell lizenziert und darf nicht verwendet werden; alle bis zum
   17.11.2026 gerenderten Videos tragen noch OmniVoice-Ton und werden neu vertont.

@@ -1,7 +1,7 @@
 # Einstellungen für alle Videos (#575). Gelesen von `render.mjs` und `tts/synth.py`.
 
 # Sprachsynthese (Entscheidung 30.11.2026): Qwen3-TTS (Apache-2.0), männliche Werbestimme, feste Vorlage
-# tts/referenz/qwen-werbesprecher.wav (+ .txt). Jeder Satz wird mit dem Base-Modell geklont.
+# tts/referenz/qwen-radiosprecher.wav (+ .txt). Jeder Satz wird mit dem Base-Modell geklont.
 # engine: qwen | omnivoice | piper | chatterbox. OmniVoice ist nur nicht-kommerziell lizenziert
 # (CC-BY-NC, tts/LIZENZEN.md) und darf für veröffentlichte Videos nicht verwendet werden.
 # Bei qwen und omnivoice ist `stimme` der Name einer Vorlage unter tts/referenz/ (<name>.wav + <name>.txt).
@@ -9,7 +9,7 @@
 # Bei Chatterbox ist `stimme` der Pfad einer WAV-Vorlage (leer = Standardstimme).
 stimme:
   engine: qwen
-  stimme: qwen-werbesprecher
+  stimme: qwen-radiosprecher
   sprecher:
 
 # Bild
