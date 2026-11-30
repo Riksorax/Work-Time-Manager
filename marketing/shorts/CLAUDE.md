@@ -24,10 +24,10 @@ zweite Form: Bedienung zeigen, mit echter Wischgeste und Tipp.
 - **App bildfüllend, kein blauer Hintergrund** in App-Szenen. Nur die Schlusskarte ist die blaue Markenkarte.
 - **Nichts retuschieren.** Rote Zahlen (z. B. „Heutige Überstunden −03:21“) sind normales App-Verhalten und
   bleiben sichtbar; das Schild darf sie nicht überdecken.
-- **Stimme:** Nur Deutsch. **Achtung, Stand 17.11.2026:** Die bisher gewählte Engine OmniVoice darf für Werbung
-  nicht verwendet werden (Modellgewichte CC-BY-NC, siehe `tts/LIZENZEN.md`). Videos mit dieser Stimme werden nicht
-  veröffentlicht; eine neue Stimme ist offen. Bis dahin dient die eingestellte Stimme nur der internen Abnahme von
-  Bild und Tempo.
+- **Stimme:** Qwen3-TTS, männlicher Werbesprecher, Vorlage `tts/referenz/qwen-werbesprecher` (Entscheidung
+  30.11.2026). Nur Deutsch. Ton: verkaufend, aber ehrlich (Wunsch des Inhabers: „die Stimme will die App ja quasi
+  verkaufen“). OmniVoice ist nur nicht-kommerziell lizenziert und darf nicht verwendet werden; alle bis zum
+  17.11.2026 gerenderten Videos tragen noch OmniVoice-Ton und werden neu vertont.
 - **Echte Bewegung:** Bildfolgen aus der App (Timer tickt, Gesten sind echte Gesten), keine Standbilder mit Zoom.
 - Nur Aussagen, die in `fastlane/metadata/android/de-DE/full_description.txt` stehen. Premium-Funktionen mit
   `premium: true` kennzeichnen. Keine Preise, kein iOS, keine Rechts- oder Steuerauskunft. Teaser ohne Datum und

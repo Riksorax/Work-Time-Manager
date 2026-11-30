@@ -58,8 +58,15 @@ Folgen für die Pipeline, unabhängig von der Wahl:
 
 - 15.11.2026, Repo-Inhaber: Piper und Chatterbox klingen nicht gut genug; OmniVoice war die beste Stimme.
 - 16.11.2026: Männerstimme (`omnivoice-mann`).
-- **17.11.2026: OmniVoice scheidet wegen der Lizenz (CC-BY-NC) aus.** Eine neue Stimme ist offen. Kandidaten mit
-  Lizenz für gewerbliche Nutzung: Qwen3-TTS (Apache-2.0; im Hörtest fehlerfrei, Stimmentwurf einmal erzeugen und
-  danach mit dem Base-Modell als feste Vorlage klonen), ein bezahlter Dienst mit gewerblicher Lizenz, oder selbst
-  einsprechen (`videos/de/<id>/stimme/<nr>.wav`). Bis zur Entscheidung bleibt `einstellungen.yaml` unverändert, damit
-  die Pipeline lauffähig ist; ihre Ausgabe ist nur für die interne Abnahme von Bild und Tempo.
+- **17.11.2026: OmniVoice scheidet wegen der Lizenz (CC-BY-NC) aus.**
+- 17. bis 30.11.2026: weitere Hörtests. ZONOS3-Mini (Apache-2.0) mit den deutschen Stimmen „Wolfgang“ und „Liesel“:
+  „Liesel“ klingt nach Roboter, „Wolfgang“ ok, aber nicht zufriedenstellend; mit höherem Tempo verspricht sich das
+  Modell bei Uhrzeiten („16 Uhr zwei und fünf Uhr“). Kokoro-82M und Chatterbox-Turbo können kein Deutsch.
+  Mistral Voxtral TTS: offene Gewichte CC BY-NC 4.0, braucht ≥ 16 GB Grafikspeicher; nur über die bezahlte API denkbar.
+- **30.11.2026: Qwen3-TTS, männlicher Werbesprecher** (Repo-Inhaber: von vier Werbe-Proben „der erste am besten“).
+  Die Stimme entstand einmal per Stimmentwurf (`Qwen3-TTS-12Hz-1.7B-VoiceDesign`, Beschreibung „Männlicher deutscher
+  Werbesprecher, Anfang dreißig, mittlere Tonlage, klare, präsente Stimme …“, Startwert 22). Die ersten 9,85 s dieser
+  Aufnahme liegen als Vorlage unter `referenz/qwen-werbesprecher.wav` (Text in `.txt`); jeder Satz wird daraus mit
+  `Qwen3-TTS-12Hz-1.7B-Base` geklont (`synth.py`, Engine `qwen`). Programm `qwen-tts` 0.1.1 (Apache-2.0), Modelle
+  Apache-2.0. Rechenzeit ohne Grafikkarte in der Cloud-Umgebung 11 bis 30 s je Satz.
+

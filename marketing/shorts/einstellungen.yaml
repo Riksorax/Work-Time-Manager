@@ -1,16 +1,15 @@
 # Einstellungen für alle Videos (#575). Gelesen von `render.mjs` und `tts/synth.py`.
 
-# Sprachsynthese. ACHTUNG (17.11.2026): OmniVoice ist nur nicht-kommerziell lizenziert (CC-BY-NC, siehe
-# tts/LIZENZEN.md). Videos mit dieser Stimme nicht veröffentlichen; eine neue Stimme ist offen. Die Einstellung
-# bleibt vorerst, damit die Pipeline für die Abnahme von Bild und Tempo lauffähig ist.
-# engine: omnivoice | piper | chatterbox. Bei OmniVoice ist `stimme` der Name einer Vorlage unter
-# tts/referenz/ (<name>.wav + <name>.txt): omnivoice-mann, omnivoice-frau, omnivoice-mann-tief.
-# Bei Piper ist `stimme` der Modellname unter tts/stimmen/,
-# `sprecher` die Sprecher-Nummer bei Modellen mit mehreren Sprechern (sonst leer).
+# Sprachsynthese (Entscheidung 30.11.2026): Qwen3-TTS (Apache-2.0), männliche Werbestimme, feste Vorlage
+# tts/referenz/qwen-werbesprecher.wav (+ .txt). Jeder Satz wird mit dem Base-Modell geklont.
+# engine: qwen | omnivoice | piper | chatterbox. OmniVoice ist nur nicht-kommerziell lizenziert
+# (CC-BY-NC, tts/LIZENZEN.md) und darf für veröffentlichte Videos nicht verwendet werden.
+# Bei qwen und omnivoice ist `stimme` der Name einer Vorlage unter tts/referenz/ (<name>.wav + <name>.txt).
+# Bei Piper ist `stimme` der Modellname unter tts/stimmen/, `sprecher` die Sprecher-Nummer (sonst leer).
 # Bei Chatterbox ist `stimme` der Pfad einer WAV-Vorlage (leer = Standardstimme).
 stimme:
-  engine: omnivoice
-  stimme: omnivoice-mann
+  engine: qwen
+  stimme: qwen-werbesprecher
   sprecher:
 
 # Bild

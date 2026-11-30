@@ -90,7 +90,7 @@ function browser() {
 
 function python() {
   if (process.env.SHORTS_PYTHON) return process.env.SHORTS_PYTHON;
-  for (const name of ['.venv-omnivoice', '.venv-piper']) {
+  for (const name of ['.venv-qwen', '.venv-omnivoice', '.venv-piper']) {
     // Linux/macOS: bin/python, Windows: Scripts\\python.exe
     for (const teil of [['bin', 'python'], ['Scripts', 'python.exe']]) {
       const kandidat = path.join(HIER, 'tts', name, ...teil);

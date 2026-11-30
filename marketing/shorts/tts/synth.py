@@ -163,7 +163,43 @@ def omnivoice(auftraege: list[tuple[str, Path]], stimme: dict) -> None:
         print(f"Satz {nr + 1} von {len(auftraege)} vertont ({time.monotonic() - beginn:.0f} s): {ziel.name}", flush=True)
 
 
-ENGINES: dict[str, Engine] = {"piper": piper, "chatterbox": chatterbox, "omnivoice": omnivoice}
+def qwen(auftraege: list[tuple[str, Path]], stimme: dict) -> None:
+    """Qwen3-TTS (Apache-2.0) mit fester Stimmvorlage.
+
+    `stimme` ist der Name einer Vorlage unter `tts/referenz/`: `<name>.wav` und `<name>.txt` (der darin
+    gesprochene Text, ausgeschrieben wie der Sprechtext). Jeder Satz entsteht als Klon dieser Vorlage
+    mit dem Base-Modell, damit die Stimme über alle Sätze und Videos gleich bleibt. Die Vorlage selbst
+    stammt aus einem Stimmentwurf (VoiceDesign) und ist im Repo abgelegt.
+    """
+    import soundfile
+    import torch
+    from qwen_tts import Qwen3TTSModel
+
+    name = stimme.get("stimme")
+    wav, txt = HIER / "referenz" / f"{name}.wav", HIER / "referenz" / f"{name}.txt"
+    if not name or not wav.exists() or not txt.exists():
+        raise FileNotFoundError(f"Stimmvorlage fehlt: {wav} und {txt} werden gebraucht")
+    geraet = os.environ.get("SHORTS_GERAET", "").strip().lower()
+    if geraet not in ("cpu", "cuda"):
+        geraet = "cuda" if torch.cuda.is_available() else "cpu"
+    print(f"Qwen3-TTS rechnet auf: {geraet}", flush=True)
+    modell = Qwen3TTSModel.from_pretrained(
+        "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+        device_map="cuda:0" if geraet == "cuda" else "cpu",
+        dtype=torch.float16 if geraet == "cuda" else torch.float32,
+    )
+    vorlage = modell.create_voice_clone_prompt(
+        ref_audio=str(wav), ref_text=txt.read_text(encoding="utf-8").strip()
+    )
+    for nr, (text, ziel) in enumerate(auftraege):
+        torch.manual_seed(nr)
+        beginn = time.monotonic()
+        wavs, sr = modell.generate_voice_clone(text=text, language="German", voice_clone_prompt=vorlage)
+        soundfile.write(str(ziel), wavs[0], sr, subtype="PCM_16")
+        print(f"Satz {nr + 1} von {len(auftraege)} vertont ({time.monotonic() - beginn:.0f} s): {ziel.name}", flush=True)
+
+
+ENGINES: dict[str, Engine] = {"piper": piper, "chatterbox": chatterbox, "omnivoice": omnivoice, "qwen": qwen}
 
 
 def vertone(

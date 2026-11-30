@@ -27,8 +27,8 @@ Repo-Inhabers.
 
 ## Kurzvideos (`marketing/shorts/`)
 
-**Stand 17.11.2026:** Die eingestellte Stimme (OmniVoice) ist nur nicht-kommerziell lizenziert. Videos mit ihr
-werden nicht veröffentlicht; Näheres in `marketing/shorts/tts/LIZENZEN.md`. Keine neue Stimm-Engine einsetzen, ohne
+**Stimme:** Qwen3-TTS mit fester Vorlage (`marketing/shorts/tts/referenz/qwen-werbesprecher`). OmniVoice ist nur
+nicht-kommerziell lizenziert und darf nicht verwendet werden; Näheres in `marketing/shorts/tts/LIZENZEN.md`. Keine neue Stimm-Engine einsetzen, ohne
 ihre Modellkarte vollständig gelesen und die Lizenz dort eingetragen zu haben.
 
 Die Anleitung ist `marketing/shorts/CLAUDE.md`: abgenommene Vorlage, verbindliche Entscheidungen, Ablauf in Schritten,
@@ -39,11 +39,12 @@ Einrichtung auf einem eigenen Rechner (einmalig; Flutter, Node 20 oder neuer und
 ```bash
 cd mobile && flutter pub get
 cd ../marketing/shorts && npm ci
-python3 -m venv tts/.venv-omnivoice
-tts/.venv-omnivoice/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu -r tts/requirements-omnivoice.txt
+python3 -m venv tts/.venv-qwen
+# ohne Grafikkarte .../whl/cpu, mit NVIDIA-Grafikkarte (z. B. GTX 1060) .../whl/cu126
+tts/.venv-qwen/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu torch -r tts/requirements-qwen.txt
 ```
 
-Unter Windows liegt das Python der Umgebung unter `tts\.venv-omnivoice\Scripts\python.exe` (statt `bin/python`) und
+Unter Windows liegt das Python der Umgebung unter `tts\.venv-qwen\Scripts\python.exe` (statt `bin/python`) und
 `pip` entsprechend unter `Scripts\pip.exe`; `render.mjs` findet beide Lagen von selbst. Die Pipeline ist bisher nur
 unter Linux gelaufen.
 
