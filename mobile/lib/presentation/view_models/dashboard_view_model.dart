@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
 import 'package:flutter_work_time/core/utils/network_error.dart';
+import 'package:flutter_work_time/core/utils/startup_timer.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 
 import '../../core/providers/app_review_provider.dart';
@@ -218,6 +219,12 @@ class DashboardViewModel extends Notifier<DashboardState> {
   /// der Lauf auf den heutigen Tag zurück.
   Future<void> _load(int gen, bool dayChange, {DateTime? pinnedDate}) async {
     bool stale() => gen != _initGen || !ref.mounted;
+    // Startzeit-Messung (#596): ein Ladelauf vor dem ersten Auth-Wert nutzt
+    // noch die lokalen Repositories und zählt nicht als "Dashboard zeigt
+    // Daten"; erst der Lauf danach gibt die Zusammenfassung aus.
+    final startup = StartupTimer.instance;
+    final tag = startup.authKnown ? 'dash' : 'dash_preauth';
+    startup.mark('${tag}_start');
     try {
       logger.i('[Dashboard] Initialisiere Dashboard...');
       final getTodayWorkEntry = ref.read(getTodayWorkEntryUseCaseProvider);
@@ -235,11 +242,14 @@ class DashboardViewModel extends Notifier<DashboardState> {
       }
       final workEntry = pinned ?? await getTodayWorkEntry.call();
       if (stale()) return;
+      startup.mark('${tag}_entry');
       // Async laden statt synchronem Cache-Zugriff (verhindert Race Condition bei Firebase-Login)
       final storedOvertime = await overtimeRepository.ensureOvertimeLoaded();
       if (stale()) return;
+      startup.mark('${tag}_overtime');
       final lastUpdateDate = await overtimeRepository.ensureLastUpdateLoaded();
       if (stale()) return;
+      startup.mark('${tag}_last_update');
 
       // Berechne dailyOvertime für den initialen Stand. Manuelle Überstunden
       // gehören dazu (#538): derselbe Tagesanteil wie beim Schreiben, sonst
@@ -329,6 +339,8 @@ class DashboardViewModel extends Notifier<DashboardState> {
         overtimeFreshness: overtimeRepository.overtimeFreshness,
       );
       _loadedOk = true;
+      startup.mark('${tag}_data');
+      if (tag == 'dash') startup.finish('dashboard');
       await _recalculateStateAndSave(workEntry, save: false);
       if (stale()) return;
       _startTimerIfNeeded();
@@ -352,6 +364,8 @@ class DashboardViewModel extends Notifier<DashboardState> {
                 ? DashboardLoadFailure.none
                 : DashboardLoadFailure.failed);
         state = state.copyWith(isLoading: false, loadFailure: failure);
+        startup.mark('${tag}_failed');
+        if (tag == 'dash') startup.finish('dashboard_failed');
         // Ohne Netz bleibt der Tag unbekannt (angemeldet kommen Einträge nur
         // über die API, Schreibaktionen brechen über `_ensureCurrentDay` ab).
         // Den Gleitzeit-Saldo zeigt das Dashboard trotzdem: den zuletzt

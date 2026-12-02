@@ -16,6 +16,7 @@ import 'settings_sync_provider.dart';
 import 'clock_provider.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/utils/logger.dart';
+import '../../core/utils/startup_timer.dart';
 import '../../core/utils/timezone_utils.dart';
 import '../../data/datasources/remote/api_client.dart';
 import '../../data/datasources/remote/api_data_source.dart';
@@ -95,7 +96,9 @@ FirestoreDataSource firestoreDataSource(Ref ref) {
 
 @Riverpod(keepAlive: true)
 http.Client httpClient(Ref ref) {
-  final client = http.Client();
+  // Misst in der Startphase die Dauer je API-Anfrage (#596), sonst nur
+  // Durchreichen.
+  final client = StartupTimingClient(http.Client());
   ref.onDispose(client.close);
   return client;
 }

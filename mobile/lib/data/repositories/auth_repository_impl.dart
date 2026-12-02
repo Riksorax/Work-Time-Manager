@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import '../../core/utils/logger.dart';
 import '../../core/utils/revenuecat_state.dart';
+import '../../core/utils/startup_timer.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/remote/firestore_datasource.dart';
@@ -24,7 +25,10 @@ class AuthRepositoryImpl implements AuthRepository {
       if (_isRcInitialized) {
         if (firebaseUser != null) {
           try {
-            await Purchases.logIn(firebaseUser.uid);
+            // Startzeit-Messung (#596): der Auth-Wert wartet auf diesen
+            // Aufruf, das Dashboard damit auch.
+            await StartupTimer.instance
+                .measure('rc_login', () => Purchases.logIn(firebaseUser.uid));
           } catch (e) {
             // Erwarteter Fehlerfall (kein gültiger Key oder Netzwerkproblem) –
             // bewusst nicht als Fehler geloggt (siehe #207), nur zur
@@ -33,7 +37,8 @@ class AuthRepositoryImpl implements AuthRepository {
           }
         } else {
           try {
-            await Purchases.logOut();
+            await StartupTimer.instance
+                .measure('rc_logout', () => Purchases.logOut());
           } catch (e) {
             // Wird geworfen wenn der RC-User anonym ist – erwartet, siehe oben.
             logger.d('[Auth] RevenueCat logOut übersprungen: $e');
