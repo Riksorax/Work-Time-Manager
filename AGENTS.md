@@ -27,6 +27,8 @@ Repo-Inhabers.
 
 ## Kurzvideos (`marketing/shorts/`)
 
+**Aktueller Stand und nächste Aufgabe: `marketing/shorts/UEBERGABE.md` zuerst lesen.**
+
 **Stimme:** Qwen3-TTS mit fester Vorlage (`marketing/shorts/tts/referenz/qwen-radiosprecher`). OmniVoice ist nur
 nicht-kommerziell lizenziert und darf nicht verwendet werden; Näheres in `marketing/shorts/tts/LIZENZEN.md`. Keine neue Stimm-Engine einsetzen, ohne
 ihre Modellkarte vollständig gelesen und die Lizenz dort eingetragen zu haben.
