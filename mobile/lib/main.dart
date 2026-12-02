@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show Timer, unawaited;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -18,6 +18,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'domain/entities/user_entity.dart';
 import 'domain/utils/assistant_query.dart';
 import 'domain/utils/timer_action.dart';
 import 'core/providers/app_lock_provider.dart';
@@ -32,6 +33,7 @@ import 'core/services/timer_action_inbox.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_navigator.dart';
 import 'core/utils/revenuecat_state.dart';
+import 'core/utils/startup_timer.dart';
 import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
 import 'presentation/view_models/assistant_query_view_model.dart';
@@ -51,37 +53,52 @@ void _openDashboard() {
   );
 }
 
+/// Spätester Zeitpunkt für die Start-Zusammenfassung (#596), falls das
+/// Dashboard keine Daten zeigt (z. B. App sofort wieder verlassen).
+const _startupSummaryTimeout = Duration(seconds: 60);
+
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  // Startzeit-Messung (#596): ganz am Anfang starten. Die Marken kosten nur
+  // eine Stopwatch-Abfrage; die Zusammenfassung erscheint einmal als
+  // `[Startup] …`, wenn das Dashboard zum ersten Mal Daten zeigt.
+  final startup = StartupTimer.instance..start();
+  startup.measureSync('binding', WidgetsFlutterBinding.ensureInitialized);
 
   // Edge-to-Edge auf allen Android-Versionen (#468), vor dem ersten Frame.
-  await enableEdgeToEdge();
+  await startup.measure('edge_to_edge', enableEdgeToEdge);
 
   // SharedPreferences früh laden, damit eine manuelle Zeitzone-Überschreibung
   // (siehe #221) schon vor der Zeitzone-Initialisierung verfügbar ist.
-  final prefs = await SharedPreferences.getInstance();
+  final prefs = await startup.measure('prefs', SharedPreferences.getInstance);
 
   // App-Sperre (#375): Sperr-Werte liegen im sicheren Speicher (Ausnahme zur
   // Prefs-Regel, nur für Secrets). Der Ladevorgang samt Migration läuft
   // parallel zur restlichen Initialisierung und wird unmittelbar vor `runApp`
   // abgewartet, damit der erste Build den Sperrzustand schon kennt. `load`
   // wirft nie und hat ein Zeitlimit.
-  final lockStoreFuture = AppLockStore.load(prefs: prefs);
+  final lockStoreFuture =
+      startup.measure('lock_load', () => AppLockStore.load(prefs: prefs));
 
   // Initialize timezone
-  tz_data.initializeTimeZones();
-  await applyTimezone(prefs.getString(timezoneOverridePrefsKey));
+  startup.measureSync('tz_data', tz_data.initializeTimeZones);
+  await startup.measure('tz_apply',
+      () => applyTimezone(prefs.getString(timezoneOverridePrefsKey)));
 
   // Beide unterstützten Sprachen laden (siehe #221) - unabhängig von der
   // aktuellen Auswahl, damit ein Sprachwechsel zur Laufzeit ohne erneutes
   // Nachladen funktioniert.
-  await initializeDateFormatting('de_DE', null);
-  await initializeDateFormatting('en_US', null);
+  await startup.measure('date_format', () async {
+    await initializeDateFormatting('de_DE', null);
+    await initializeDateFormatting('en_US', null);
+  });
   final locale = prefs.getString('locale') ?? 'de';
   Intl.defaultLocale = locale == 'en' ? 'en_US' : 'de_DE';
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+  await startup.measure(
+    'firebase',
+    () => Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    ),
   );
 
   // Crash-/Fehler-Tracking (siehe #207): Crashlytics ist nur auf
@@ -92,6 +109,7 @@ Future<void> main() async {
       FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
       return true;
     };
+    startup.mark('crashlytics');
   }
 
   // RevenueCat Setup
@@ -99,7 +117,8 @@ Future<void> main() async {
   // da wir im Web aktuell keine Zahlungen unterstützen und die Initialisierung
   // ohne gültigen Web-Billing-Key sonst zu einem Absturz führt.
   if (!kIsWeb) {
-    await Purchases.setLogLevel(LogLevel.debug);
+    await startup.measure(
+        'rc_log_level', () => Purchases.setLogLevel(LogLevel.debug));
 
     // Lese Keys aus Environment Variables (via --dart-define)
     const rcAndroidKey = String.fromEnvironment('RC_ANDROID_KEY');
@@ -113,7 +132,8 @@ Future<void> main() async {
 
     if (activeKey != null) {
       try {
-        await Purchases.configure(PurchasesConfiguration(activeKey));
+        await startup.measure('rc_configure',
+            () => Purchases.configure(PurchasesConfiguration(activeKey)));
         revenueCatConfigured = true;
       } catch (e, stackTrace) {
         logger.e('RevenueCat-Konfiguration fehlgeschlagen',
@@ -129,9 +149,12 @@ Future<void> main() async {
   const String kWebRecaptchaSiteKey =
       String.fromEnvironment('RECAPTCHA_SITE_KEY');
 
-  await AppBootstrap.ensureInitializedForEnv(
-    webRecaptchaSiteKey:
-        kWebRecaptchaSiteKey.isEmpty ? null : kWebRecaptchaSiteKey,
+  await startup.measure(
+    'app_check',
+    () => AppBootstrap.ensureInitializedForEnv(
+      webRecaptchaSiteKey:
+          kWebRecaptchaSiteKey.isEmpty ? null : kWebRecaptchaSiteKey,
+    ),
   );
 
   // Timer-Aktionen von außen (Notification-Buttons, App-Shortcuts, #274):
@@ -168,32 +191,42 @@ Future<void> main() async {
 
   // Initialize notification service with deep-link callback
   final notificationService = NotificationService();
-  await notificationService.initialize(
-    onNotificationTap: (payload) {
-      if (payload == 'open_dashboard') {
-        _openDashboard();
-      }
-    },
-    onTimerAction: onTimerAction,
+  await startup.measure(
+    'notif_init',
+    () => notificationService.initialize(
+      onNotificationTap: (payload) {
+        if (payload == 'open_dashboard') {
+          _openDashboard();
+        }
+      },
+      onTimerAction: onTimerAction,
+    ),
   );
 
   // Kaltstart über einen Notification-Button: das Plugin ruft den Callback dann
   // nicht auf, die Aktion steckt in den Start-Details.
-  final launchAction = await notificationService.launchTimerAction();
+  final launchAction = await startup.measure(
+      'launch_action', notificationService.launchTimerAction);
   if (launchAction != null) inbox.push(launchAction);
 
   // App-Icon-Shortcuts und Assistant-Intents (nur Android; ein Kaltstart-
   // Shortcut kommt direkt nach `initialize` an den Handler).
   final shortcutService = ShortcutService();
-  await shortcutService.initialize(onTimerAction, onQuery: onAssistantQuery);
-  await shortcutService.setShortcuts(
-      lookupAppLocalizations(Locale(prefs.getString('locale') ?? 'de')));
+  await startup.measure(
+      'shortcut_init',
+      () =>
+          shortcutService.initialize(onTimerAction, onQuery: onAssistantQuery));
+  await startup.measure(
+      'shortcut_set',
+      () => shortcutService.setShortcuts(
+          lookupAppLocalizations(Locale(prefs.getString('locale') ?? 'de'))));
 
   // Request notification permissions
-  await notificationService.requestPermissions();
+  await startup.measure(
+      'notif_permission', notificationService.requestPermissions);
 
   // Der Sperrzustand entscheidet, ob Erinnerungs-Buttons im Hintergrund laufen.
-  final lockStore = await lockStoreFuture;
+  final lockStore = await startup.measure('lock_wait', () => lockStoreFuture);
 
   // Reschedule notifications if enabled
   final notificationsEnabled = prefs.getBool('notifications_enabled') ?? false;
@@ -215,29 +248,42 @@ Future<void> main() async {
 
     logger.i(
         'Scheduling daily reminder with time: $notificationTime, days: $notificationDays, checkWorkStart: $notifyWorkStart, checkWorkEnd: $notifyWorkEnd, checkBreaks: $notifyBreaks');
-    await notificationService.scheduleDailyReminder(
-      time: notificationTime,
-      days: notificationDays,
-      checkWorkStart: notifyWorkStart,
-      checkWorkEnd: notifyWorkEnd,
-      checkBreaks: notifyBreaks,
-      // Ohne App-Sperre laufen die Buttons im Hintergrund (#485).
-      headlessActions: !(lockStore.getBool(AppLockKeys.enabled) == true &&
-          lockStore.getString(AppLockKeys.pinHash) != null),
-      l10n: lookupAppLocalizations(Locale(prefs.getString('locale') ?? 'de')),
+    await startup.measure(
+      'reminder_schedule',
+      () => notificationService.scheduleDailyReminder(
+        time: notificationTime,
+        days: notificationDays,
+        checkWorkStart: notifyWorkStart,
+        checkWorkEnd: notifyWorkEnd,
+        checkBreaks: notifyBreaks,
+        // Ohne App-Sperre laufen die Buttons im Hintergrund (#485).
+        headlessActions: !(lockStore.getBool(AppLockKeys.enabled) == true &&
+            lockStore.getString(AppLockKeys.pinHash) != null),
+        l10n: lookupAppLocalizations(Locale(prefs.getString('locale') ?? 'de')),
+      ),
     );
   }
 
-  runApp(
-    ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        appLockStoreProvider.overrideWithValue(lockStore),
-        shortcutServiceProvider.overrideWithValue(shortcutService),
-      ],
-      child: const MyApp(),
+  startup.measureSync(
+    'run_app',
+    () => runApp(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appLockStoreProvider.overrideWithValue(lockStore),
+          shortcutServiceProvider.overrideWithValue(shortcutService),
+        ],
+        child: const MyApp(),
+      ),
     ),
   );
+  // Erstes Bild (#596): nach dem Aufbau des ersten Frames und nachdem es
+  // tatsächlich auf dem Bildschirm ist.
+  WidgetsBinding.instance
+      .addPostFrameCallback((_) => startup.mark('first_frame'));
+  unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized
+      .then((_) => startup.mark('first_raster')));
+  Timer(_startupSummaryTimeout, () => startup.finish('timeout'));
 }
 
 class MyApp extends ConsumerStatefulWidget {
@@ -248,15 +294,38 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
+  ProviderSubscription<AsyncValue<UserEntity?>>? _startupAuthSub;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Startzeit-Messung (#596): erster bekannter Auth-Status. Nur in der
+    // Startphase, danach wird der Listener wieder geschlossen.
+    if (StartupTimer.instance.isActive) {
+      _startupAuthSub = ref.listenManual<AsyncValue<UserEntity?>>(
+        authStateProvider,
+        (_, next) {
+          if (!next.hasValue) return;
+          StartupTimer.instance.markAuth(signedIn: next.value != null);
+          _startupAuthSub?.close();
+          _startupAuthSub = null;
+        },
+        fireImmediately: true,
+      );
+      // Mit `fireImmediately` kann der Wert schon da sein, bevor die
+      // Subscription zugewiesen ist.
+      if (StartupTimer.instance.authKnown) {
+        _startupAuthSub?.close();
+        _startupAuthSub = null;
+      }
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _startupAuthSub?.close();
     super.dispose();
   }
 

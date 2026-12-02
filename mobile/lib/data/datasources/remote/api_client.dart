@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import 'package:flutter_work_time/core/config/api_config.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
+import 'package:flutter_work_time/core/utils/startup_timer.dart';
 import '../../../domain/entities/break_entity.dart';
 import '../../../domain/entities/home_office_report.dart';
 import '../../../domain/entities/insights_report.dart';
@@ -51,6 +52,10 @@ class ApiClient {
     final user = _auth.currentUser;
     if (user == null) throw NotSignedInException(op);
     final String? token;
+    // Startzeit-Messung (#596): Token-Zeit getrennt von der HTTP-Zeit
+    // (`StartupTimingClient`), nur in der Startphase; [op] ist ein fester
+    // Methodenname, keine Nutzerdaten.
+    final startupSpan = StartupTimer.instance.spanStart();
     try {
       token = await user.getIdToken();
     } on firebase.FirebaseAuthException catch (e) {
@@ -58,6 +63,8 @@ class ApiClient {
       // abgemeldet: derselbe Fall wie oben, nur einen Moment später.
       if (e.code == 'no-current-user') throw NotSignedInException(op);
       rethrow;
+    } finally {
+      StartupTimer.instance.spanEnd('token $op', startupSpan);
     }
     return {
       'Content-Type': 'application/json',

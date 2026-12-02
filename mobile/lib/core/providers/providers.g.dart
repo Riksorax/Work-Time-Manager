@@ -258,7 +258,7 @@ final class HttpClientProvider
   }
 }
 
-String _$httpClientHash() => r'7ec49beae0f15115de79f9aa98dbd250130e26d8';
+String _$httpClientHash() => r'619710c2cd3c11673d266a991d4df9324875a3e8';
 
 @ProviderFor(apiClient)
 const apiClientProvider = ApiClientProvider._();
