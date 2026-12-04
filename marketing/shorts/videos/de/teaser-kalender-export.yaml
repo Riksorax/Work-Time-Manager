@@ -1,0 +1,28 @@
+# Video (#575): Teaser für Android-Kalender-Export (#275, Free).
+# Regeln geprüft gegen thoughts/video-shorts-plan.md (Regel 6 & S5) und marketing/shorts/CLAUDE.md:
+# - Baustein „Kommt bald“ (art: teaser), keine nachgebaute Oberfläche einer künftigen Funktion.
+# - Kein Datum, keine Umfangs-Zusage.
+# - Einstieg über echte laufende App-Folge (kalender_nachtrag, erster Abschnitt am Kalender).
+id: teaser-kalender-export
+titel: Arbeitszeiten im Android-Kalender – kommt bald
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.338 }
+
+szenen:
+  - art: app
+    folge: kalender_nachtrag
+    bis: 95
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Deine Arbeitszeiten\ndirekt im\nAndroid-Kalender?"
+    saetze:
+      - "Du möchtest deine Arbeitszeiten auch direkt in deinem Android-Kalender sehen?"
+
+  - art: teaser
+    text: Arbeitszeiten in den Android-Kalender exportieren.
+    saetze:
+      - "Das hier kommt bald: Exportiere deine erfassten Zeiten direkt in deinen Android-Kalender."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

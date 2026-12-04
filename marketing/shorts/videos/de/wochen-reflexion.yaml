@@ -1,0 +1,39 @@
+# Video (#575): Wochen-Reflexion (Premium). Eine Aussage, nur Berichte -> Wöchentlich.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „BERICHTE, TREND & PROGNOSE (PREMIUM)“: „Wochen-Reflexion: Halte fest, was gut lief und was schwer war“.
+id: wochen-reflexion
+titel: Freitag Feierabend – Wochen-Reflexion in Sekunden
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.3 }
+  # Titel + erstes Reflexionsfeld „Was lief gut?“ im Dialog (y 445–910 px, <= 1068 px),
+  # endet sauber oberhalb von „Was war anstrengend?“, Schild „KW 45“ sauber darunter.
+  reflexion_felder: { x: 0.085, y: 0.232, breite: 0.83, hoehe: 0.242 }
+
+szenen:
+  - art: app
+    folge: wochen_reflexion_dialog
+    premium: true
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Freitag Feierabend –\nwas lief diese Woche\neigentlich gut?"
+    saetze:
+      - "Freitag Feierabend – was lief diese Woche eigentlich gut?"
+
+  - art: app
+    folge: wochen_reflexion_dialog
+    premium: true
+    tipp: { auf: reflexion_knopf }
+    saetze:
+      - "Mit Premium tippst du im Wochenbericht auf Wochen-Reflexion."
+
+  - art: app
+    folge: wochen_reflexion_dialog
+    premium: true
+    zoom: { auf: reflexion_felder, faktor: 1.0 }
+    hervorhebung: { auf: reflexion_felder, zeile: Wochen-Reflexion, wert: "KW 45", nach: dialog_offen, bei: 0 }
+    saetze:
+      - "Was lief gut, was war schwer – dein Rückblick für Kalenderwoche 45."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

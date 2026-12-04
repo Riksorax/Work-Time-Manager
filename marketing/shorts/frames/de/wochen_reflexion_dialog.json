@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 335,
+  "marken": {
+    "tipp": 140,
+    "dialog_offen": 167
+  },
+  "ausschnitte": {
+    "reflexion_knopf": {
+      "x": 0.2124,
+      "y": 0.2867,
+      "breite": 0.28,
+      "hoehe": 0.0273
+    },
+    "reflexion_dialog": {
+      "x": 0.0971,
+      "y": 0.2324,
+      "breite": 0.8058,
+      "hoehe": 0.5352
+    }
+  }
+}

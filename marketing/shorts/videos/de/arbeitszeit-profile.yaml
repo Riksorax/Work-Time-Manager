@@ -1,0 +1,41 @@
+# Video (#575): Zusätzliches Arbeitszeit-Profil (Premium). Eine Aussage, nur Dashboard.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „ARBEITSZEIT-PROFILE (PREMIUM)“: „Hauptjob und Nebenjob oder getrennte Projekte? Lege zusätzliche
+# Profile mit eigenen Sollstunden, Arbeitstagen und getrennten Zeitkonten an.“
+# Wichtig: Premium erlaubt genau ein zusätzliches Profil (Standard + Nebenjob = 2 Profile).
+id: arbeitszeit-profile
+titel: Hauptjob und Nebenjob sauber getrennt in einer App
+
+ausschnitte:
+  # Timer + Brutto-Zeile; Platte deckt Überstunden + Feierabend + Gleitzeit-Zeile sauber bis vor Startzeit (y 1030).
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.138 }
+  # Titel + Eingabefeld „Nebenjob“ im Dialog „Neues Profil“ (y 640–1053 px, <= 1094 px),
+  # damit das 370-px-Schild „Getrennt“ sauber darunter (y 1089–1459 <= 1500) steht.
+  profil_feld: { x: 0.145, y: 0.333, breite: 0.71, hoehe: 0.215 }
+
+szenen:
+  - art: app
+    folge: profile_wechseln
+    premium: true
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Hauptjob und\nNebenjob –\nin einem Konto?"
+    saetze:
+      - "Hauptjob und Nebenjob – aber alles läuft im selben Zeitkonto?"
+
+  - art: app
+    folge: profile_wechseln
+    premium: true
+    saetze:
+      - "Mit Premium legst du ein zusätzliches Arbeitszeit-Profil an."
+
+  - art: app
+    folge: profile_wechseln
+    premium: true
+    zoom: { auf: profil_feld, faktor: 1.0 }
+    hervorhebung: { auf: profil_feld, zeile: Arbeitszeit-Profile, wert: "Getrennt", nach: dialog_offen, bei: 0 }
+    saetze:
+      - "Eigene Sollstunden, eigenes Zeitkonto – ein Tipp zum Wechseln."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."
