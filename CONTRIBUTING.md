@@ -129,6 +129,12 @@ Mit Claude Code: `/release <Version> <Charakter>`.
 8. **Zurückmergen:** `main` nach `develop` mergen,
    Commit `Merge branch 'main' into develop (Version <Version> zurückmergen)`.
 9. Release-Branch löschen.
+10. **Video-Shorts aktualisieren (optional bei Minor-Releases mit UI-Änderungen oder neuen Funktionen):**
+    Hat sich eine in `marketing/shorts/` gezeigte Seite sichtbar geändert, die App-Bilder bzw.
+    Bildfolgen neu erzeugen (`flutter test tool/shorts_frames` / `tool/shorts_sequences` aus
+    `mobile/`); für die wichtigste neue Funktion ein Video in `marketing/shorts/videos/de/` samt
+    Beitragstext anlegen (`marketing/shorts/THEMEN.md`) und über den manuellen Workflow
+    **„Video-Shorts rendern“** (`.github/workflows/shorts.yml`) als MP4-Artefakt rendern.
 
 **Versionsregel ab 1.6:** `x.y.0` bringt neue Funktionen, jede Patch-Version (`x.y.1`, `x.y.2`, ...)
 enthält nur Bugfixes. Treten nach einem Release Fehler auf, steigt die Version auf `x.y.1`; ein
