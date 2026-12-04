@@ -40,6 +40,7 @@ Firestore-Integrationstests übersprungen (`SkippableFact`) — das ist erwartet
 | DELETE | `/api/work-entries/{year}/{month}/{day}` | Tag löschen |
 | GET / PUT | `/api/overtime` | Gleitzeit-Saldo lesen/speichern (`minutes`, PUT optional `keepLastUpdated`, #406) |
 | GET / PUT | `/api/settings` | Einstellungen lesen/speichern |
+| PATCH | `/api/settings` | Einstellungen teilweise speichern (#597): nur gesetzte Felder werden gemergt, Antwort wie GET; ungültig/leer/unbekanntes Feld = 400 (Problem-Details mit `code`, `field`) |
 | GET | `/api/profile` | Premium-Status |
 | GET | `/api/reports/daily/{year}/{month}/{day}` | Tagesstatistik |
 | GET | `/api/reports/weekly/{year}/{month}/{day}` | Wochenbericht |
@@ -64,6 +65,25 @@ Firestore-Integrationstests übersprungen (`SkippableFact`) — das ist erwartet
 **Home-Office (#277):** `WorkEntryDto.isHomeOffice` (`bool?`) ↔ `days.{d}.isHomeOffice` (bool, Root und `profiles/{id}`, kein neuer Pfad, keine Rules/Migration). GET liefert immer `true`/`false` (fehlendes Feld = `false`). PUT: `true`/`false` wird geschrieben (`false` überschreibt ein gespeichertes `true`), `null`/fehlend (alte Clients) lässt den gespeicherten Wert unangetastet: `WorkEntryRepository.SaveAsync` schreibt per `SetOptions.MergeFields(FirestoreMappings.DayMergeFields(...))` statt `MergeAll`, die Feldliste enthält `days.{d}.isHomeOffice` nur bei gesetztem Flag. Neue `DayData`-Felder müssen in `DayMergeFields` ergänzt werden (Drift-Test). Der Server validiert nicht nach Typ; Clients ignorieren das Flag bei `vacation/sick/holiday`. Keine Report-/Rechenlogik-Änderung. Deploy-Reihenfolge: API vor Clients.
 
 **Arbeitsorte (#526):** `WorkEntryDto.workLocations` (`string[]?`) ↔ `days.{d}.workLocations` (Array von Strings, Root und `profiles/{id}`, kein neuer Pfad, keine Rules/Migration; Altdokumente bleiben feldfrei, solange kein Client das Feld sendet). GET liefert immer eine Liste (fehlendes Feld = `[]`, nie `null`). PUT: `null`/fehlend (alte Clients, Schnelleintrag, Batch) lässt die gespeicherten Orte unangetastet (`DayMergeFields` nimmt den Pfad nur bei gesetztem Feld auf), `[]` entfernt das Feld (`WorkEntryRepository.SaveAsync`: Batch aus `Set` mit `MergeFields` und `Update` mit `FieldValue.Delete` auf `days.{d}.workLocations`, analog `bundesland`), eine Liste ersetzt die gespeicherte (Reihenfolge bleibt). Das Backend trimmt und verwirft Duplikate (ohne Beachtung der Groß-/Kleinschreibung, der erste bleibt, `NormalizeWorkLocations`). Validierung `FirestoreMappings.IsValidWorkLocations` nach dem Trimmen: höchstens 5 Einträge (nach Duplikat-Entfernung), keiner leer, keiner länger als 60 Zeichen, sonst 400 aus `PUT /api/work-entries` (einziger Schreib-Endpunkt für Einträge). Einstellungen je Profil in `settings/current`: `SettingsDto.showWorkLocationOnDashboard` (`bool?`, fehlt = `false`) und `showHomeOfficeOnDashboard` (`bool?`, fehlt = `true`); GET liefert immer einen konkreten Wert, PUT mit `null`/fehlend lässt den gespeicherten Wert unangetastet (`SettingsMergeFields`, Muster `vacationDaysPerYear`). Keine Report-/Rechenlogik-Änderung. Deploy-Reihenfolge: API vor Clients.
+
+**Einstellungen per PATCH (#597, Teil A1 der Planung #536/#597/#580):** `PATCH /api/settings?profileId=` mit Body
+`SettingsPatchDto` (alle Felder optional, Namen und Bedeutung wie `SettingsDto`, plus `effectiveDate`). Nur gesetzte Felder
+werden in `settings/current` (bzw. `profiles/{id}/settings/current`) geschrieben, in **einem** Schreibvorgang ohne vorheriges
+Lesen (`SettingsRepository.PatchAsync`: `SetAsync` mit `SetOptions.MergeAll` auf das Wörterbuch aus
+`FirestoreMappings.SettingsPatchFields`); alle anderen Felder bleiben unverändert, ein fehlendes Dokument wird mit den gesetzten
+Feldern angelegt. Zwei Patches verschiedener Felder überschreiben sich nicht; gleiches Feld: letzter Schreiber gewinnt. `null`
+gilt als nicht gesetzt, `false`/`0` sind Werte. `bundesland: ""` löscht das Feld (`FieldValue.Delete` im selben Merge).
+Prüfung je Feld (`SettingsPatchRequest`, Regeln in `FirestoreMappings.IsValid*`): `weeklyTargetHours` 0–168, `workdays`
+mindestens ein ISO-Wochentag 1–7 ohne Duplikate (leer = 400, weil Clients und `ResolveWorkdays` leer als Mo–Fr lesen),
+`notificationTime` genau `HH:mm` 00:00–23:59, `notificationDays` 1–7 ohne Duplikate (leer erlaubt), `vacationDaysPerYear`
+0–366, `bundesland` Whitelist oder `""`, `effectiveDate` `yyyy-MM-dd` 2000–2100. Feldnamen ohne Beachtung der
+Groß-/Kleinschreibung (wie PUT). Fehler → 400 als Problem-Details mit `code` (`invalid_json`: kein JSON-Objekt/leerer Body,
+`unknown_field`, `invalid_value`: Typ oder Bereich, `empty_patch`: kein Einstellungsfeld gesetzt, auch nur `effectiveDate`) und
+`field` (oder `null`); ein ungültiges Feld verwirft den ganzen Patch (nichts wird geschrieben). Antwort 200: vollständiges
+`SettingsDto` nach dem Merge (wie GET). `effectiveDate` (Bezugstag des Clients) wird geprüft, aber bis zur Soll-Historie (#536,
+Teil A3, Frage F3) weder gespeichert noch ausgewertet. Neue `SettingsDto`-Felder müssen in `SettingsPatchDto` und
+`SettingsPatchFields` ergänzt werden (Drift-Test `KnownFields_CoverAllSettingsDtoFieldsPlusEffectiveDate`). `PUT /api/settings`
+bleibt unverändert (ältere Clients). Deploy-Reihenfolge: API vor Clients.
 
 **Multi-Profile (`profileId`, siehe #239):** `work-entries`/`overtime`/`settings`/`reports`-Endpunkte akzeptieren optional `?profileId=...` (Query-Parameter). Fehlt er oder ist er `"default"`, wird der bestehende, nicht migrierte Pfad verwendet — vollständig abwärtskompatibel für bestehende Clients ohne den Parameter.
 

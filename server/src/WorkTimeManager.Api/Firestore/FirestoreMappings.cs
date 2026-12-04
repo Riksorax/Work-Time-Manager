@@ -175,6 +175,57 @@ internal static class FirestoreMappings
         return fields.ToArray();
     }
 
+    /// <summary>
+    /// Firestore-Felder eines Teil-Updates (<c>PATCH /api/settings</c>, #597): nur die gesetzten
+    /// Felder, mit ihren Firestore-Namen. <c>bundesland: ""</c> wird zu <see cref="FieldValue.Delete"/>.
+    /// Wird mit <c>SetOptions.MergeAll</c> geschrieben, damit alle anderen Felder unberührt bleiben.
+    /// <c>effectiveDate</c> wird nicht gespeichert (Soll-Historie folgt mit #536).
+    /// </summary>
+    public static Dictionary<string, object> SettingsPatchFields(SettingsPatchDto patch)
+    {
+        var fields = new Dictionary<string, object>(StringComparer.Ordinal);
+        if (patch.WeeklyTargetHours is { } hours) fields["weeklyTargetHours"] = hours;
+        if (patch.Workdays is { } workdays) fields["workdays"] = workdays.ToList();
+        if (patch.NotificationsEnabled is { } enabled) fields["notificationsEnabled"] = enabled;
+        if (patch.NotificationTime is { } time) fields["notificationTime"] = time;
+        if (patch.NotificationDays is { } days) fields["notificationDays"] = days.ToList();
+        if (patch.NotifyWorkStart is { } start) fields["notifyWorkStart"] = start;
+        if (patch.NotifyWorkEnd is { } end) fields["notifyWorkEnd"] = end;
+        if (patch.NotifyBreaks is { } breaks) fields["notifyBreaks"] = breaks;
+        if (patch.VacationDaysPerYear is { } vacation) fields["vacationDaysPerYear"] = vacation;
+        if (patch.Bundesland is { } land) fields["bundesland"] = land.Length == 0 ? FieldValue.Delete : land;
+        if (patch.ShowWorkLocationOnDashboard is { } location) fields["showWorkLocationOnDashboard"] = location;
+        if (patch.ShowHomeOfficeOnDashboard is { } homeOffice) fields["showHomeOfficeOnDashboard"] = homeOffice;
+        return fields;
+    }
+
+    /// <summary>Gültige Wochenstunden: 0-168 (endlich).</summary>
+    public static bool IsValidWeeklyTargetHours(double value) =>
+        double.IsFinite(value) && value is >= 0 and <= 168;
+
+    /// <summary>Gültige Arbeitstage: mindestens einer, nur ISO-Wochentage 1-7, ohne Duplikate.</summary>
+    public static bool IsValidWorkdays(IReadOnlyList<int> days) =>
+        days.Count > 0 && IsValidIsoWeekdays(days);
+
+    /// <summary>Gültige Benachrichtigungstage: ISO-Wochentage 1-7 ohne Duplikate (leer erlaubt).</summary>
+    public static bool IsValidNotificationDays(IReadOnlyList<int> days) => IsValidIsoWeekdays(days);
+
+    /// <summary>Gültige Benachrichtigungszeit: genau <c>HH:mm</c>, 00:00-23:59.</summary>
+    public static bool IsValidNotificationTime(string value) =>
+        value.Length == 5 && value[2] == ':'
+        && char.IsAsciiDigit(value[0]) && char.IsAsciiDigit(value[1])
+        && char.IsAsciiDigit(value[3]) && char.IsAsciiDigit(value[4])
+        && (value[0] - '0') * 10 + (value[1] - '0') <= 23
+        && (value[3] - '0') * 10 + (value[4] - '0') <= 59;
+
+    /// <summary>Gültiger Bezugstag: genau <c>yyyy-MM-dd</c>, existierender Kalendertag, Jahr 2000-2100.</summary>
+    public static bool IsValidEffectiveDate(string value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+        && date.Year is >= 2000 and <= 2100;
+
+    private static bool IsValidIsoWeekdays(IReadOnlyList<int> days) =>
+        days.All(d => d is >= 1 and <= 7) && days.Distinct().Count() == days.Count;
+
     /// <summary>Gültiger Urlaubsanspruch: nicht gesetzt oder 0-366.</summary>
     public static bool IsValidVacationDays(int? value) => value is null or >= 0 and <= 366;
 
