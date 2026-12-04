@@ -15,12 +15,12 @@ szenen:
     zoom: { auf: ueber_platte, faktor: 1.0 }
     aufhaenger: "Noch mehr Infos\ndirekt auf dem\nHome-Screen?"
     saetze:
-      - "Stempeln per Widget geht schon – du willst aber noch mehr Ansichten direkt am Startbildschirm?"
+      - "Unser Stempel-Widget kennst du schon – was fehlt dir noch auf deinem Startbildschirm?"
 
   - art: teaser
-    text: Weitere Home-Screen-Widgets für noch mehr Überblick.
+    text: Weitere Android-Widgets für noch mehr Überblick.
     saetze:
-      - "Das hier kommt bald: Zusätzliche Home-Screen-Widgets für deinen Android-Startbildschirm."
+      - "Das hier kommt bald: Weitere Android-Widgets für noch mehr Überblick im Alltag."
 
   - art: schluss
     saetze:
