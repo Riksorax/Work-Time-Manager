@@ -1,0 +1,34 @@
+# Video (#575): Datenschutz & App-Sperre per PIN/Biometrie (Free). Eine Aussage, nur Einstellungen.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „DATENSCHUTZ & APP-SPERRE“: „Keine Werbung, kein Verkauf deiner Daten“, „App-Sperre per PIN,
+# Fingerabdruck oder Gesichtserkennung“.
+id: datenschutz-sperre
+titel: Deine Arbeitszeiten geschützt mit PIN und Biometrie
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.3 }
+
+szenen:
+  - art: app
+    folge: app_sperre_dialog
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Deine Arbeitszeiten\ngehen niemanden\netwas an?"
+    saetze:
+      - "Deine Arbeitszeiten gehen niemanden sonst etwas an?"
+
+  - art: app
+    folge: app_sperre_dialog
+    tipp: { auf: sperre_schalter }
+    saetze:
+      - "Aktiviere in den Einstellungen einfach die App-Sperre."
+
+  - art: app
+    folge: app_sperre_dialog
+    zoom: { auf: pin_dialog, faktor: 1.0 }
+    hervorhebung: { auf: pin_dialog, zeile: PIN- & Biometrie-Sperre, wert: "Geschützt", nach: dialog_offen, bei: 0 }
+    saetze:
+      - "Mit PIN, Fingerabdruck oder Gesicht geschützt – ohne Werbung und ohne Datenverkauf."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

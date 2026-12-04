@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 310,
+  "marken": {
+    "tipp": 145,
+    "dialog_offen": 166
+  },
+  "ausschnitte": {
+    "bundesland_zeile": {
+      "x": 0.0388,
+      "y": 0.5235,
+      "breite": 0.9223,
+      "hoehe": 0.0983
+    },
+    "bundesland_dialog": {
+      "x": 0.0971,
+      "y": 0.1302,
+      "breite": 0.8058,
+      "hoehe": 0.2084
+    }
+  }
+}

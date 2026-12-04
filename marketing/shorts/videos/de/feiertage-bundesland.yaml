@@ -1,0 +1,37 @@
+# Video (#575): Gesetzliche Feiertage automatisch nach Bundesland (Free). Eine Aussage, nur Einstellungen.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „FEIERTAGE, URLAUB & KRANKHEIT“: „Wähle dein Bundesland, dann berücksichtigt die App die gesetzlichen
+# Feiertage automatisch.“
+id: feiertage-bundesland
+titel: Gesetzliche Feiertage automatisch nach Bundesland
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.3 }
+  # Drei komplette Zeilen im Bundesland-Dialog (Baden-Württemberg, Bayern, Berlin; y 326–605 px),
+  # ohne „Keine Auswahl“ oder „Brandenburg“ anzuschneiden; „✓ Nordrhein-Westfalen“ bleibt unter dem Schild lesbar.
+  bundesland_auswahl: { x: 0.105, y: 0.170, breite: 0.79, hoehe: 0.145 }
+
+szenen:
+  - art: app
+    folge: feiertage_bundesland
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Neues Bundesland,\nandere Feiertage –\nrechnest du selbst?"
+    saetze:
+      - "Neues Bundesland, andere Feiertage – pflegst du das noch von Hand?"
+
+  - art: app
+    folge: feiertage_bundesland
+    tipp: { auf: bundesland_zeile }
+    saetze:
+      - "In den Einstellungen wählst du einmal dein Bundesland."
+
+  - art: app
+    folge: feiertage_bundesland
+    zoom: { auf: bundesland_auswahl, faktor: 1.0 }
+    hervorhebung: { auf: bundesland_auswahl, zeile: Gesetzliche Feiertage, wert: "Automatisch", nach: dialog_offen, bei: 0 }
+    saetze:
+      - "Danach berücksichtigt die App alle gesetzlichen Feiertage automatisch."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."
