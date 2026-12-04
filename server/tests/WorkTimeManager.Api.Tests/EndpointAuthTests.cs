@@ -76,6 +76,15 @@ public class EndpointAuthTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/api/settings")]
+    [InlineData("/api/settings?profileId=abc")]
+    public async Task PatchSettings_WithoutToken_ReturnsUnauthorized(string url)
+    {
+        var response = await _client.PatchAsJsonAsync(url, new SettingsPatchDto { WeeklyTargetHours = 38 });
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Fact]
     public async Task PostWorkProfile_WithoutToken_ReturnsUnauthorized()
     {

@@ -36,4 +36,12 @@ public sealed class SettingsRepository(FirestoreDb db)
         batch.Update(doc, new Dictionary<string, object> { ["bundesland"] = FieldValue.Delete });
         await batch.CommitAsync(ct);
     }
+
+    /// <summary>
+    /// Teil-Update (#597): schreibt nur die im Patch gesetzten Felder in einem einzigen
+    /// Merge-Schreibvorgang (<c>SetOptions.MergeAll</c> auf genau diese Felder, ohne vorheriges Lesen).
+    /// Alle anderen Felder bleiben unverändert; fehlt das Dokument, wird es mit diesen Feldern angelegt.
+    /// </summary>
+    public Task PatchAsync(string uid, SettingsPatchDto patch, string? profileId, CancellationToken ct) =>
+        SettingsDoc(uid, profileId).SetAsync(FirestoreMappings.SettingsPatchFields(patch), SetOptions.MergeAll, ct);
 }
