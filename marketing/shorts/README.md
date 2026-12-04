@@ -4,7 +4,7 @@ Pipeline für Kurzvideos (TikTok, Reels, Shorts) aus echten App-Bildschirmen und
 Plan, Regeln und Reihenfolge: Issue #575 und `thoughts/video-shorts-plan.md`.
 
 Stand: S0 (Hörtest der Stimmen), S1 (Videokomposition) und S2 (App-Bilder) sind umgesetzt. Die Stimme kommt von
-Qwen3-TTS (männlicher Werbesprecher, feste Vorlage, siehe `tts/LIZENZEN.md`). OmniVoice ist nur
+Qwen3-TTS (männlicher Radiosprecher, feste Vorlage `tts/referenz/qwen-radiosprecher`, siehe `tts/LIZENZEN.md`). OmniVoice ist nur
 nicht-kommerziell lizenziert und darf für veröffentlichte Videos nicht verwendet werden.
 
 ## Video rendern
@@ -18,9 +18,9 @@ npm test                       # Schema, Zeitberechnung, Lage der Bausteine, Ton
 ```
 
 Voraussetzungen: Node 20 oder neuer, `ffmpeg` im Pfad, ein Python mit der gewählten Engine und `pyyaml`
-(`tts/.venv-omnivoice` bzw. `tts/.venv-piper` werden von selbst gefunden, sonst `SHORTS_PYTHON=/pfad/zu/python`).
-OmniVoice einrichten: `python3 -m venv tts/.venv-omnivoice && tts/.venv-omnivoice/bin/pip install --extra-index-url
-https://download.pytorch.org/whl/cpu -r tts/requirements-omnivoice.txt`; das Modell (ca. 3 GB) lädt der erste Lauf. Als Browser dient das vorinstallierte Chromium
+(`tts/.venv-qwen` bzw. `tts/.venv-piper` werden von selbst gefunden, sonst `SHORTS_PYTHON=/pfad/zu/python`).
+Qwen3-TTS einrichten: `python3 -m venv tts/.venv-qwen && tts/.venv-qwen/bin/pip install --extra-index-url
+https://download.pytorch.org/whl/cpu torch -r tts/requirements-qwen.txt` (mit NVIDIA-Grafikkarte den passenden CUDA-Index, z. B. `cu126` oder `cu128` für Blackwell); das Modell (ca. 3,9 GB) lädt der erste Lauf. Als Browser dient das vorinstallierte Chromium
 der Cloud-Umgebung (`/opt/pw-browsers/chromium`) oder der Pfad in `SHORTS_CHROMIUM`; fehlt beides, lädt Remotion
 beim ersten Lauf selbst einen Browser.
 
@@ -198,9 +198,10 @@ python tts/synth.py videos/de/probe.yaml      # macht `npm run render` von selbs
 ```
 
 - Engine und Stimme stehen in `einstellungen.yaml` unter `stimme:` (oder `--engine`, `--stimme`). Standard:
-  OmniVoice mit einer festen Stimmvorlage aus `tts/referenz/` (`<name>.wav` und `<name>.txt` mit dem gesprochenen
-  Text); jeder Satz entsteht als Klon dieser Vorlage, damit die Stimme über alle Videos gleich bleibt. `piper` und
-  `chatterbox` bleiben als Engines wählbar. Ohne Grafikkarte braucht OmniVoice knapp eine Minute je Satz.
+  Qwen3-TTS (`qwen`) mit einer festen Stimmvorlage aus `tts/referenz/` (`qwen-radiosprecher.wav` und `.txt` mit dem
+  gesprochenen Text); jeder Satz entsteht als Klon dieser Vorlage (`Qwen/Qwen3-TTS-12Hz-1.7B-Base`, Apache-2.0), damit
+  die Stimme über alle Videos gleich bleibt. `piper` und `chatterbox` bleiben als Engines wählbar; OmniVoice ist wegen
+  CC-BY-NC verboten. Mit NVIDIA-Grafikkarte braucht Qwen3-TTS wenige Sekunden je Satz, auf der CPU rund 11 bis 43 s.
 - Die Sätze werden über alle Szenen durchnummeriert (`01.wav`, `02.wav`, …).
 - Eigene Aufnahme oder anderer Dienst: Liegt `videos/de/<id>/stimme/<nr>.wav` (PCM-WAV), wird diese Datei genommen
   statt synthetisiert; ihre Länge bestimmt die Szenendauer.

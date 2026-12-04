@@ -32,7 +32,7 @@ szenen:
     zoom: { auf: ueber_platte, faktor: 1.0 }
     aufhaenger: "Du machst oft\nÜberstunden.\nWie viele?"
     saetze:
-      - Du machst oft Überstunden. Aber wie viele hast du eigentlich insgesamt?
+      - "Du machst oft Überstunden. Aber wie viele sind es wirklich?"
 
   - art: app
     folge: ueberstunden_nachmittags
@@ -42,8 +42,8 @@ szenen:
     zoom: { auf: ueberstunden_gesamt, faktor: 1.25, dauer: 0.6 }
     hervorhebung: { auf: gesamt_rahmen, zeile: Überstunden Gesamt, wert: "+19:35", bei: 0.12 }
     saetze:
-      - Dein Gleitzeitkonto zählt jeden Tag mit. Aktuell +19:35 Stunden.
+      - "Dein Gleitzeitkonto zählt jeden Tag mit: aktuell +19:35 Stunden."
 
   - art: schluss
     saetze:
-      - Work Time Manager. Kostenlos bei Google Play.
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

@@ -23,15 +23,15 @@ szenen:
     zoom: { auf: timer_bis_heute, faktor: 1.0 }
     aufhaenger: "Du bist um 8:07 gekommen.\n45 Minuten Pause.\nWann darfst du gehen?"
     saetze:
-      - Du bist um 8:07 Uhr gekommen. 45 Minuten Pause. Wann darfst du gehen?
+      - "Du bist um 8:07 Uhr gekommen, hattest 45 Minuten Pause. Wann darfst du gehen?"
 
   - art: app
     folge: feierabend_mittags
     zoom: { auf: timer_bis_feierabend, faktor: 1.1, dauer: 0.6 }
     hervorhebung: { auf: feierabend_zeilen, zeile: Feierabend heute, wert: "16:52 Uhr", bei: 0.12 }
     saetze:
-      - Die App hat es schon ausgerechnet. Heute um 16:52 Uhr.
+      - "Schluss mit Kopfrechnen. Die App weiß es schon: 16:52 Uhr."
 
   - art: schluss
     saetze:
-      - Work Time Manager. Kostenlos bei Google Play.
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

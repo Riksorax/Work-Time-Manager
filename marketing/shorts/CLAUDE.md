@@ -87,8 +87,9 @@ oder nicht, und woran geprüft.
    Die Ausschnitte in der JSON kommen aus gemessenen Widget-Positionen.
 4. **Videobeschreibung** `videos/de/<id>.yaml` schreiben. Sätze kurz, Du-Form, Uhrzeiten als „16:52 Uhr“ (die
    Stimme bekommt sie über `tts/aussprache.yaml` ausgeschrieben).
-5. **Rendern:** `SHORTS_PYTHON=<python mit omnivoice> npm run render -- <id>`. Je neuem Satz eine bis zwei Minuten in
-   der Cloud-Umgebung (auf langsamen Rechnern bis 15 Minuten), danach rund eine Minute fürs Bild. Nie zwei Render- oder Syntheseläufe gleichzeitig (Speicher).
+5. **Rendern:** `npm run render -- <id>` (findet `tts/.venv-qwen` automatisch, sonst `SHORTS_PYTHON=<pfad>`). Mit
+   Grafikkarte wenige Sekunden je neuem Satz (ohne Grafikkarte 11 bis 43 s), danach rund eine Minute fürs Bild. Nie
+   zwei Render- oder Syntheseläufe gleichzeitig (Speicher).
 6. **Selbst prüfen** (Liste unten), Fehler beheben, neu rendern.
 7. **Abnahme:** MP4 mit `SendUserFile` an den Inhaber, dazu der Sprechtext und was beim Prüfen aufgefallen ist.
    `out/` wird nicht eingecheckt; eingecheckt werden YAML, Bildfolge (`frames/de/<name>.mp4` + `.json`) und Code.
@@ -110,8 +111,8 @@ sagen, dass es so geprüft wurde.
 - **Frage gegen das erste Bild lesen** (Kriterium 4): Home-Office-Schalter, Orte, rote oder grüne Tageszahl,
   Tageszeit.
 - **Ton zurücklesen:** das MP4 durch eine Spracherkennung schicken (z. B. `faster-whisper`, Modell „small“, den
-  Ton vorher mit ffmpeg auf 16 kHz mono wandeln) und mit dem Sprechtext vergleichen. OmniVoice war bisher
-  fehlerfrei, andere Engines fügten Wörter ein.
+  Ton vorher mit ffmpeg auf 16 kHz mono wandeln) und mit dem Sprechtext vergleichen. Qwen3-TTS (`qwen-radiosprecher`)
+  war bisher fehlerfrei, andere Engines fügten Wörter ein.
 - **Messwerte:** `ffprobe` (1080 × 1920, 30 fps, yuv420p, AAC 48 kHz), Lautheit −14 LUFS, Stille zwischen den
   Sätzen ca. 0,3 s (`silencedetect`), Länge 11 bis 15 s.
 - **Tests:** `npm test` hier; nach Änderungen am Flutter-Werkzeug die Checks aus `mobile/CLAUDE.md` und der
@@ -162,10 +163,10 @@ sagen, dass es so geprüft wurde.
   die Marke `ergaenzt` steht auf dem ersten ruhigen Bild und das Schild hat `bei: 0`. Ergebnis 0,87 s
   zwischen dem Erscheinen der Karten und dem Schild, davon 0,53 s mit der zweiten Karte ganz oder teils in der
   Schutzzone (bis die Seite steht).
-- **Rechenzeit:** OmniVoice braucht ohne Grafikkarte in der Cloud-Umgebung eine bis zwei Minuten je Satz, auf einem
-  Windows-Rechner wurden rund 15 Minuten je Satz gemessen. Mit CUDA-PyTorch nutzt `synth.py` die Grafikkarte von
-  selbst (`SHORTS_GERAET=cpu|cuda` erzwingt ein Gerät; der Grafikkarten-Pfad ist ungetestet). Unveränderte Sätze unter
-  `out/<id>/stimme/` werden wiederverwendet; den Ordner nicht ohne Grund löschen.
+- **Rechenzeit:** Qwen3-TTS (`qwen-radiosprecher`) nutzt mit CUDA-PyTorch die Grafikkarte von selbst (`float16`,
+  `SHORTS_GERAET=cpu|cuda` erzwingt ein Gerät): gemessen 3–11 s je Satz auf GTX 1060, 6–20 s auf RTX 5070 Laptop GPU
+  (`cu128`, ohne `flash-attn`) und 11–43 s auf Cloud-CPU. Unveränderte Sätze unter `out/<id>/stimme/` werden
+  wiederverwendet; den Ordner nicht ohne Grund löschen.
 - **Lizenzen:** `tts/LIZENZEN.md`. OmniVoice ist nicht gewerblich nutzbar (CC-BY-NC, festgestellt am 17.11.2026);
   eine frühere Fassung nannte es fälschlich nutzbar. Jede Stimm-Engine nur nach vollständigem Lesen von Modellkarte
   und README einsetzen. Remotion kostenlos für Einzelpersonen; vor Remotion 5 neu prüfen.

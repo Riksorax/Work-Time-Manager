@@ -29,15 +29,15 @@ szenen:
     # (beide 09:38, also keine Pause) und „Überstunden Gesamt“ bleiben über der Platte frei; die
     # Platte beginnt in der Lücke darunter.
     zoom: { auf: timer_bis_gesamt, faktor: 1.0 }
-    aufhaenger: "Über 9 Stunden gearbeitet.\nKeine Pause eingetragen.\nUnd jetzt?"
+    aufhaenger: "Über 9 Stunden gearbeitet\nund keine Pause\neingetragen?"
     saetze:
-      - Du hast über 9 Stunden gearbeitet. Keine Pause eingetragen. Und jetzt?
+      - "Du hast über 9 Stunden gearbeitet und keine Pause eingetragen?"
 
   - art: app
     folge: pausen_ergaenzt_lang
     tipp: { auf: beenden_knopf }
     saetze:
-      - Tipp einfach auf Beenden.
+      - "Einfach auf Beenden tippen."
 
   - art: app
     folge: pausen_ergaenzt_lang
@@ -48,8 +48,8 @@ szenen:
     zoom: { auf: pausen_karten, faktor: 1.0 }
     hervorhebung: { auf: karten_schild, zeile: Pausen automatisch ergänzt, wert: "45 Minuten", nach: ergaenzt, bei: 0 }
     saetze:
-      - Die App ergänzt zwei Pausen von selbst. Zusammen 45 Minuten.
+      - "Die App ergänzt automatisch zwei Pausen. Zusammen 45 Minuten."
 
   - art: schluss
     saetze:
-      - Work Time Manager. Kostenlos bei Google Play.
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

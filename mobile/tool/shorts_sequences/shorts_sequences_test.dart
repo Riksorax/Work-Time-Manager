@@ -541,13 +541,13 @@ void main() {
   // freie Mitte, dort steht die Seite bis zum Ende.
   testWidgets('pause_ergaenzt', timeout: const Timeout(Duration(minutes: 30)),
       (t) async {
-    const idle = 109; // 3,6 s ruhig am Seitenanfang
+    const idle = 96; // 3,2 s ruhig am Seitenanfang (Frage bis „Kein Problem.“)
     const swipe = 13; // Finger zieht 0,43 s
     const settle = 21; // Ausschwingen und Ruhe bis zum Tipp (0,7 s)
     const rest = 9; // davon mindestens 0,3 s ohne jede Bewegung
     const press = 6; // Finger 0,2 s auf dem Knopf
     const show = 15; // 0,5 s: die Karte erscheint, die Seite steht
-    const length = 270; // 9 s
+    const length = 240; // 8 s
     // Wie in `feierabend_mittags`: 2 s vom Öffnen bis zum ersten Bild, damit
     // die Schläge des Timers auf die vollen Sekunden der Folge fallen.
     const leadIn = Duration(seconds: 2);
@@ -743,16 +743,16 @@ void main() {
   // freie Fläche, dort steht die Seite bis zum Ende.
   testWidgets('pausen_ergaenzt_lang',
       timeout: const Timeout(Duration(minutes: 30)), (t) async {
-    // Abgestimmt auf den Ton des Videos: der Finger setzt bei Bild 164 auf
-    // („Beenden“ im zweiten Satz).
-    const idle = 129; // 4,3 s ruhig am Seitenanfang
+    // Abgestimmt auf den Ton des Videos: der Finger setzt bei Bild 119 auf
+    // („Beenden tippen“ im zweiten Satz).
+    const idle = 84; // 2,8 s ruhig am Seitenanfang
     const swipe = 13; // Finger zieht 0,43 s
     const settle = 21; // Ausschwingen und Ruhe bis zum Tipp (0,7 s)
     const rest = 9; // davon mindestens 0,3 s ohne jede Bewegung
     const press = 6; // Finger 0,2 s auf dem Knopf
     const show = 4; // die Karten erscheinen, die Seite steht kurz (0,13 s)
     const drag = 12; // Finger zieht die Karten 0,4 s hoch
-    const length = 307; // 10,2 s
+    const length = 264; // 8,8 s
     const leadIn = Duration(seconds: 2);
     const freeTop = 0.15;
     const freeBottom = 0.75;

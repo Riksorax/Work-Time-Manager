@@ -21,15 +21,15 @@ szenen:
     # Platte beginnt in der Lücke darunter und deckt „Heutige Überstunden“ und die beiden
     # Feierabend-Zeilen ganz (sonst ragten halbe Zeilen oben und unten heraus).
     zoom: { auf: timer_bis_gesamt, faktor: 1.0 }
-    aufhaenger: "Du hast durchgearbeitet.\nKeine Pause eingetragen.\nUnd jetzt?"
+    aufhaenger: "Du hast durchgearbeitet.\nKeine Pause eingetragen?\nKein Problem."
     saetze:
-      - Du hast durchgearbeitet. Keine Pause eingetragen. Und jetzt?
+      - "Du hast durchgearbeitet und keine Pause eingetragen? Kein Problem."
 
   - art: app
     folge: pause_ergaenzt
     tipp: { auf: beenden_knopf }
     saetze:
-      - Tipp einfach auf Beenden.
+      - "Einfach auf Beenden tippen."
 
   - art: app
     folge: pause_ergaenzt
@@ -39,8 +39,8 @@ szenen:
     zoom: { auf: pause_karte, faktor: 1.0 }
     hervorhebung: { auf: pause_karte, zeile: Pause automatisch ergänzt, wert: "30 Minuten", nach: ergaenzt }
     saetze:
-      - Die App ergänzt die Pause von selbst. 30 Minuten.
+      - "Die App ergänzt die Pause automatisch. 30 Minuten."
 
   - art: schluss
     saetze:
-      - Work Time Manager. Kostenlos bei Google Play.
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

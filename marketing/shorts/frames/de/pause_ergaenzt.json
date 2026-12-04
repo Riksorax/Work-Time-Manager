@@ -1,19 +1,19 @@
 {
   "fps": 30,
-  "bilder": 270,
+  "bilder": 240,
   "marken": {
-    "wisch_hoch": 109,
-    "tipp": 144,
-    "beendet": 150,
-    "wisch_karte": 165,
-    "ergaenzt": 178
+    "wisch_hoch": 96,
+    "tipp": 131,
+    "beendet": 137,
+    "wisch_karte": 152,
+    "ergaenzt": 165
   },
   "ausschnitte": {
     "timer_brutto": {
       "x": 0.2241,
-      "y": 0.0965,
+      "y": 0.0954,
       "breite": 0.5519,
-      "hoehe": 0.1293
+      "hoehe": 0.1307
     },
     "beenden_knopf": {
       "x": 0.0777,
@@ -29,9 +29,9 @@
     },
     "pause_zeile": {
       "x": 0.1168,
-      "y": 0.7376,
+      "y": 0.7373,
       "breite": 0.3376,
-      "hoehe": 0.0224
+      "hoehe": 0.0229
     },
     "automatisch": {
       "x": 0.3688,

@@ -30,7 +30,7 @@ szenen:
     zoom: { auf: bis_wochen_trend, faktor: 1.0 }
     aufhaenger: "Du hast gut 19\nÜberstunden. Und\nam Jahresende?"
     saetze:
-      - Du hast gut 19 Überstunden. Wo stehst du am Jahresende?
+      - "Du hast gut 19 Überstunden. Wo stehst du am Jahresende?"
 
   - art: app
     folge: ueberstunden_trend
@@ -40,8 +40,8 @@ szenen:
     zoom: { auf: prognose_karte, faktor: 1.0 }
     hervorhebung: { auf: prognose_karte, zeile: Prognose zum Jahresende, wert: "+21:31 h", nach: prognose, bei: 0 }
     saetze:
-      - Mit Premium siehst du die Prognose. Voraussichtlich +21:31 Stunden zum Jahresende.
+      - "Mit Premium siehst du die Prognose: voraussichtlich +21:31 Stunden."
 
   - art: schluss
     saetze:
-      - Work Time Manager. Kostenlos bei Google Play.
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."
