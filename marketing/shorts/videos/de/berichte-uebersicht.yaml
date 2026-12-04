@@ -1,0 +1,34 @@
+# Video (#575): Monatsbericht mit Arbeitszeit und Überstunden (Premium). Eine Aussage, Berichte -> Monatlich.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „BERICHTE, TREND & PROGNOSE (PREMIUM)“: „Wochen-, Monats- und Jahresberichte mit Arbeitszeit und Überstunden“.
+# Werte abgelesen aus monatsbericht_ansicht (SHORTS_SEQUENCE_TRACE, Oktober 2026):
+# Gesamte Arbeitszeit 175:25:00, Pausen 10:45:00, 22 Arbeitstage, Monat -00:35 (bleibt sichtbar,
+# wird nicht vom Schild verdeckt!), Gesamt-Überstunden +19:35.
+id: berichte-uebersicht
+titel: Alle Arbeitsstunden des Monats auf einen Blick
+
+ausschnitte:
+  # Kopf + Aktionszeile am Seitenanfang; Platte deckt Arbeitszeit bis Ø Woche ab und endet
+  # sauber oberhalb von „Überstunden Monat: -00:35“ (rote Zahl bleibt frei, Kriterium 3).
+  ueber_monat_karte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.160 }
+
+szenen:
+  - art: app
+    folge: monatsbericht_ansicht
+    premium: true
+    zoom: { auf: ueber_monat_karte, faktor: 1.0 }
+    aufhaenger: "Monatsende – wie\nviele Stunden waren\nes wirklich genau?"
+    saetze:
+      - "Monatsende – weißt du auf die Minute, wie viele Stunden du gearbeitet hast?"
+
+  - art: app
+    folge: monatsbericht_ansicht
+    premium: true
+    zoom: { auf: monat_karte, faktor: 1.0 }
+    hervorhebung: { auf: monat_karte, zeile: Arbeitszeit Oktober, wert: "175:25 h", nach: bericht, bei: 0 }
+    saetze:
+      - "Mit Premium zeigt der Monatsbericht alles auf einen Blick: 175 Stunden und 25 Minuten."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

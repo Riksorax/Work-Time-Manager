@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 320,
+  "marken": {
+    "wisch": 116,
+    "bericht": 137
+  },
+  "ausschnitte": {
+    "monat_karte": {
+      "x": 0.0777,
+      "y": 0.2129,
+      "breite": 0.8447,
+      "hoehe": 0.3441
+    },
+    "monat_arbeitszeit": {
+      "x": 0.1262,
+      "y": 0.2402,
+      "breite": 0.7476,
+      "hoehe": 0.0273
+    }
+  }
+}
