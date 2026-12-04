@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_work_time/core/providers/clock_provider.dart';
 import 'package:flutter_work_time/core/providers/providers.dart';
@@ -218,6 +219,9 @@ Future<AppScreen> openAppScreen(
   DateTime Function()? clock,
   Map<String, WorkEntryEntity>? entries,
   List<WorkProfileEntity> profiles = const [],
+  SettingsEntity? settingsOverride,
+  bool isPremium = true,
+  List<Override> extraOverrides = const [],
 }) async {
   assert(now == null || clock == null, 'entweder now oder clock');
   final fixed = now ?? storeNow;
@@ -245,13 +249,14 @@ Future<AppScreen> openAppScreen(
   final overtime = FakeOvertimeRepository()
     ..stored = balance
     ..lastUpdate = storeToday;
-  final settings = SettingsEntity(
-    bundesland: storeBundesland,
-    use24HourFormat: locale != 'en',
-    locale: locale,
-    vacationDaysPerYear: storeVacationDaysPerYear,
-    showWorkLocationOnDashboard: true,
-  );
+  final settings = settingsOverride ??
+      SettingsEntity(
+        bundesland: storeBundesland,
+        use24HourFormat: locale != 'en',
+        locale: locale,
+        vacationDaysPerYear: storeVacationDaysPerYear,
+        showWorkLocationOnDashboard: true,
+      );
 
   final container = ProviderContainer(overrides: [
     clockProvider.overrideWithValue(clock),
@@ -264,12 +269,13 @@ Future<AppScreen> openAppScreen(
         _Settings(SettingsState(settings: settings, overtimeBalance: balance))),
     openEntryViewModelProvider.overrideWith(_Open.new),
     authStateProvider.overrideWithValue(const AsyncValue.data(_user)),
-    isPremiumProvider.overrideWithValue(true),
+    isPremiumProvider.overrideWithValue(isPremium),
     activeEntitlementProvider.overrideWithValue(null),
     apiClientProvider.overrideWithValue(api),
     workProfilesProvider.overrideWith((ref) async => profiles),
     versionServiceProvider.overrideWithValue(_NoUpdate()),
     workLocationHistoryProvider.overrideWithValue(history),
+    ...extraOverrides,
   ]);
   if (motif.tab != null) {
     container.read(pendingReportTabIndexProvider.notifier).state = motif.tab;

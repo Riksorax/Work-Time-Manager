@@ -20,7 +20,18 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_work_time/core/providers/providers.dart'
+    show weeklyReflectionRepositoryProvider;
+import 'package:flutter_work_time/domain/entities/break_entity.dart';
+import 'package:flutter_work_time/domain/entities/settings_entity.dart';
+import 'package:flutter_work_time/domain/entities/weekly_reflection_entity.dart';
+import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
+import 'package:flutter_work_time/domain/repositories/weekly_reflection_repository.dart';
 import 'package:flutter_work_time/presentation/screens/dashboard_screen.dart';
+import 'package:flutter_work_time/presentation/screens/settings_page.dart';
+import 'package:flutter_work_time/presentation/view_models/reports_view_model.dart';
+import 'package:flutter_work_time/presentation/widgets/leave_balance_card.dart';
+import 'package:flutter_work_time/presentation/widgets/work_profile_switcher.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../shared/screen_renderer.dart';
@@ -253,6 +264,22 @@ Future<int> _dragBy(WidgetTester t, _Recorder rec,
   }
   await finger.up(timeStamp: _timeOf(rec.frames - 1));
   return first;
+}
+
+/// In-Memory-Repository für das Video `wochen-reflexion` (KW 45 vorausgefüllt).
+class _FakeWeeklyReflectionRepository implements WeeklyReflectionRepository {
+  _FakeWeeklyReflectionRepository(this._initial);
+
+  WeeklyReflectionEntity? _initial;
+
+  @override
+  Future<WeeklyReflectionEntity?> getReflection(int year, int week) async =>
+      _initial;
+
+  @override
+  Future<void> saveReflection(WeeklyReflectionEntity reflection) async {
+    _initial = reflection;
+  }
 }
 
 void main() {
@@ -1310,6 +1337,1227 @@ void main() {
     }
     expect(t.getRect(menuCard), menuRect);
 
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `home-office-tage` (Free): Dashboard um 16:40 Uhr (Tag im Plus,
+  // keine rote Zahl), Home-Office-Schalter zunächst aus. Ruhe am Seitenanfang
+  // während der Frage, ruhiger Wisch nach oben bis zum Schalter „Von zu Hause
+  // gearbeitet“, echter Tipp -> Schalter gleitet animiert auf AN.
+  testWidgets('home_office_tag', timeout: const Timeout(Duration(minutes: 30)),
+      (t) async {
+    const idle = 110; // S1 (110 Bilder = 3,67 s) ruhig am Seitenanfang
+    const drag = 18; // Finger zieht 0,6 s weich nach oben
+    const press = 6; // Finger 0,2 s auf dem Schalter
+    const length = 315; // 10,5 s (deckt alle 301 App-Bilder)
+    const leadIn = Duration(seconds: 2);
+    const freeTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final rec = _Recorder(t, 'home_office_tag', startsAt: storeNow);
+    final watch = t.binding.clock.stopwatch()..start();
+    rec.app = await openAppScreen(t, const ScreenMotif(), _locale,
+        clock: rec.clock, entries: shortsEntries(shortsTodayNoHomeOffice()));
+    final opened = watch.elapsed;
+    expect(opened, lessThan(leadIn));
+    await t.pump(leadIn - opened);
+    final l10n = l10nOf(t);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    final hoTile = find.ancestor(
+        of: find.text(l10n.homeOfficeToggleLabel),
+        matching: find.byType(SwitchListTile));
+    expect(hoTile, findsOneWidget);
+    expect(t.widget<SwitchListTile>(hoTile).value, isFalse);
+    final scroll = Scrollable.of(t.element(hoTile)).position;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    // ── Seitenanfang während der Frage ─────────────────────────────────
+    expect(scroll.pixels, 0);
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // ── ruhiger Wisch nach oben: Schalter rückt in die obere freie Mitte ─
+    // Finger startet rechts neben der Überschrift „Heutige Überstunden“ (leer).
+    final beforeRect = t.getRect(hoTile);
+    // Ziel: Oberkante des Schalters bei ca. y = 0,28 (538 px), damit das
+    // Schild (ca. 313 px + 36 px Abstand) sauber darunter in [250..1500] liegt.
+    final targetTop = screenHeight / screenDpr * 0.28;
+    final desiredDelta =
+        (beforeRect.top - targetTop).clamp(0.0, scroll.maxScrollExtent);
+    // Berührungsschwelle (~18 log. px) einkalkulieren.
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.65), -(desiredDelta + 18.0),
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['wisch']!, lessThan(2 * _fps),
+          reason: 'Seite kommt nach dem Wisch nicht zur Ruhe');
+      await frame();
+    }
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+
+    // ── Tipp auf „Von zu Hause gearbeitet“ ─────────────────────────────
+    final switchRect = t.getRect(hoTile);
+    final switchPart = _fraction(switchRect);
+    expect(switchPart['y'], greaterThanOrEqualTo(freeTop));
+    expect(switchPart['y']! + switchPart['hoehe']!, lessThanOrEqualTo(0.60),
+        reason: 'Home-Office-Schalter liegt zu tief für das Schild darunter');
+    regions['home_office_schalter'] = switchRect;
+    if (_trace) {
+      debugPrint(
+          'home_office_schalter: y ${(switchRect.top * screenDpr).round()} '
+          'bis ${(switchRect.bottom * screenDpr).round()} px '
+          '(scroll ${scroll.pixels.toStringAsFixed(1)}/${scroll.maxScrollExtent.toStringAsFixed(1)})');
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(switchRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    while (!t.widget<SwitchListTile>(hoTile).value ||
+        t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'Home-Office-Schalter schaltet nicht ein');
+      await frame();
+    }
+    marks['aktiv'] = rec.frames - 1;
+    expect(t.widget<SwitchListTile>(hoTile).value, isTrue);
+    expect(switchPart['y']! + switchPart['hoehe']!,
+        lessThanOrEqualTo(videoBottom));
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `resturlaub` (Free): Einstellungen (Resturlaub-Karte aus dem
+  // Store-Datensatz: 4 von 30 Tagen übrig, 26 genommen, 3 Kranktage). Ruhe am
+  // Seitenanfang (Frage verdeckt den Bereich darunter), dann ruhiger Wisch auf
+  // die Resturlaub-Karte in die obere freie Fläche.
+  testWidgets('resturlaub_anzeige',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 90; // S1 (90 Bilder = 3,00 s)
+    const drag = 18;
+    const length = 230; // deckt alle 212 App-Bilder
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final rec = _Recorder(t, 'resturlaub_anzeige', startsAt: storeNow);
+    // Free-Funktion: ohne Premium-Status zeigen die Einstellungen weder das
+    // orangefarbene Premium-Abzeichen noch „Dein Abo“, und die Resturlaub-Karte
+    // liegt im ersten Bild sauber hinter der Frage-Platte.
+    rec.app = await openAppScreen(t, const ScreenMotif(page: 2), _locale,
+        clock: rec.clock, isPremium: false);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(SettingsPage), matching: find.byType(Scrollable))
+        .first;
+    final scroll = t.state<ScrollableState>(scrollFinder).position;
+    final leaveCard = find.byType(LeaveBalanceCard);
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    if (_trace && leaveCard.evaluate().isNotEmpty) {
+      final r0 = t.getRect(leaveCard);
+      debugPrint('resturlaub_karte Bild 0: y ${(r0.top * screenDpr).round()} '
+          'bis ${(r0.bottom * screenDpr).round()} px: ${_read(t, leaveCard)}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Wisch nach oben: Resturlaub-Karte rückt in die obere freie Fläche
+    // (Oberkante ca. y = 0,21 = 403 px), damit das Schild sauber darunter steht.
+    final desiredDelta = leaveCard.evaluate().isNotEmpty
+        ? (t.getRect(leaveCard).top - screenHeight / screenDpr * 0.21)
+            .clamp(0.0, scroll.maxScrollExtent)
+        : 340.0;
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.72), -(desiredDelta + 18.0),
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    expect(leaveCard, findsOneWidget);
+    // Falls die Karte noch zu tief liegt, sanft nachjustieren.
+    final afterTop = t.getRect(leaveCard).top;
+    final targetTop = screenHeight / screenDpr * 0.21;
+    if ((afterTop - targetTop).abs() > 30) {
+      final fix = (afterTop - targetTop)
+          .clamp(-scroll.pixels, scroll.maxScrollExtent - scroll.pixels);
+      await _dragBy(
+          t, rec, frame, _at(0.88, 0.72), -(fix + (fix >= 0 ? 18.0 : -18.0)),
+          frames: 10, hold: 2);
+      while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+        await frame();
+      }
+    }
+    marks['karte_sichtbar'] = rec.frames - 1;
+
+    final cardRect = t.getRect(leaveCard);
+    final cardPart = _fraction(cardRect);
+    if (_trace) {
+      debugPrint(
+          'resturlaub_karte Ziel: y ${(cardRect.top * screenDpr).round()} '
+          'bis ${(cardRect.bottom * screenDpr).round()} px: ${_read(t, leaveCard)}');
+    }
+    expect(cardPart['y'], greaterThanOrEqualTo(videoTop - 0.02));
+    expect(cardPart['y']! + cardPart['hoehe']!, lessThanOrEqualTo(0.62),
+        reason: 'Resturlaub-Karte liegt zu tief für das Schild darunter');
+    expect(cardPart['y']! + cardPart['hoehe']!, lessThanOrEqualTo(videoBottom));
+    regions['resturlaub_karte'] = cardRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `pausen-timer` (Free): Dashboard um 16:39:55 Uhr (Tag im Plus,
+  // keine rote Zahl; Mittagspause abgeschlossen, Kaffeepause läuft seit 16:25).
+  // Ruhe am Seitenanfang (Anwesenheit tickt weiter, Netto-Timer pausiert), dann
+  // ruhiger Wisch nach oben bis zur laufenden Pausen-Karte („Kaffeepause ·
+  // 16:25 - Läuft · 15 Min“), die bei 16:40:00 live umspringt.
+  testWidgets('pause_live_timer', timeout: const Timeout(Duration(minutes: 30)),
+      (t) async {
+    const idle = 111; // S1 (111 Bilder = 3,70 s) ruhig am Seitenanfang
+    const drag = 18;
+    const length = 255; // 8,5 s (deckt alle 238 App-Bilder)
+    const leadIn = Duration(seconds: 2);
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final startClock = DateTime(2026, 11, 11, 16, 39, 56);
+    final baseToday = storeTodayEntry(storeTextsDe);
+    final todayWithCoffee = baseToday.copyWith(
+      breaks: [
+        ...baseToday.breaks,
+        BreakEntity(
+          id: 'c-today',
+          name: storeTextsDe.coffee,
+          start: DateTime(2026, 11, 11, 16, 25),
+        ),
+      ],
+    );
+
+    final rec = _Recorder(t, 'pause_live_timer', startsAt: startClock);
+    final watch = t.binding.clock.stopwatch()..start();
+    rec.app = await openAppScreen(t, const ScreenMotif(), _locale,
+        clock: rec.clock, entries: shortsEntries(todayWithCoffee));
+    final opened = watch.elapsed;
+    expect(opened, lessThan(leadIn));
+    await t.pump(leadIn - opened);
+    final l10n = l10nOf(t);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    final stopBreakBtn =
+        find.widgetWithText(ElevatedButton, l10n.stopBreak, skipOffstage: true);
+    expect(stopBreakBtn, findsOneWidget);
+    final scroll = Scrollable.of(t.element(stopBreakBtn)).position;
+
+    bool quiet() =>
+        !scroll.isScrollingNotifier.value && !t.binding.hasScheduledFrame;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    expect(scroll.pixels, 0);
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // ── ruhiger Wisch bis ans Seitenende: laufende Kaffeepause in freier Fläche
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.65), -(scroll.maxScrollExtent + 80.0),
+        frames: drag, hold: 2);
+    while (!quiet()) {
+      await frame();
+    }
+    marks['pause_laeuft'] = rec.frames - 1;
+
+    final runningCard = find
+        .ancestor(
+            of: find.textContaining(l10n.breakInProgress),
+            matching: find.byType(Card))
+        .first;
+    expect(runningCard, findsOneWidget);
+    final cardRect = t.getRect(runningCard);
+    final cardPart = _fraction(cardRect);
+    if (_trace) {
+      debugPrint('laufende_pause: y ${(cardRect.top * screenDpr).round()} bis '
+          '${(cardRect.bottom * screenDpr).round()} px: ${_read(t, runningCard)}');
+    }
+    expect(cardPart['y'], greaterThanOrEqualTo(videoTop));
+    expect(cardPart['y']! + cardPart['hoehe']!, lessThanOrEqualTo(videoBottom),
+        reason: 'Laufende Pausen-Karte liegt in der Schutzzone');
+    regions['laufende_pause'] = cardRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    if (_trace) {
+      debugPrint('Ende laufende_pause: ${_read(t, runningCard)}');
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `kalender-nachtrag` (Free): Berichte -> Täglich (November 2026),
+  // ausgewählter Arbeitstag (04.11.2026, grüner Saldo). Ruhe am Seitenanfang
+  // während der Frage, Wisch zum Tagesbericht, echter Tipp auf das Bearbeiten-
+  // Icon -> EditWorkEntryModal gleitet auf („Eintrag für den 4.11.2026 bearbeiten“).
+  testWidgets('kalender_nachtrag',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 98; // S1 (98 Bilder = 3,27 s) ruhig am Kalender
+    const press = 6;
+    const length = 315; // 10,5 s (deckt alle 302 App-Bilder)
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final rec = _Recorder(t, 'kalender_nachtrag', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 0), _locale,
+        clock: rec.clock);
+    await selectReportDay(t, rec.app.container);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final calendarCard = find.byType(Card).first;
+    final calRect = t.getRect(calendarCard);
+    regions['kalender_karte'] = calRect;
+    final editIcon = find.byIcon(Icons.edit).first;
+    expect(editIcon, findsOneWidget);
+    final scroll = Scrollable.of(t.element(editIcon)).position;
+    if (_trace) {
+      debugPrint('kalender_karte: y ${(calRect.top * screenDpr).round()} bis '
+          '${(calRect.bottom * screenDpr).round()} px');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // ── Wisch hoch zum Tagesbericht (Bearbeiten-Stift in freier Mitte) ─
+    final deltaToBottom = scroll.maxScrollExtent - scroll.pixels;
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.72), -(deltaToBottom + 18.0),
+        frames: 16, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    for (var i = 0; i < 12; i++) {
+      await frame();
+    }
+
+    final btnRect = t.getRect(editIcon);
+    final btnPart = _fraction(btnRect);
+    if (_trace) {
+      debugPrint('eintrag_knopf: y ${(btnRect.top * screenDpr).round()} bis '
+          '${(btnRect.bottom * screenDpr).round()} px '
+          '(scroll ${scroll.pixels.toStringAsFixed(1)}/${scroll.maxScrollExtent.toStringAsFixed(1)})');
+    }
+    expect(btnPart['y'], greaterThanOrEqualTo(videoTop));
+    expect(btnPart['y']! + btnPart['hoehe']!, lessThanOrEqualTo(videoBottom),
+        reason: 'Bearbeiten-Knopf liegt in der Schutzzone');
+    regions['eintrag_knopf'] = btnRect;
+
+    // ── Tipp auf das Bearbeiten-Icon ───────────────────────────────────
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(btnRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final sheetTitle = find.textContaining('2026');
+    while (find
+            .byType(DropdownButtonFormField<WorkEntryType>)
+            .evaluate()
+            .isEmpty ||
+        t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'Bearbeiten-Blatt öffnet sich nicht');
+      await frame();
+    }
+    marks['blatt_offen'] = rec.frames - 1;
+
+    final dropdown = find.byType(DropdownButtonFormField<WorkEntryType>).first;
+    final modalHeader = find.textContaining('bearbeiten').first;
+    final headRect =
+        t.getRect(modalHeader).expandToInclude(t.getRect(dropdown));
+    final headPart = _fraction(headRect);
+    if (_trace) {
+      debugPrint('bearbeiten_kopf: y ${(headRect.top * screenDpr).round()} bis '
+          '${(headRect.bottom * screenDpr).round()} px (${_read(t, modalHeader)})');
+    }
+    expect(sheetTitle, findsWidgets);
+    expect(headPart['y'], greaterThanOrEqualTo(videoTop - 0.04));
+    expect(headPart['y']! + headPart['hoehe']!, lessThanOrEqualTo(0.60),
+        reason: 'Bearbeiten-Kopf liegt zu tief für das Schild darunter');
+    regions['bearbeiten_kopf'] = headRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // ── Paket B: Free Komfort & Schutz ─────────────────────────────────────
+
+  // Video `feiertage-bundesland` (Free): Einstellungen (Abschnitt Bundesland).
+  // Ruhe während der Frage, echter Tipp auf „Bundesland“ -> Dialog „Bundesland
+  // wählen“ klappt auf (NRW angehakt).
+  testWidgets('feiertage_bundesland',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 145; // S1 (105) + 40 Bilder in S2 -> Tipp auf „Bundesland“
+    const press = 6;
+    const length = 310; // deckt alle 297 App-Bilder
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final rec = _Recorder(t, 'feiertage_bundesland', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(page: 2), _locale,
+        clock: rec.clock);
+    final l10n = l10nOf(t);
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(SettingsPage), matching: find.byType(Scrollable))
+        .first;
+    final bundeslandText = find.text(l10n.bundeslandTitle);
+    await t.scrollUntilVisible(bundeslandText, 200, scrollable: scrollFinder);
+    await scrollTo(
+        t, find.ancestor(of: bundeslandText, matching: find.byType(ListTile)),
+        alignment: 0.42);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final tile =
+        find.ancestor(of: bundeslandText, matching: find.byType(ListTile));
+    final tileRect = t.getRect(tile);
+    final tilePart = _fraction(tileRect);
+    if (_trace) {
+      debugPrint('bundesland_zeile: y ${(tileRect.top * screenDpr).round()} '
+          'bis ${(tileRect.bottom * screenDpr).round()} px');
+    }
+    expect(tilePart['y'], greaterThanOrEqualTo(videoTop));
+    expect(tilePart['y']! + tilePart['hoehe']!, lessThanOrEqualTo(videoBottom));
+    regions['bundesland_zeile'] = tileRect;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(tileRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final dialog = find.byType(SimpleDialog);
+    while (dialog.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'Bundesland-Dialog öffnet sich nicht');
+      await frame();
+    }
+    marks['dialog_offen'] = rec.frames - 1;
+
+    // Kopf + erste Bundesländer des Dialogs (y ca. 260–920 px), damit das
+    // Schild sauber darunter in der freien Fläche liegt.
+    final dialogTitle = find.text(l10n.bundeslandPickerTitle);
+    final bayern = find.text('Bayern');
+    final berlin = find.text('Berlin');
+    final dlgRect = t
+        .getRect(dialogTitle)
+        .expandToInclude(t.getRect(bayern))
+        .expandToInclude(t.getRect(berlin));
+    final dlgCard =
+        find.descendant(of: dialog, matching: find.byType(Material)).first;
+    final fullDlg = t.getRect(dlgCard);
+    final highlightRect = Rect.fromLTRB(
+      fullDlg.left,
+      (fullDlg.top)
+          .clamp(screenHeight / screenDpr * videoTop, screenHeight / screenDpr),
+      fullDlg.right,
+      dlgRect.bottom + 24,
+    );
+    if (_trace) {
+      debugPrint(
+          'bundesland_dialog full: y ${(fullDlg.top * screenDpr).round()} '
+          'bis ${(fullDlg.bottom * screenDpr).round()} px; highlight: '
+          'y ${(highlightRect.top * screenDpr).round()} bis '
+          '${(highlightRect.bottom * screenDpr).round()} px');
+    }
+    regions['bundesland_dialog'] = highlightRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `warnungen-erinnerungen` (Free): Einstellungen -> Benachrichtigungen
+  // aktiviert (18:00 Uhr, Start/Ende/Pausen). Tipp öffnet den Dialog.
+  testWidgets('erinnerungen_dialog',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle =
+        130; // S1 (88) + 42 Bilder in S2 -> Tipp auf „Benachrichtigungen“
+    const press = 6;
+    const length = 305; // deckt alle 290 App-Bilder
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final customSettings = SettingsEntity(
+      bundesland: storeBundesland,
+      use24HourFormat: true,
+      locale: _locale,
+      vacationDaysPerYear: storeVacationDaysPerYear,
+      showWorkLocationOnDashboard: true,
+      notificationsEnabled: true,
+      notificationTime: '18:00',
+      notifyWorkStart: true,
+      notifyWorkEnd: true,
+      notifyBreaks: true,
+      warnOnOvertimeThreshold: true,
+      overtimeThresholdHours: 20.0,
+    );
+
+    final rec = _Recorder(t, 'erinnerungen_dialog', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(page: 2), _locale,
+        clock: rec.clock, settingsOverride: customSettings);
+    final l10n = l10nOf(t);
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(SettingsPage), matching: find.byType(Scrollable))
+        .first;
+    final notifText = find.text(l10n.notificationsTitle);
+    await t.scrollUntilVisible(notifText, 200, scrollable: scrollFinder);
+    await scrollTo(
+        t, find.ancestor(of: notifText, matching: find.byType(ListTile)),
+        alignment: 0.42);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final tile = find.ancestor(of: notifText, matching: find.byType(ListTile));
+    final tileRect = t.getRect(tile);
+    final tilePart = _fraction(tileRect);
+    if (_trace) {
+      debugPrint(
+          'benachrichtigungen_zeile: y ${(tileRect.top * screenDpr).round()} '
+          'bis ${(tileRect.bottom * screenDpr).round()} px');
+    }
+    expect(tilePart['y'], greaterThanOrEqualTo(videoTop));
+    expect(tilePart['y']! + tilePart['hoehe']!, lessThanOrEqualTo(videoBottom));
+    regions['benachrichtigungen_zeile'] = tileRect;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(tileRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final dialog = find.byType(Dialog);
+    while (dialog.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'Benachrichtigungen-Dialog öffnet sich nicht');
+      await frame();
+    }
+    marks['dialog_offen'] = rec.frames - 1;
+
+    final timeText = find.text('18:00').last;
+    final dlgCard =
+        find.descendant(of: dialog, matching: find.byType(Material)).first;
+    final fullDlg = t.getRect(dlgCard);
+    final timeRect = t.getRect(timeText);
+    final areaRect = Rect.fromLTRB(
+      fullDlg.left + 16,
+      (timeRect.top - 20)
+          .clamp(screenHeight / screenDpr * videoTop, screenHeight / screenDpr),
+      fullDlg.right - 16,
+      timeRect.bottom + 20,
+    );
+    if (_trace) {
+      debugPrint(
+          'erinnerungen_bereich: y ${(areaRect.top * screenDpr).round()} '
+          'bis ${(areaRect.bottom * screenDpr).round()} px');
+    }
+    regions['erinnerungen_bereich'] = areaRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `datenschutz-sperre` (Free): Einstellungen im Dunkelmodus,
+  // Abschnitt PIN-/Biometrie-Sperre. Echter Tipp öffnet PinSetupDialog.
+  testWidgets('app_sperre_dialog',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle =
+        115; // S1 (74) + 41 Bilder in S2 -> Tipp auf „PIN-/Biometrie-Sperre“
+    const press = 6;
+    const length = 305; // deckt alle 293 App-Bilder
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final rec = _Recorder(t, 'app_sperre_dialog', startsAt: storeNow);
+    rec.app = await openAppScreen(
+        t, const ScreenMotif(page: 2, dark: true), _locale,
+        clock: rec.clock);
+    final l10n = l10nOf(t);
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(SettingsPage), matching: find.byType(Scrollable))
+        .first;
+    final lockText = find.text(l10n.pinLockTitle);
+    await t.scrollUntilVisible(lockText, 200, scrollable: scrollFinder);
+    await scrollTo(
+        t, find.ancestor(of: lockText, matching: find.byType(SwitchListTile)),
+        alignment: 0.42);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final tile =
+        find.ancestor(of: lockText, matching: find.byType(SwitchListTile));
+    // Titelzeile „PIN-/Biometrie-Sperre“ liegt komplett über y = 1500 px
+    // (der untere Rand des SwitchListTile ragt knapp in die Schutzzone).
+    final tileRect = _textRect(t, lockText);
+    final tilePart = _fraction(tileRect);
+    expect(tile, findsOneWidget);
+    if (_trace) {
+      debugPrint('sperre_schalter: y ${(tileRect.top * screenDpr).round()} '
+          'bis ${(tileRect.bottom * screenDpr).round()} px');
+    }
+    expect(tilePart['y'], greaterThanOrEqualTo(videoTop));
+    expect(tilePart['y']! + tilePart['hoehe']!, lessThanOrEqualTo(videoBottom));
+    regions['sperre_schalter'] = tileRect;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(tileRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final dialog = find.byType(AlertDialog);
+    while (dialog.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'PIN-Dialog öffnet sich nicht');
+      await frame();
+    }
+    marks['dialog_offen'] = rec.frames - 1;
+
+    final dlgCard =
+        find.descendant(of: dialog, matching: find.byType(Material)).first;
+    final dlgRect = t.getRect(dlgCard);
+    if (_trace) {
+      debugPrint('pin_dialog: y ${(dlgRect.top * screenDpr).round()} bis '
+          '${(dlgRect.bottom * screenDpr).round()} px');
+    }
+    regions['pin_dialog'] = dlgRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // ── Paket C: Premium-Auswertungen ──────────────────────────────────────
+
+  // Video `jahresvergleich` (Premium): Berichte -> Jährlich (2026). Ruhe am
+  // Seitenanfang, dann ruhiger Wisch runter zur Karte „Vergleich 2026 mit 2025“.
+  testWidgets('jahr_vergleich', timeout: const Timeout(Duration(minutes: 30)),
+      (t) async {
+    const idle = 99; // S1 (99 Bilder = 3,30 s)
+    const drag = 20;
+    const length = 280; // deckt alle 270 App-Bilder
+    const badgeBottom = 356 / 1920;
+
+    final rec = _Recorder(t, 'jahr_vergleich', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 3), _locale,
+        clock: rec.clock);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(ListView), matching: find.byType(Scrollable))
+        .first;
+    final scroll = t.state<ScrollableState>(scrollFinder).position;
+    final compareCard = find.byKey(const ValueKey('yearlyComparisonCard'));
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Wisch runter zur Vergleichskarte (Oberkante direkt unter Premium-Kennzeichen,
+    // damit die Karte darüber komplett aus dem Sichtfeld rollt).
+    final targetTop = screenHeight / screenDpr * (badgeBottom + 0.002);
+    final delta = compareCard.evaluate().isNotEmpty
+        ? (t.getRect(compareCard).top - targetTop)
+            .clamp(0.0, scroll.maxScrollExtent)
+        : 380.0;
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.72), -(delta + 18.0),
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    expect(compareCard, findsOneWidget);
+    final afterTop = t.getRect(compareCard).top;
+    if ((afterTop - targetTop).abs() > 25) {
+      final fix = (afterTop - targetTop)
+          .clamp(-scroll.pixels, scroll.maxScrollExtent - scroll.pixels);
+      await _dragBy(
+          t, rec, frame, _at(0.88, 0.72), -(fix + (fix >= 0 ? 18.0 : -18.0)),
+          frames: 10, hold: 2);
+      while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+        await frame();
+      }
+    }
+    // Kurz warten bis YearlyComparisonCard geladen ist.
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+    marks['vergleich'] = rec.frames - 1;
+
+    final workedRow = find.byKey(const ValueKey('yearCompareRow-worked'));
+    expect(workedRow, findsOneWidget);
+    final workedRect = t.getRect(workedRow);
+    final cardRect = t.getRect(compareCard);
+    regions['vergleich_arbeitszeit'] = workedRect;
+    regions['vergleich_karte'] = cardRect;
+    if (_trace) {
+      debugPrint('vergleich_karte: y ${(cardRect.top * screenDpr).round()} bis '
+          '${(cardRect.bottom * screenDpr).round()} px');
+      debugPrint(
+          'vergleich_arbeitszeit: y ${(workedRect.top * screenDpr).round()} '
+          'bis ${(workedRect.bottom * screenDpr).round()} px');
+      for (final k in [
+        'worked',
+        'overtime',
+        'workDays',
+        'vacationDays',
+        'sickDays',
+        'holidayDays'
+      ]) {
+        final f = find.byKey(ValueKey('yearCompareRow-$k'));
+        if (f.evaluate().isNotEmpty) {
+          final sem = t.widget<Semantics>(f);
+          debugPrint('  ROW $k: ${sem.properties.label}');
+        }
+      }
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `berichte-uebersicht` (Premium): Berichte -> Monatlich (Oktober 2026,
+  // letzter vollständiger Monat). Ruhe am Seitenanfang, ruhiger Wisch auf die
+  // Monats-Statistikkarte und Wochenübersicht.
+  testWidgets('monatsbericht_ansicht',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 116; // S1 (116 Bilder = 3,87 s)
+    const drag = 18;
+    const length = 320; // deckt alle 309 App-Bilder
+
+    final rec = _Recorder(t, 'monatsbericht_ansicht', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 2), _locale,
+        clock: rec.clock);
+    rec.app.container
+        .read(reportsViewModelProvider.notifier)
+        .onMonthChanged(DateTime(storeToday.year, storeToday.month - 1));
+    await settle(t);
+    final l10n = l10nOf(t);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    final summaryCard = find
+        .ancestor(
+            of: find.text(l10n.totalWorkTimeLabel), matching: find.byType(Card))
+        .first;
+    expect(summaryCard, findsOneWidget);
+    final scroll = Scrollable.of(t.element(summaryCard)).position;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    if (_trace) {
+      final r0 = t.getRect(summaryCard);
+      debugPrint('monat_karte Bild 0: y ${(r0.top * screenDpr).round()} bis '
+          '${(r0.bottom * screenDpr).round()} px: ${_read(t, summaryCard)}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Leichter Wisch, damit die Karte knapp unter dem Premium-Kennzeichen steht
+    // und die Wochenzeilen darunter voll ins Bild kommen.
+    final beforeTop = t.getRect(summaryCard).top;
+    final targetTop = screenHeight / screenDpr * 0.205;
+    final delta = (beforeTop - targetTop).clamp(0.0, scroll.maxScrollExtent);
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.72), -(delta + 18.0),
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    marks['bericht'] = rec.frames - 1;
+
+    final cardRect = t.getRect(summaryCard);
+    final workedRow = find
+        .ancestor(
+            of: find.text(l10n.totalWorkTimeLabel), matching: find.byType(Row))
+        .first;
+    final workedRect = t.getRect(workedRow);
+    regions['monat_karte'] = cardRect;
+    regions['monat_arbeitszeit'] = workedRect;
+    if (_trace) {
+      debugPrint('monat_karte Ziel: y ${(cardRect.top * screenDpr).round()} '
+          'bis ${(cardRect.bottom * screenDpr).round()} px');
+      debugPrint('monat_arbeitszeit: y ${(workedRect.top * screenDpr).round()} '
+          'bis ${(workedRect.bottom * screenDpr).round()} px: ${_read(t, summaryCard)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `trend-diagramme` (Premium): Berichte -> Insights. Ruhe am
+  // Seitenanfang (wie `prognose`), dann ruhiger Wisch runter zu den beiden
+  // Diagrammen (Arbeitszeit je Woche + Überstunden im Zeitraum).
+  testWidgets('trend_diagramme_wechsel',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 100; // S1 (100 Bilder = 3,33 s)
+    const drag = 22;
+    const length = 280; // deckt alle 269 App-Bilder
+
+    final rec =
+        _Recorder(t, 'trend_diagramme_wechsel', startsAt: shortsAfterLunch);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 4), _locale,
+        clock: rec.clock);
+    final l10n = l10nOf(t);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    final barCard = find
+        .ancestor(
+            of: find.text(l10n.trendWorkedTitleWeek),
+            matching: find.byType(Card))
+        .first;
+    expect(barCard, findsOneWidget);
+    final scroll = Scrollable.of(t.element(barCard)).position;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Wisch runter: Balkendiagramm „Arbeitszeit je Woche“ steht unter dem
+    // Premium-Kennzeichen, darunter bleibt Platz fürs Schild.
+    final beforeTop = t.getRect(barCard).top;
+    final targetTop = screenHeight / screenDpr * 0.205;
+    final delta = (beforeTop - targetTop).clamp(0.0, scroll.maxScrollExtent);
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.72), -(delta + 18.0),
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    marks['diagramm'] = rec.frames - 1;
+
+    final cardRect = t.getRect(barCard);
+    regions['trend_balken_karte'] = cardRect;
+    if (_trace) {
+      debugPrint('trend_balken_karte: y ${(cardRect.top * screenDpr).round()} '
+          'bis ${(cardRect.bottom * screenDpr).round()} px '
+          '(scroll ${scroll.pixels.toStringAsFixed(1)}/${scroll.maxScrollExtent.toStringAsFixed(1)})');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `insights-wochentag` (Premium): Berichte -> Insights. Startet bei
+  // den Diagrammen und wischt ruhig runter zur Wochentags-Analyse (Mo–Fr).
+  testWidgets('insights_wochentage',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 84; // S1 (84 Bilder = 2,80 s)
+    const drag = 22;
+    const length = 260; // deckt alle 249 App-Bilder
+
+    final rec = _Recorder(t, 'insights_wochentage', startsAt: shortsAfterLunch);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 4), _locale,
+        clock: rec.clock);
+    final l10n = l10nOf(t);
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(ListView), matching: find.byType(Scrollable))
+        .first;
+    final overtimeChartTitle = find.text(l10n.trendOvertimeTitle);
+    await t.scrollUntilVisible(overtimeChartTitle, 200,
+        scrollable: scrollFinder);
+    await scrollTo(t, overtimeChartTitle, alignment: 0.08);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+    final scroll = Scrollable.of(t.element(overtimeChartTitle)).position;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Wisch runter zur Wochentags-Analyse (Mo–Fr, keine roten Zahlen).
+    marks['wisch'] = await _dragBy(t, rec, frame, _at(0.88, 0.72), -290.0,
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    marks['wochentage'] = rec.frames - 1;
+
+    final weekdayHeader = find.text(l10n.weekdayAnalysisTitle);
+    expect(weekdayHeader, findsOneWidget);
+    final wedTile = find
+        .ancestor(of: find.text('Mi').first, matching: find.byType(ListTile))
+        .first;
+    final wedCard =
+        find.ancestor(of: wedTile, matching: find.byType(Card)).first;
+    final wedRect = t.getRect(wedTile);
+    regions['mittwoch_zeile'] = wedRect;
+    regions['wochentag_karte'] = t.getRect(wedCard);
+    if (_trace) {
+      debugPrint(
+          'wochentag_karte: y ${(t.getRect(wedCard).top * screenDpr).round()} '
+          'bis ${(t.getRect(wedCard).bottom * screenDpr).round()} px');
+      debugPrint('mittwoch_zeile: y ${(wedRect.top * screenDpr).round()} '
+          'bis ${(wedRect.bottom * screenDpr).round()} px');
+      for (final day in ['Mo', 'Di', 'Mi', 'Do', 'Fr']) {
+        final f = find.text(day);
+        if (f.evaluate().isNotEmpty) {
+          final tile =
+              find.ancestor(of: f.first, matching: find.byType(ListTile)).first;
+          debugPrint('  DAY $day: ${_read(t, tile)}');
+        }
+      }
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // ── Paket D: Premium-Extras ────────────────────────────────────────────
+
+  // Video `wochen-reflexion` (Premium): Berichte -> Wöchentlich (KW 45).
+  // Echter Tipp auf „Wochen-Reflexion“ öffnet den Dialog mit Beispiel-Eintrag.
+  testWidgets('wochen_reflexion_dialog',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle =
+        140; // S1 (95) + 45 Bilder in S2 -> Tipp auf „Wochen-Reflexion“
+    const press = 6;
+    const length = 335; // deckt alle 326 App-Bilder
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final fakeReflection = _FakeWeeklyReflectionRepository(
+      const WeeklyReflectionEntity(
+        year: 2026,
+        week: 45,
+        whatWentWell: 'Projekt sauber abgeschlossen und Pausen eingehalten.',
+        whatWasHard: 'Mittwoch viele Termine am Stück.',
+      ),
+    );
+
+    final rec = _Recorder(t, 'wochen_reflexion_dialog', startsAt: storeNow);
+    rec.app = await openAppScreen(
+      t,
+      const ScreenMotif(tab: 1),
+      _locale,
+      clock: rec.clock,
+      extraOverrides: [
+        weeklyReflectionRepositoryProvider.overrideWithValue(fakeReflection),
+      ],
+    );
+    await selectReportDay(t, rec.app.container);
+    final l10n = l10nOf(t);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final refBtn = find.text(l10n.weeklyReflectionButton);
+    expect(refBtn, findsOneWidget);
+    final btnRect = t.getRect(refBtn);
+    final btnPart = _fraction(btnRect);
+    if (_trace) {
+      debugPrint('reflexion_knopf: y ${(btnRect.top * screenDpr).round()} '
+          'bis ${(btnRect.bottom * screenDpr).round()} px');
+    }
+    expect(btnPart['y'], greaterThanOrEqualTo(videoTop));
+    expect(btnPart['y']! + btnPart['hoehe']!, lessThanOrEqualTo(videoBottom));
+    regions['reflexion_knopf'] = btnRect;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(btnRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final dialog = find.byType(AlertDialog);
+    while (dialog.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'Wochen-Reflexion-Dialog öffnet sich nicht');
+      await frame();
+    }
+    // Kurz warten bis loadReflection die beiden Felder gefüllt hat.
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+    marks['dialog_offen'] = rec.frames - 1;
+
+    final dlgCard =
+        find.descendant(of: dialog, matching: find.byType(Material)).first;
+    final dlgRect = t.getRect(dlgCard);
+    if (_trace) {
+      debugPrint('reflexion_dialog: y ${(dlgRect.top * screenDpr).round()} bis '
+          '${(dlgRect.bottom * screenDpr).round()} px');
+    }
+    regions['reflexion_dialog'] = dlgRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `arbeitszeit-profile` (Premium): Dashboard mit Standard-Profil.
+  // Echter Tipp auf den Profil-Wechsler, dann auf „Neues Profil“ -> öffnet den
+  // mittigen Dialog „Neues Arbeitszeit-Profil“ mit eingetipptem „Nebenjob“
+  // (komplett unterhalb des Premium-Kennzeichens, keine Schutzzonen-Kollision).
+  testWidgets('profile_wechseln', timeout: const Timeout(Duration(minutes: 30)),
+      (t) async {
+    const idle = 132; // S1 (110) + 22 Bilder in S2 -> Tipp auf Profil-Wechsler
+    const press = 6;
+    const menuWait = 16; // Menü kurz sichtbar vor dem Tipp auf „Neues Profil“
+    const length = 335; // deckt alle 320 App-Bilder
+    const leadIn = Duration(seconds: 2);
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+    const badgeBottom = 356 / 1920;
+
+    final rec = _Recorder(t, 'profile_wechseln', startsAt: storeNow);
+    final watch = t.binding.clock.stopwatch()..start();
+    rec.app = await openAppScreen(t, const ScreenMotif(), _locale,
+        clock: rec.clock, profiles: [shortsProfiles.first]);
+    final opened = watch.elapsed;
+    expect(opened, lessThan(leadIn));
+    await t.pump(leadIn - opened);
+    final l10n = l10nOf(t);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final switcher = find.byType(WorkProfileSwitcher);
+    expect(switcher, findsOneWidget);
+    final swRect = t.getRect(switcher);
+    regions['profil_knopf'] = swRect;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // 1. Echter Tipp auf den Profil-Wechsler im Header.
+    marks['tipp'] = rec.frames;
+    final finger1 = await t.createGesture();
+    await finger1.down(swRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger1.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final newProfileItem = find.text(l10n.newProfileAction);
+    while (newProfileItem.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'Profil-Wechsler-Menü öffnet sich nicht');
+      await frame();
+    }
+    marks['menue_offen'] = rec.frames - 1;
+    for (var i = 0; i < menuWait; i++) {
+      await frame();
+    }
+
+    // 2. Echter Tipp auf „Neues Profil“ -> mittiger Dialog „Neues Arbeitszeit-Profil“.
+    final itemRect = t.getRect(newProfileItem);
+    final finger2 = await t.createGesture();
+    await finger2.down(itemRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger2.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final dialog = find.byType(AlertDialog);
+    while (dialog.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['menue_offen']!, lessThan(3 * _fps),
+          reason: 'Dialog „Neues Profil“ öffnet sich nicht');
+      await frame();
+    }
+    await t.enterText(
+      find.descendant(of: dialog, matching: find.byType(TextField)),
+      shortsNewProfileName,
+    );
+    await frame();
+    marks['dialog_offen'] = rec.frames - 1;
+
+    final dlgCard =
+        find.descendant(of: dialog, matching: find.byType(Material)).first;
+    final dlgRect = t.getRect(dlgCard);
+    final dlgPart = _fraction(dlgRect);
+    if (_trace) {
+      debugPrint('profil_dialog: y ${(dlgRect.top * screenDpr).round()} '
+          'bis ${(dlgRect.bottom * screenDpr).round()} px (dialog_offen=${marks['dialog_offen']})');
+    }
+    expect(dlgPart['y'], greaterThanOrEqualTo(badgeBottom));
+    expect(dlgPart['y'], greaterThanOrEqualTo(videoTop));
+    expect(dlgPart['y']! + dlgPart['hoehe']!, lessThanOrEqualTo(videoBottom));
+    regions['profil_dialog'] = dlgRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
     await rec.finish(marks: marks, regions: regions);
     await rec.app.close();
   });

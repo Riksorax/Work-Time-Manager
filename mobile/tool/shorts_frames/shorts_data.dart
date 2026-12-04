@@ -71,6 +71,12 @@ WorkEntryEntity shortsTodayAfterLunch() =>
       ],
     );
 
+/// Heute läuft der Timer seit 7:52 Uhr mit abgeschlossener Mittagspause
+/// (12:10 bis 12:40 Uhr), aber noch ohne Home-Office-Markierung und ohne
+/// Arbeitsorte (Ausgangszustand für das Video `home-office-tage`).
+WorkEntryEntity shortsTodayNoHomeOffice() => storeTodayEntry(storeTextsDe)
+    .copyWith(isHomeOffice: false, workLocations: const []);
+
 /// Arbeitszeit-Profile, wie es sie heute gibt: das Standard-Profil (heißt in
 /// der App fest „Standard“) und ein selbst angelegtes. Mehr als ein
 /// zusätzliches Profil lässt die App derzeit nicht zu.
