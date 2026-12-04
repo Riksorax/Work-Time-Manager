@@ -2822,9 +2822,9 @@ void main() {
   // Wochentags-Analyse und wischt ruhig runter zur Startzeit-Heatmap.
   testWidgets('insights_heatmap', timeout: const Timeout(Duration(minutes: 30)),
       (t) async {
-    const idle = 90; // S1 (90 Bilder = 3,00 s)
+    const idle = 78; // S1 (78 Bilder = 2,60 s)
     const drag = 22;
-    const length = 260; // deckt alle 247 App-Bilder
+    const length = 290; // deckt alle 278 App-Bilder
 
     final rec = _Recorder(t, 'insights_heatmap', startsAt: shortsAfterLunch);
     rec.app = await openAppScreen(t, const ScreenMotif(tab: 4), _locale,

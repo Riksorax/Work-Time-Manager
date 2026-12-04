@@ -1,9 +1,9 @@
 {
   "fps": 30,
-  "bilder": 260,
+  "bilder": 290,
   "marken": {
-    "wisch": 90,
-    "heatmap": 125
+    "wisch": 78,
+    "heatmap": 113
   },
   "ausschnitte": {
     "heatmap_karte": {

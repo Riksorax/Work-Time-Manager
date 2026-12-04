@@ -5,7 +5,7 @@
 
 ## Text (TikTok / Instagram Reels / YouTube Shorts)
 
-Macht es einen Unterschied, um welche Uhrzeit du morgens anfängst? Die Startzeit-Heatmap in Work Time Manager Premium zeigt dir auf einen Blick, bei welcher Startzeit sich deine Überstunden im Schnitt entwickeln.
+Macht deine Startzeit am Morgen wirklich einen Unterschied? Die Startzeit-Heatmap in Work Time Manager Premium vergleicht deine Startzeiten auf einen Blick – so siehst du sofort, wann du im Schnitt im Plus liegst.
 
 Jetzt bei Google Play (Link im Profil) und im Browser unter work-time-manager.app.
 

@@ -52,7 +52,7 @@ mit echten App- bzw. Web-App-Aufnahmen gerendert und gegen alle 9 harten Kriteri
 |---|---|---|---|---|---|
 | 25 | `arbeitsorte` | Free | Mehrere Arbeitsorte je Tag im Dashboard (Büro, Kunde, Baustelle – bis zu 5) | `arbeitsorte_blatt` | geprüft |
 | 26 | `ueberstunden-grenze` | Free | Eigene Über- und Minusstunden-Grenze in den Einstellungen (Warnung ab 20 Std.) | `ueberstunden_grenze_dialog` | geprüft |
-| 27 | `insights-heatmap` | Premium | Insights Startzeit-Heatmap (`Start 07:00 Uhr` `-00:19` unverdeckt, ab 8 Uhr `+00:08`) | `insights_heatmap` | geprüft |
+| 27 | `insights-heatmap` | Premium | Insights Startzeit-Heatmap (`Start 07:00 Uhr` `-00:19` unverdeckt, `Start 08:00 Uhr` `+00:08`) | `insights_heatmap` | geprüft |
 | 28 | `assistant-abfragen` | Premium | Google-Assistant-Sprachabfragen auf Android (Wochen-Trend `+01:02 h`, Saldo, Resturlaub) | `assistant_abfrage_sheet` | geprüft |
 | 29 | `web-cloud-sync` | Free | Kostenloser Cloud-Sync mit Google-Konto & echte Web-App (`work-time-manager.app`) | `ueberstunden_nachmittags` + `web_dashboard_sync` | geprüft |
 
