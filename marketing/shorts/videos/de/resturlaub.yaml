@@ -1,0 +1,34 @@
+# Video (#575): Resturlaub in den Einstellungen (Free). Eine Aussage, nur Einstellungen.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „FEIERTAGE, URLAUB & KRANKHEIT“: „Urlaubs- und Krankheitstage trägst du per Schnell-Eintrag ein,
+# auch für mehrere Tage auf einmal. Deinen Resturlaub siehst du in den Einstellungen.“
+# Werte abgelesen aus Store-Datensatz (resturlaub_anzeige): 30 Tage Anspruch, 26 genommen,
+# 4 von 30 Tagen übrig, 3 Krankheitstage 2026.
+id: resturlaub
+titel: Wie viele Urlaubstage hast du noch übrig?
+
+ausschnitte:
+  # Oberer Bereich bis „Urlaubsanspruch pro Jahr“ (y 1085); die 540-px-Platte deckt die
+  # Resturlaub-Karte im ersten Bild sauber ab, bevor der Wisch sie ins Bild holt.
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.465 }
+
+szenen:
+  - art: app
+    folge: resturlaub_anzeige
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Wie viele\nUrlaubstage\nbleiben dir?"
+    saetze:
+      - "Wie viele Urlaubstage hast du dieses Jahr eigentlich noch übrig?"
+
+  - art: app
+    folge: resturlaub_anzeige
+    zoom: { auf: resturlaub_karte, faktor: 1.0 }
+    hervorhebung: { auf: resturlaub_karte, zeile: Resturlaub, wert: "4 von 30", nach: karte_sichtbar, bei: 0 }
+    saetze:
+      - "In den Einstellungen siehst du deinen Resturlaub sofort: 4 von 30 Tagen."
+
+  - art: schluss
+    # Mindestdauer 4,2 s, damit das Video sicher über 11 s liegt (Kriterium 2).
+    dauer: 4.2
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

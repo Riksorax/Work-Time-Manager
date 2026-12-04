@@ -1,0 +1,37 @@
+# Video (#575): Vergessene Tage im Kalender nachtragen (Free). Eine Aussage, Berichte -> Täglich.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „ZEITERFASSUNG MIT EINEM TIPPEN“: „Vergessene Tage trägst du im Kalender nach oder bearbeitest sie jederzeit.“
+id: kalender-nachtrag
+titel: Gestern vergessen zu stempeln? Im Kalender nachtragen
+
+ausschnitte:
+  # Oberer Bereich des Kalenders (bis unter Woche 2–8); Platte deckt die unteren Wochen
+  # einschließlich Zeile 30 sauber ab, ohne halbe Zahlen am Rand.
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.338 }
+  # Typ-Auswahlfeld im Bearbeiten-Blatt (y 336–496 px, vollständig in der freien Fläche >= 250 px).
+  bearbeiten_typ: { x: 0.0388, y: 0.175, breite: 0.9223, hoehe: 0.0833 }
+
+szenen:
+  - art: app
+    folge: kalender_nachtrag
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Arbeitszeit im\nKalender\nbearbeiten?"
+    saetze:
+      - "Du willst eine Arbeitszeit im Kalender nachtragen oder korrigieren?"
+
+  - art: app
+    folge: kalender_nachtrag
+    tipp: { auf: eintrag_knopf }
+    saetze:
+      - "Im Kalender den Tag wählen und einfach auf Bearbeiten tippen."
+
+  - art: app
+    folge: kalender_nachtrag
+    zoom: { auf: bearbeiten_typ, faktor: 1.0 }
+    hervorhebung: { auf: bearbeiten_typ, zeile: Im Kalender bearbeiten, wert: "Jederzeit", nach: blatt_offen, bei: 0 }
+    saetze:
+      - "Startzeit, Endzeit und Pausen passt du jederzeit sauber an."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

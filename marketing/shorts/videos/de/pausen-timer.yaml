@@ -1,0 +1,29 @@
+# Video (#575): Eigene Pausen live per Pausen-Timer erfassen (Free). Eine Aussage, nur Dashboard.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „PAUSEN AUTOMATISCH“: „Eigene Pausen erfasst du live per Pausen-Timer oder trägst sie nachträglich ein.“
+id: pausen-timer
+titel: Kaffeepause live per Pausen-Timer erfassen
+
+ausschnitte:
+  # Timer + Brutto-Zeile (bis y 434); Platte (3 Zeilen, längste 14 Zeichen -> 112 px Schrift,
+  # ca. 515 px hoch) deckt Überstunden + Feierabend sauber bis vor das Startzeit-Feld (y 1030).
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.129 }
+
+szenen:
+  - art: app
+    folge: pause_live_timer
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Du machst eine\nKaffeepause –\nUhrzeit merken?"
+    saetze:
+      - "Du machst zwischendurch eine Kaffeepause – schreibst du die Uhrzeit auf?"
+
+  - art: app
+    folge: pause_live_timer
+    zoom: { auf: laufende_pause, faktor: 1.0 }
+    hervorhebung: { auf: laufende_pause, zeile: Pausen-Timer · Kaffeepause, wert: "15 Min", nach: pause_laeuft, bei: 0 }
+    saetze:
+      - "Der Pausen-Timer läuft live mit – und deine Arbeitszeit bleibt genau."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

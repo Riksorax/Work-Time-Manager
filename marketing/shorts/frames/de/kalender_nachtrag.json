@@ -1,0 +1,29 @@
+{
+  "fps": 30,
+  "bilder": 315,
+  "marken": {
+    "wisch": 98,
+    "tipp": 130,
+    "blatt_offen": 151
+  },
+  "ausschnitte": {
+    "kalender_karte": {
+      "x": 0.0388,
+      "y": 0.142,
+      "breite": 0.9223,
+      "hoehe": 0.6284
+    },
+    "eintrag_knopf": {
+      "x": 0.6893,
+      "y": 0.6714,
+      "breite": 0.0583,
+      "hoehe": 0.0328
+    },
+    "bearbeiten_kopf": {
+      "x": 0.0388,
+      "y": 0.1218,
+      "breite": 0.9223,
+      "hoehe": 0.1365
+    }
+  }
+}
