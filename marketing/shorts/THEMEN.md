@@ -6,11 +6,11 @@ Jede Aussage muss in `fastlane/metadata/android/de-DE/full_description.txt` bele
 
 ---
 
-## 1. Umgesetzte Videos (29 Videos: 15 Free, 10 Premium, 4 Teaser)
+## 1. Umgesetzte Videos (43 Videos: 25 Free, 14 Premium, 4 Teaser)
 
-Alle 29 Videos sind mit der gewerblich nutzbaren Qwen3-TTS-Stimme (`qwen-radiosprecher`, Apache-2.0) vertont,
+Alle 43 Videos sind mit der gewerblich nutzbaren Qwen3-TTS-Stimme (`qwen-radiosprecher`, Apache-2.0) vertont,
 mit echten App- bzw. Web-App-Aufnahmen gerendert und gegen alle 9 harten Kriterien geprüft. Beitragstexte liegen unter
-`marketing/shorts/posts/de/<id>.md`.
+`marketing/shorts/posts/de/<id>.md`. Gesamtübersicht aller 46 App-Features: `marketing/shorts/FEATURE-LISTE.md`.
 
 ### Charge 1 (8 Basis-Videos)
 
@@ -56,18 +56,39 @@ mit echten App- bzw. Web-App-Aufnahmen gerendert und gegen alle 9 harten Kriteri
 | 28 | `assistant-abfragen` | Premium | Google-Assistant-Sprachabfragen auf Android (Wochen-Trend `+01:02 h`, Saldo, Resturlaub) | `assistant_abfrage_sheet` | geprüft |
 | 29 | `web-cloud-sync` | Free | Kostenloser Cloud-Sync mit Google-Konto & echte Web-App (`work-time-manager.app`) | `ueberstunden_nachmittags` + `web_dashboard_sync` | geprüft |
 
+### Charge 4 (14 weitere Videos aus `FEATURE-LISTE.md`: 10 Free, 4 Premium)
+
+| Nr. | ID | Kategorie | Thema / Aussage | Bildfolge | Stand |
+|---|---|---|---|---|---|
+| 30 | `gleitzeit-abbau` | Free | Feierabend „Gleitzeit-Bilanz auf 0“ direkt im Dashboard (`14:22 Uhr`) | `gleitzeit_abbau` | geprüft |
+| 31 | `offener-vortag` | Free | Offenen Vortag am nächsten Morgen per Hinweis beenden oder fortsetzen (`15:52 Uhr`) | `offener_vortag_banner` | geprüft |
+| 32 | `pause-nachtragen` | Free | Pausen im Dashboard bearbeiten & benennen (`Arzttermin`) | `pause_bearbeiten_dialog` | geprüft |
+| 33 | `teilzeit-schicht` | Free | Teilzeit, Schichtdienst & 4-Tage-Woche flexibel einstellen (`32 Std.`, Mo–Do) | `teilzeit_arbeitstage` | geprüft |
+| 34 | `ueberstunden-anpassen` | Free | Überstunden-Saldo manuell anpassen oder zurücksetzen (`+12:30 h`) | `ueberstunden_anpassen_dialog` | geprüft |
+| 35 | `urlaub-schnelleintrag` | Free | Ganze Urlaubswoche per Drag & Schnell-Eintrag auf einmal eintragen (`5 Tage`) | `urlaub_schnelleintrag_batch` | geprüft |
+| 36 | `feiertag-banner` | Free | Gesetzlicher Feiertag automatisch im Dashboard (`Tag der Arbeit`) | `feiertag_banner_dashboard` | geprüft |
+| 37 | `tagesbericht-detail` | Free | Tagesbericht unter dem Kalender mit Soll, Ist und Saldo (`+00:20`) | `tagesbericht_detail` | geprüft |
+| 38 | `ohne-anmeldung` | Free | Sofort ohne Anmeldung kostenlos & lokal nutzbar (`Offline-Modus`) | `gast_modus_lokal` | geprüft |
+| 39 | `design-sprache` | Free | Helles/dunkles Design (live Dunkelmodus) & Deutsch/Englisch | `design_sprache_wechsel` | geprüft |
+| 40 | `wochenbericht-detail` | Premium | Wochenbericht KW 45 mit Tagesliste, Wochensumme (`40:50 h`) & PDF-Export | `wochenbericht_detail` | geprüft |
+| 41 | `monats-pdf` | Premium | Monats-Tab: Monatsbericht-PDF & Home-Office-PDF mit einem Tippen (`2 PDFs`) | `monats_pdf_export` | geprüft |
+| 42 | `dauer-ueberstunden` | Premium | Insights Dauer-Überstunden-Hinweis bei vielen Tagen über dem Soll (`12 Tage`) | `insights_dauer_ueberstunden` | geprüft |
+| 43 | `wochen-trend` | Premium | Wochen-Trend-Karte: letzte Woche vs. 4-Wochen-Schnitt (`+01:02 h`) | `insights_wochen_trend` | geprüft |
+
 ---
 
-## 2. Weitere Themen (1 offen + 1 zurückgestellt)
+## 2. Weitere Themen (2 offen Android-OS + 1 zurückgestellt)
 
-### Offen (benötigt echtes Android-Gerät / Android-Emulator)
+### Offen (benötigen echtes Android-Gerät / Android-Emulator)
 
-Diese Funktion spielt sich auf dem Android-Startbildschirm außerhalb der Flutter-App ab. Da keine nachgebauten
-Betriebssystem-Oberflächen erlaubt sind, folgt sie separat mit einer echten Geräte-/Emulator-Aufnahme.
+Diese beiden Funktionen spielen sich außerhalb der Flutter-App auf dem Android-Startbildschirm bzw. in der
+Android-Benachrichtigungsleiste ab. Da keine nachgebauten Betriebssystem-Oberflächen erlaubt sind, folgen sie
+separat mit echten Geräte-/Emulator-Aufnahmen.
 
-| ID (Vorschlag) | Kategorie | Funktion (laut `full_description.txt`) | Aufhänger-Idee | Hinweis |
+| ID (Vorschlag) | Kategorie | Funktion | Aufhänger-Idee | Hinweis |
 |---|---|---|---|---|
-| `widget-shortcuts` | Free | Home-Screen-Widget & App-Icon-Shortcuts (Start/Pause/Stop ohne App öffnen) | „Morgens einstempeln, ohne die App überhaupt zu öffnen.“ | Echte Android-Startbildschirm-Aufnahme (Emulator oder Gerät). |
+| `widget-shortcuts` | Free | Home-Screen-Widget (4 Größen) & App-Icon-Shortcuts (Start/Pause/Stop) | „Morgens einstempeln, ohne die App überhaupt zu öffnen.“ | Echte Android-Startbildschirm-Aufnahme (Emulator oder Gerät). |
+| `notification-actions` | Free | Direkt-Buttons in der Erinnerungs-Benachrichtigung (Android) | „Direkt aus der Benachrichtigung einstempeln oder Pause starten.“ | Echte Android-Benachrichtigungsleiste (Emulator oder Gerät). |
 
 ### Zurückgestellt (vorerst rausgenommen)
 
@@ -77,7 +98,7 @@ Betriebssystem-Oberflächen erlaubt sind, folgt sie separat mit einer echten Ger
 
 ---
 
-## 3. Redaktionsplan (knapp 10 Wochen = 29 fertige Videos)
+## 3. Redaktionsplan (14+ Wochen = 43 fertige Videos)
 
 - **Frequenz:** **3 Beiträge pro Woche** (z. B. **Dienstag, Donnerstag, Samstag**), dasselbe Video zeitgleich auf **TikTok, Instagram Reels und YouTube Shorts**.
 - **Mix je Woche:** 1–2 reichweitenstarke Free-Themen + 1 Premium-Nutzen oder Community-Teaser.
@@ -90,8 +111,13 @@ Betriebssystem-Oberflächen erlaubt sind, folgt sie separat mit einer echten Ger
   7. **Woche 7 (Datenschutz & Insights):** `datenschutz-sperre` → `insights-wochentag` *(Premium)* → `teaser-widgets` *(Teaser)*
   8. **Woche 8 (Reflexion, Profile & Pausen-Teaser):** `wochen-reflexion` *(Premium)* → `arbeitszeit-profile` *(Premium)* → `teaser-pausenregeln` *(Teaser)*
   9. **Woche 9 (Arbeitsorte, Heatmap & Sync):** `arbeitsorte` → `insights-heatmap` *(Premium)* → `web-cloud-sync`
-  10. **Woche 10 (Grenzen & Sprachabfragen):** `ueberstunden-grenze` → `assistant-abfragen` *(Premium)* *(+ optional `widget-shortcuts`, sobald per Android-Gerät aufgenommen)*
-- **Nach Woche 3, 6 und 9:** Kennzahlen der Plattformen auswerten (Wiedergabedauer, Profilklicks, Play-Console-Installationen) und die stärksten Hooks bzw. `widget-shortcuts` nachziehen.
+  10. **Woche 10 (Grenzen, Gleitzeit & Sprachabfragen):** `ueberstunden-grenze` → `assistant-abfragen` *(Premium)* → `gleitzeit-abbau`
+  11. **Woche 11 (Vortag, Wochenbericht & Pausen-Edit):** `offener-vortag` → `wochenbericht-detail` *(Premium)* → `pause-nachtragen`
+  12. **Woche 12 (Arbeitsmodelle, Monats-PDF & Saldo):** `teilzeit-schicht` → `monats-pdf` *(Premium)* → `ueberstunden-anpassen`
+  13. **Woche 13 (Urlaubs-Drag, Überstunden-Warnung & Detail):** `urlaub-schnelleintrag` → `dauer-ueberstunden` *(Premium)* → `tagesbericht-detail`
+  14. **Woche 14 (Ohne Konto, Wochen-Trend & Design):** `ohne-anmeldung` → `wochen-trend` *(Premium)* → `design-sprache`
+  - **Saison-Slot (vor Ostern, 1. Mai, Pfingsten oder Brückentagen):** `feiertag-banner` *(+ optional `widget-shortcuts` & `notification-actions`, sobald per Android-Gerät aufgenommen)*.
+- **Nach Woche 3, 6, 9 und 12:** Kennzahlen der Plattformen auswerten (Wiedergabedauer, Profilklicks, Play-Console-Installationen) und die stärksten Hooks bzw. die 2 Android-OS-Videos nachziehen.
 
 ## 4. Checkliste beim Hochladen (von Hand)
 

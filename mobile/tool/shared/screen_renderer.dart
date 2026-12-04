@@ -30,6 +30,7 @@ import 'package:flutter_work_time/presentation/state/settings_state.dart';
 import 'package:flutter_work_time/presentation/view_models/open_entry_view_model.dart';
 import 'package:flutter_work_time/presentation/view_models/reports_view_model.dart';
 import 'package:flutter_work_time/presentation/view_models/settings_view_model.dart';
+import 'package:flutter_work_time/presentation/view_models/theme_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../test/support/fake_repositories.dart';
@@ -220,6 +221,11 @@ Future<AppScreen> openAppScreen(
   Map<String, WorkEntryEntity>? entries,
   List<WorkProfileEntity> profiles = const [],
   SettingsEntity? settingsOverride,
+  Duration? overtimeOverride,
+  DateTime? overtimeLastUpdate,
+  OpenEntryViewModel Function()? openEntryOverride,
+  bool signedIn = true,
+  bool liveTheme = false,
   bool isPremium = true,
   List<Override> extraOverrides = const [],
 }) async {
@@ -229,7 +235,7 @@ Future<AppScreen> openAppScreen(
   final texts = storeTextsFor(locale);
   entries ??= buildStoreEntries(texts);
   final api = StoreApi(entries);
-  final balance = api.balance;
+  final balance = overtimeOverride ?? api.balance;
 
   t.view.devicePixelRatio = screenDpr;
   t.view.physicalSize = const Size(screenWidth * 1.0, screenHeight * 1.0);
@@ -248,7 +254,7 @@ Future<AppScreen> openAppScreen(
     ..record(entries.values);
   final overtime = FakeOvertimeRepository()
     ..stored = balance
-    ..lastUpdate = storeToday;
+    ..lastUpdate = overtimeLastUpdate ?? storeToday;
   final settings = settingsOverride ??
       SettingsEntity(
         bundesland: storeBundesland,
@@ -257,18 +263,21 @@ Future<AppScreen> openAppScreen(
         vacationDaysPerYear: storeVacationDaysPerYear,
         showWorkLocationOnDashboard: true,
       );
+  final settingsRepo = _StoreSettingsRepository(locale)
+    ..workdays = settings.workdays
+    ..weeklyHours = settings.weeklyTargetHours;
 
   final container = ProviderContainer(overrides: [
     clockProvider.overrideWithValue(clock),
     sharedPreferencesProvider.overrideWithValue(prefs),
     workRepositoryProvider.overrideWithValue(work),
     overtimeRepositoryProvider.overrideWithValue(overtime),
-    settingsRepositoryProvider
-        .overrideWithValue(_StoreSettingsRepository(locale)),
+    settingsRepositoryProvider.overrideWithValue(settingsRepo),
     settingsViewModelProvider.overrideWith(() =>
         _Settings(SettingsState(settings: settings, overtimeBalance: balance))),
-    openEntryViewModelProvider.overrideWith(_Open.new),
-    authStateProvider.overrideWithValue(const AsyncValue.data(_user)),
+    openEntryViewModelProvider.overrideWith(openEntryOverride ?? _Open.new),
+    authStateProvider
+        .overrideWithValue(AsyncValue.data(signedIn ? _user : null)),
     isPremiumProvider.overrideWithValue(isPremium),
     activeEntitlementProvider.overrideWithValue(null),
     apiClientProvider.overrideWithValue(api),
@@ -283,21 +292,27 @@ Future<AppScreen> openAppScreen(
 
   debugDisableShadows = false;
   final key = GlobalKey();
-  await t.pumpWidget(UncontrolledProviderScope(
-    container: container,
-    child: RepaintBoundary(
-      key: key,
-      child: MaterialApp(
+  Widget buildApp(ThemeMode mode) => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
-        themeMode: motif.dark ? ThemeMode.dark : ThemeMode.light,
+        themeMode: mode,
         locale: Locale(locale),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home:
             HomeScreen(initialIndex: motif.page ?? (motif.tab == null ? 0 : 1)),
-      ),
+      );
+  await t.pumpWidget(UncontrolledProviderScope(
+    container: container,
+    child: RepaintBoundary(
+      key: key,
+      child: liveTheme
+          ? Consumer(
+              builder: (_, ref, __) =>
+                  buildApp(ref.watch(themeViewModelProvider)),
+            )
+          : buildApp(motif.dark ? ThemeMode.dark : ThemeMode.light),
     ),
   ));
   await settle(t);

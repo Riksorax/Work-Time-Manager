@@ -1,0 +1,16 @@
+{
+  "fps": 30,
+  "bilder": 290,
+  "marken": {
+    "wisch": 96,
+    "detail_sichtbar": 131
+  },
+  "ausschnitte": {
+    "tagesbericht_karte": {
+      "x": 0.0777,
+      "y": 0.473,
+      "breite": 0.8447,
+      "hoehe": 0.1475
+    }
+  }
+}

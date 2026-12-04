@@ -1,0 +1,13 @@
+{
+  "fps": 30,
+  "bilder": 290,
+  "marken": {},
+  "ausschnitte": {
+    "woche_karte": {
+      "x": 0.0777,
+      "y": 0.3441,
+      "breite": 0.8447,
+      "hoehe": 0.2348
+    }
+  }
+}

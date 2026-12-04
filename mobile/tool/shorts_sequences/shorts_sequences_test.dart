@@ -30,10 +30,18 @@ import 'package:flutter_work_time/domain/repositories/weekly_reflection_reposito
 import 'package:flutter_work_time/domain/utils/assistant_query.dart';
 import 'package:flutter_work_time/presentation/screens/dashboard_screen.dart';
 import 'package:flutter_work_time/presentation/screens/settings_page.dart';
+import 'package:flutter_work_time/presentation/view_models/open_entry_view_model.dart';
 import 'package:flutter_work_time/presentation/view_models/reports_view_model.dart';
+import 'package:flutter_work_time/presentation/view_models/theme_view_model.dart';
+import 'package:flutter_work_time/presentation/widgets/add_adjustment_modal.dart';
 import 'package:flutter_work_time/presentation/widgets/assistant_query_sheet.dart';
+import 'package:flutter_work_time/presentation/widgets/batch_quick_entry_dialog.dart';
 import 'package:flutter_work_time/presentation/widgets/dashboard_work_locations.dart';
+import 'package:flutter_work_time/presentation/widgets/edit_break_modal.dart';
+import 'package:flutter_work_time/presentation/widgets/edit_workdays_modal.dart';
+import 'package:flutter_work_time/presentation/widgets/holiday_banner.dart';
 import 'package:flutter_work_time/presentation/widgets/leave_balance_card.dart';
+import 'package:flutter_work_time/presentation/widgets/open_entry_banner.dart';
 import 'package:flutter_work_time/presentation/widgets/work_locations_sheet.dart';
 import 'package:flutter_work_time/presentation/widgets/work_profile_switcher.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -2991,4 +2999,1103 @@ void main() {
     await rec.finish(marks: marks, regions: regions);
     await rec.app.close();
   });
+
+  // ── Charge 4 (FEATURE-LISTE.md, Teil 1: 7 Free-Sequenzen) ───────────────
+
+  // Video `gleitzeit-abbau` (Free): Dashboard um 13:30 Uhr mit realistischem
+  // +02:00-Saldo, sodass „Mit Gleitzeit-Bilanz auf 0“ in der Zukunft liegt
+  // (14:22 Uhr, zwei Stunden vor dem regulären Feierabend 16:22 Uhr).
+  testWidgets('gleitzeit_abbau', timeout: const Timeout(Duration(minutes: 30)),
+      (t) async {
+    const length = 290; // ~9,67 s (deckt S1 + S2)
+    const leadIn = Duration(seconds: 2);
+
+    final today = storeTodayEntry(storeTextsDe);
+    final rec = _Recorder(t, 'gleitzeit_abbau', startsAt: shortsAfterLunch);
+    final watch = t.binding.clock.stopwatch()..start();
+    rec.app = await openAppScreen(
+      t,
+      const ScreenMotif(),
+      _locale,
+      clock: rec.clock,
+      entries: shortsEntries(today),
+      overtimeOverride: const Duration(hours: 2),
+      overtimeLastUpdate: storeToday.subtract(const Duration(days: 1)),
+    );
+    final opened = watch.elapsed;
+    expect(opened, lessThan(leadIn));
+    await t.pump(leadIn - opened);
+    final l10n = l10nOf(t);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    await frame();
+    final bilanzPrefix = l10n.expectedEndTimeWithBalance('').trim();
+    final bilanzFinder = find.textContaining(bilanzPrefix);
+    expect(bilanzFinder, findsOneWidget);
+    final bilanzRect = _textRect(t, bilanzFinder);
+    final feierabendPrefix = l10n.expectedEndTime('').trim();
+    final feierabendFinder = find.textContaining(feierabendPrefix);
+    expect(feierabendFinder, findsOneWidget);
+    final feierabendRect = _textRect(t, feierabendFinder);
+
+    regions['bilanz_zeile'] = Rect.fromLTRB(
+      bilanzRect.left - 12,
+      bilanzRect.top - 6,
+      bilanzRect.right + 12,
+      bilanzRect.bottom + 6,
+    );
+    regions['feierabend_beide'] = Rect.fromLTRB(
+      (feierabendRect.left < bilanzRect.left
+              ? feierabendRect.left
+              : bilanzRect.left) -
+          12,
+      feierabendRect.top - 6,
+      (feierabendRect.right > bilanzRect.right
+              ? feierabendRect.right
+              : bilanzRect.right) +
+          12,
+      bilanzRect.bottom + 6,
+    );
+    if (_trace) {
+      debugPrint('gleitzeit_abbau: ${_read(t, find.byType(DashboardScreen))}');
+      debugPrint('  bilanz_zeile: y ${(bilanzRect.top * screenDpr).round()}..'
+          '${(bilanzRect.bottom * screenDpr).round()} px');
+      debugPrint(
+          '  feierabend_beide: y ${(feierabendRect.top * screenDpr).round()}..'
+          '${(bilanzRect.bottom * screenDpr).round()} px');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `offener-vortag` (Free): Dashboard am Morgen mit offenem Eintrag vom
+  // Vortag -> OpenEntryBanner -> Tipp auf „Beenden“ -> OpenEntryEndDialog.
+  testWidgets('offener_vortag_banner',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 115; // S1 (~3,0 s) + Beginn S2 -> Tipp auf „Beenden“
+    const press = 6;
+    const length = 340; // ~11,33 s (deckt S1 + S2 + S3)
+
+    final yesterday = storeToday.subtract(const Duration(days: 1));
+    final openYesterday = WorkEntryEntity(
+      id: storeDayKey(yesterday),
+      date: yesterday,
+      workStart:
+          DateTime(yesterday.year, yesterday.month, yesterday.day, 7, 52),
+      workEnd: null,
+      breaks: const [],
+    );
+    final entries = shortsEntries(null)..[openYesterday.id] = openYesterday;
+    final rec = _Recorder(
+      t,
+      'offener_vortag_banner',
+      startsAt:
+          DateTime(storeToday.year, storeToday.month, storeToday.day, 8, 5),
+    );
+    rec.app = await openAppScreen(
+      t,
+      const ScreenMotif(),
+      _locale,
+      clock: rec.clock,
+      entries: entries,
+      openEntryOverride: () => _OpenWithYesterday(openYesterday),
+    );
+    final l10n = l10nOf(t);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final banner = find.byType(OpenEntryBanner);
+    expect(banner, findsOneWidget);
+    final endBtn =
+        find.descendant(of: banner, matching: find.text(l10n.openEntryEnd));
+    expect(endBtn, findsOneWidget);
+    regions['banner_bereich'] = t.getRect(banner);
+    regions['beenden_knopf'] = t.getRect(endBtn);
+
+    if (_trace) {
+      final br = t.getRect(banner);
+      final er = t.getRect(endBtn);
+      debugPrint('offener_vortag_banner: ${_read(t, banner)}');
+      debugPrint('  banner: y ${(br.top * screenDpr).round()}..'
+          '${(br.bottom * screenDpr).round()} px; beenden_knopf: '
+          'y ${(er.top * screenDpr).round()}..${(er.bottom * screenDpr).round()} px');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(t.getRect(endBtn).center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final dialog = find.byType(AlertDialog);
+    while (dialog.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'OpenEntryEndDialog öffnet sich nicht');
+      await frame();
+    }
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+    marks['dialog_offen'] = rec.frames - 1;
+    final dlgCard =
+        find.descendant(of: dialog, matching: find.byType(Material)).first;
+    final dlgRect = t.getRect(dlgCard);
+    regions['vortag_dialog'] = dlgRect;
+    if (_trace) {
+      debugPrint('  vortag_dialog (offen=${marks['dialog_offen']}): '
+          'y ${(dlgRect.top * screenDpr).round()}..${(dlgRect.bottom * screenDpr).round()} px: '
+          '${_read(t, dialog)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `pause-nachtragen` (Free): Dashboard um 16:40 Uhr -> Wisch zu Pausen
+  // -> Tipp auf Stift bei der zweiten Pause -> EditBreakModal -> live „Arzttermin“.
+  testWidgets('pause_bearbeiten_dialog',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 92; // S1 (~3,0 s)
+    const drag = 18;
+    const press = 6;
+    const length = 360; // ~12,0 s (deckt S1 + S2 + S3)
+    const leadIn = Duration(seconds: 2);
+
+    final today = storeTodayEntry(storeTextsDe).copyWith(
+      breaks: [
+        BreakEntity(
+          id: 'l-today',
+          name: storeTextsDe.lunch,
+          start: DateTime(
+              storeToday.year, storeToday.month, storeToday.day, 12, 10),
+          end: DateTime(
+              storeToday.year, storeToday.month, storeToday.day, 12, 40),
+        ),
+        BreakEntity(
+          id: 'b-afternoon',
+          name: 'Pause',
+          start: DateTime(
+              storeToday.year, storeToday.month, storeToday.day, 15, 0),
+          end: DateTime(
+              storeToday.year, storeToday.month, storeToday.day, 15, 20),
+        ),
+      ],
+    );
+    final rec = _Recorder(t, 'pause_bearbeiten_dialog', startsAt: storeNow);
+    final watch = t.binding.clock.stopwatch()..start();
+    rec.app = await openAppScreen(t, const ScreenMotif(), _locale,
+        clock: rec.clock, entries: shortsEntries(today));
+    final opened = watch.elapsed;
+    expect(opened, lessThan(leadIn));
+    await t.pump(leadIn - opened);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(DashboardScreen), matching: find.byType(Scrollable))
+        .first;
+    final scroll = t.state<ScrollableState>(scrollFinder).position;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    final rem = (scroll.maxScrollExtent - scroll.pixels).clamp(0.0, 500.0);
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.85, 0.72), -(rem + 40.0),
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    for (var i = 0; i < 10; i++) {
+      await frame();
+    }
+
+    final editIcons = find.byIcon(Icons.edit);
+    expect(editIcons, findsAtLeastNWidgets(2));
+    final targetEdit = editIcons.last;
+    final editRect = t.getRect(targetEdit);
+    regions['pause_stift'] = editRect;
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(editRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final modal = find.byType(EditBreakModal);
+    while (modal.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'EditBreakModal öffnet sich nicht');
+      await frame();
+    }
+    final nameField =
+        find.descendant(of: modal, matching: find.byType(TextField)).first;
+    await t.enterText(nameField, 'Arzttermin');
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+    marks['dialog_offen'] = rec.frames - 1;
+    final modalCard = find
+        .descendant(
+            of: find.byType(AlertDialog), matching: find.byType(Material))
+        .first;
+    final modalRect = t.getRect(modalCard);
+    regions['pause_dialog'] = modalRect;
+    if (_trace) {
+      debugPrint(
+          'pause_bearbeiten_dialog: edit y ${(editRect.top * screenDpr).round()}..'
+          '${(editRect.bottom * screenDpr).round()} px; dialog (offen=${marks['dialog_offen']}): '
+          'y ${(modalRect.top * screenDpr).round()}..${(modalRect.bottom * screenDpr).round()} px: '
+          '${_read(t, modal)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `teilzeit-schicht` (Free): Einstellungen mit 4-Tage-Woche (Mo–Do,
+  // 32 Std./Woche) -> Tipp auf „Arbeitstage“ -> EditWorkdaysModal zeigt Mo–Do.
+  testWidgets('teilzeit_arbeitstage',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 120; // S1 (~3,2 s) + Beginn S2
+    const press = 6;
+    const length = 350; // ~11,67 s
+
+    final partTimeSettings = SettingsEntity(
+      weeklyTargetHours: 32.0,
+      workdays: const [1, 2, 3, 4],
+      bundesland: storeBundesland,
+      use24HourFormat: true,
+      locale: _locale,
+      vacationDaysPerYear: storeVacationDaysPerYear,
+      showWorkLocationOnDashboard: true,
+    );
+    final rec = _Recorder(t, 'teilzeit_arbeitstage', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(page: 2), _locale,
+        clock: rec.clock, settingsOverride: partTimeSettings);
+    final l10n = l10nOf(t);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final workdaysTile = find.ancestor(
+        of: find.text(l10n.workdaysTitle), matching: find.byType(ListTile));
+    expect(workdaysTile, findsOneWidget);
+    final tileRect = t.getRect(workdaysTile);
+    regions['arbeitstage_zeile'] = tileRect;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(tileRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final sheet = find.byType(EditWorkdaysModal);
+    while (sheet.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'EditWorkdaysModal öffnet sich nicht');
+      await frame();
+    }
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+    marks['blatt_offen'] = rec.frames - 1;
+    final sheetRect = t.getRect(sheet);
+    // Oberer Teil des Bottom-Sheets (Überschrift + Beschreibung + Mo–So Chips),
+    // innerhalb der freien Fläche (y <= 1500 px).
+    final chips = find.descendant(of: sheet, matching: find.byType(FilterChip));
+    final chipsBottom = t.getRect(chips.last).bottom;
+    final highlightRect = Rect.fromLTRB(
+      sheetRect.left + 12,
+      sheetRect.top + 8,
+      sheetRect.right - 12,
+      (chipsBottom + 12).clamp(
+          sheetRect.top + 80, screenHeight / screenDpr * (1500 / 1920) - 4),
+    );
+    regions['arbeitstage_blatt'] = highlightRect;
+    if (_trace) {
+      debugPrint(
+          'teilzeit_arbeitstage: tile y ${(tileRect.top * screenDpr).round()}..'
+          '${(tileRect.bottom * screenDpr).round()} px; sheet full: '
+          'y ${(sheetRect.top * screenDpr).round()}..${(sheetRect.bottom * screenDpr).round()} px; '
+          'chipsBottom: ${(chipsBottom * screenDpr).round()} px; '
+          'highlight: y ${(highlightRect.top * screenDpr).round()}..'
+          '${(highlightRect.bottom * screenDpr).round()} px (blatt_offen=${marks['blatt_offen']})');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `ueberstunden-anpassen` (Free): Einstellungen -> gescrollt auf
+  // „Überstunden / Minusstunden anpassen“ -> Tipp -> AddAdjustmentModal mit +12:30.
+  testWidgets('ueberstunden_anpassen_dialog',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 120;
+    const press = 6;
+    const length = 350;
+
+    final rec =
+        _Recorder(t, 'ueberstunden_anpassen_dialog', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(page: 2), _locale,
+        clock: rec.clock);
+    final l10n = l10nOf(t);
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(SettingsPage), matching: find.byType(Scrollable))
+        .first;
+    final btnFinder =
+        find.widgetWithText(ElevatedButton, l10n.adjustOvertimeButton);
+    await t.scrollUntilVisible(btnFinder, 200, scrollable: scrollFinder);
+    await scrollTo(t, btnFinder, alignment: 0.48);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final btnRect = t.getRect(btnFinder);
+    regions['anpassen_knopf'] = btnRect;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(btnRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final modal = find.byType(AddAdjustmentModal);
+    while (modal.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'AddAdjustmentModal öffnet sich nicht');
+      await frame();
+    }
+    final fields = find.descendant(of: modal, matching: find.byType(TextField));
+    await t.enterText(fields.at(0), '12');
+    await t.enterText(fields.at(1), '30');
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+    marks['dialog_offen'] = rec.frames - 1;
+    final dlgCard = find
+        .descendant(
+            of: find.byType(AlertDialog), matching: find.byType(Material))
+        .first;
+    final dlgRect = t.getRect(dlgCard);
+    regions['anpassen_dialog'] = dlgRect;
+    if (_trace) {
+      debugPrint(
+          'ueberstunden_anpassen_dialog: btn y ${(btnRect.top * screenDpr).round()}..'
+          '${(btnRect.bottom * screenDpr).round()} px; dialog (offen=${marks['dialog_offen']}): '
+          'y ${(dlgRect.top * screenDpr).round()}..${(dlgRect.bottom * screenDpr).round()} px: '
+          '${_read(t, modal)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `urlaub-schnelleintrag` (Free): Berichte -> Täglich (Kalender Nov 2026)
+  // -> echter Long-Press-Drag über Mo 16. bis Fr 20. Nov -> Tipp auf
+  // „Schnell-Eintrag für 5 Tage“ -> BatchQuickEntryDialog (Urlaub).
+  testWidgets('urlaub_schnelleintrag_batch',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 100; // S1 (~3,2 s)
+    const press = 6;
+    const length = 360;
+
+    final rec = _Recorder(t, 'urlaub_schnelleintrag_batch', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 0), _locale,
+        clock: rec.clock);
+    final l10n = l10nOf(t);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final grid = find.byType(GridView).first;
+    final day16 = find.descendant(of: grid, matching: find.text('16')).first;
+    final day20 = find.descendant(of: grid, matching: find.text('20')).first;
+    final startPos = t.getRect(day16).center;
+    final endPos = t.getRect(day20).center;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Echter Long-Press + Ziehen über 16.–20. November (5 Arbeitstage).
+    marks['auswahl_start'] = rec.frames;
+    final dragFinger = await t.createGesture();
+    await dragFinger.down(startPos, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < 18; i++) {
+      await frame(); // >= 500 ms für LongPressRecognizer
+    }
+    const steps = 16;
+    for (var i = 1; i <= steps; i++) {
+      final frac = i / steps;
+      final pos = Offset.lerp(startPos, endPos, frac)!;
+      await dragFinger.moveTo(pos, timeStamp: _timeOf(rec.frames));
+      await frame();
+    }
+    await dragFinger.up(timeStamp: _timeOf(rec.frames - 1));
+    for (var i = 0; i < 8; i++) {
+      await frame();
+    }
+
+    final batchBtn = find.text(l10n.quickEntryTitleBatch(5));
+    expect(batchBtn, findsOneWidget,
+        reason: 'Batch-Schnelleintrag-Button nach Drag nicht sichtbar');
+    // Sanft hochwischen, damit der Batch-Button voll in der freien Fläche liegt.
+    final repScrollFinder = find.byType(Scrollable).first;
+    final repScroll = t.state<ScrollableState>(repScrollFinder).position;
+    if (t.getRect(batchBtn).bottom > screenHeight / screenDpr * (1450 / 1920)) {
+      await _dragBy(t, rec, frame, _at(0.85, 0.72), -180.0,
+          frames: 14, hold: 2);
+      while (
+          repScroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+        await frame();
+      }
+      for (var i = 0; i < 4; i++) {
+        await frame();
+      }
+    }
+    final btnRect = t.getRect(batchBtn);
+    regions['schnelleintrag_knopf'] = btnRect;
+
+    marks['tipp'] = rec.frames;
+    final tapFinger = await t.createGesture();
+    await tapFinger.down(btnRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await tapFinger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final dialog = find.byType(BatchQuickEntryDialog);
+    while (dialog.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'BatchQuickEntryDialog öffnet sich nicht');
+      await frame();
+    }
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+    marks['dialog_offen'] = rec.frames - 1;
+    final dlgCard = find
+        .descendant(
+            of: find.byType(AlertDialog), matching: find.byType(Material))
+        .first;
+    final dlgRect = t.getRect(dlgCard);
+    regions['urlaub_dialog'] = dlgRect;
+    if (_trace) {
+      debugPrint(
+          'urlaub_schnelleintrag_batch: btn y ${(btnRect.top * screenDpr).round()}..'
+          '${(btnRect.bottom * screenDpr).round()} px (tipp=${marks['tipp']}); '
+          'dialog (offen=${marks['dialog_offen']}): '
+          'y ${(dlgRect.top * screenDpr).round()}..${(dlgRect.bottom * screenDpr).round()} px: '
+          '${_read(t, dialog)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `feiertag-banner` (Free): Dashboard am 1. Mai 2026 (Tag der Arbeit,
+  // gesetzlicher Feiertag in NRW) -> echtes HolidayBanner oben im Dashboard.
+  testWidgets('feiertag_banner_dashboard',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const length = 290; // ~9,67 s (deckt S1 + S2)
+
+    final may1 = DateTime(2026, 5, 1, 9, 0, 0);
+    final rec = _Recorder(t, 'feiertag_banner_dashboard', startsAt: may1);
+    rec.app = await openAppScreen(
+      t,
+      const ScreenMotif(),
+      _locale,
+      clock: rec.clock,
+      entries: shortsEntries(null),
+    );
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    await frame();
+    final banner = find.byType(HolidayBanner);
+    expect(banner, findsOneWidget);
+    final bannerRect = t.getRect(banner);
+    regions['feiertag_banner'] = bannerRect;
+    if (_trace) {
+      debugPrint('feiertag_banner_dashboard: ${_read(t, banner)} | '
+          'banner y ${(bannerRect.top * screenDpr).round()}..'
+          '${(bannerRect.bottom * screenDpr).round()} px');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // ── Charge 4 (FEATURE-LISTE.md, Teil 2: 3 Free- + 4 Premium-Sequenzen) ──
+
+  // Video `tagesbericht-detail` (Free): Berichte -> Täglich (04.11.2026) ->
+  // Wisch vom Kalender runter auf die Tagesbericht-Karte (Soll, Ist, Saldo).
+  testWidgets('tagesbericht_detail',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 96; // S1 (~3,2 s)
+    const drag = 20;
+    const length = 290;
+
+    final rec = _Recorder(t, 'tagesbericht_detail', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 0), _locale,
+        clock: rec.clock);
+    await selectReportDay(t, rec.app.container);
+    final l10n = l10nOf(t);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+    final scrollFinder = find.byType(Scrollable).first;
+    final scroll = t.state<ScrollableState>(scrollFinder).position;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    final rem = (scroll.maxScrollExtent - scroll.pixels).clamp(0.0, 500.0);
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.72), -(rem + 40.0),
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    marks['detail_sichtbar'] = rec.frames - 1;
+
+    final targetLabel = find.text(l10n.targetDayLabel);
+    expect(targetLabel, findsOneWidget);
+    final summaryCard =
+        find.ancestor(of: targetLabel, matching: find.byType(Card)).first;
+    final cardRect = t.getRect(summaryCard);
+    regions['tagesbericht_karte'] = cardRect;
+    if (_trace) {
+      debugPrint('tagesbericht_detail (sichtbar=${marks['detail_sichtbar']}): '
+          'card y ${(cardRect.top * screenDpr).round()}..'
+          '${(cardRect.bottom * screenDpr).round()} px: ${_read(t, summaryCard)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `ohne-anmeldung` (Free): Einstellungen als Gast (nicht angemeldet) ->
+  // Wisch auf die echte „Offline-Modus“-Karte („lokal auf diesem Gerät“).
+  testWidgets('gast_modus_lokal', timeout: const Timeout(Duration(minutes: 30)),
+      (t) async {
+    const idle = 105; // S1 (~3,5 s)
+    const drag = 22;
+    const length = 290;
+
+    final rec = _Recorder(t, 'gast_modus_lokal', startsAt: storeNow);
+    rec.app = await openAppScreen(
+      t,
+      const ScreenMotif(page: 2),
+      _locale,
+      clock: rec.clock,
+      signedIn: false,
+      isPremium: false,
+    );
+    final l10n = l10nOf(t);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(SettingsPage), matching: find.byType(Scrollable))
+        .first;
+    final scroll = t.state<ScrollableState>(scrollFinder).position;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Runterwischen bis „Offline-Modus“-Karte mittig in der freien Fläche liegt.
+    marks['wisch'] = await _dragBy(t, rec, frame, _at(0.88, 0.72), -720.0,
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    final offlineTitle = find.text(l10n.offlineModeTitle);
+    expect(offlineTitle, findsOneWidget);
+    final offlineCard =
+        find.ancestor(of: offlineTitle, matching: find.byType(Card)).first;
+    if (t.getRect(offlineCard).bottom >
+        screenHeight / screenDpr * (1380 / 1920)) {
+      await _dragBy(t, rec, frame, _at(0.88, 0.72), -260.0,
+          frames: 16, hold: 2);
+      while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+        await frame();
+      }
+    }
+    marks['offline_sichtbar'] = rec.frames - 1;
+    final cardRect = t.getRect(offlineCard);
+    regions['offline_karte'] = cardRect;
+    if (_trace) {
+      debugPrint('gast_modus_lokal (sichtbar=${marks['offline_sichtbar']}): '
+          'card y ${(cardRect.top * screenDpr).round()}..'
+          '${(cardRect.bottom * screenDpr).round()} px: ${_read(t, offlineCard)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `design-sprache` (Free): Einstellungen (Sprache + Design sichtbar) ->
+  // echter Tipp auf den Design-Schalter -> App wechselt live in den Dunkelmodus.
+  testWidgets('design_sprache_wechsel',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 120; // S1 (~3,4 s) + Beginn S2
+    const press = 6;
+    const length = 300;
+
+    final rec = _Recorder(t, 'design_sprache_wechsel', startsAt: storeNow);
+    rec.app = await openAppScreen(
+      t,
+      const ScreenMotif(page: 2),
+      _locale,
+      clock: rec.clock,
+      liveTheme: true,
+      extraOverrides: [
+        themeViewModelProvider.overrideWith(_LiveTheme.new),
+      ],
+    );
+    final l10n = l10nOf(t);
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(SettingsPage), matching: find.byType(Scrollable))
+        .first;
+    final designText = find.text(l10n.designTitle);
+    await t.scrollUntilVisible(designText, 200, scrollable: scrollFinder);
+    final designTile =
+        find.ancestor(of: designText, matching: find.byType(SwitchListTile));
+    await scrollTo(t, designTile, alignment: 0.42);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final switchFinder =
+        find.descendant(of: designTile, matching: find.byType(Switch)).first;
+    final switchRect = t.getRect(switchFinder);
+    final tileRect = t.getRect(designTile);
+    regions['design_knopf'] = switchRect;
+    regions['design_zeile'] = tileRect;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(switchRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    for (var i = 0; i < 16; i++) {
+      await frame();
+    }
+    marks['dunkel_aktiv'] = rec.frames - 1;
+    expect(find.text(l10n.themeDark), findsOneWidget);
+    if (_trace) {
+      debugPrint(
+          'design_sprache_wechsel: switch y ${(switchRect.top * screenDpr).round()}..'
+          '${(switchRect.bottom * screenDpr).round()} px; tile y ${(tileRect.top * screenDpr).round()}..'
+          '${(tileRect.bottom * screenDpr).round()} px (dunkel=${marks['dunkel_aktiv']})');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `wochenbericht-detail` (Premium): Berichte -> Wöchentlich (KW 45) ->
+  // zeigt Wochensumme (40:50:00, +00:50), PDF-Export-Button und Tagesliste.
+  testWidgets('wochenbericht_detail',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const length = 290;
+
+    final rec = _Recorder(t, 'wochenbericht_detail', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 1), _locale,
+        clock: rec.clock);
+    await selectReportDay(t, rec.app.container);
+    final l10n = l10nOf(t);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    await frame();
+    final totalLabel = find.text(l10n.totalWorkTimeLabel).first;
+    final sumCard =
+        find.ancestor(of: totalLabel, matching: find.byType(Card)).first;
+    final cardRect = t.getRect(sumCard);
+    regions['woche_karte'] = cardRect;
+    if (_trace) {
+      debugPrint(
+          'wochenbericht_detail: card y ${(cardRect.top * screenDpr).round()}..'
+          '${(cardRect.bottom * screenDpr).round()} px: ${_read(t, sumCard)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `monats-pdf` (Premium): Berichte -> Monatlich (September 2026 mit
+  // positivem Saldo) -> hebt die beiden PDF-Buttons („PDF-Export“ +
+  // „Home-Office-PDF“) oben im Monats-Tab hervor.
+  testWidgets('monats_pdf_export',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const length = 290;
+
+    final rec = _Recorder(t, 'monats_pdf_export', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 2), _locale,
+        clock: rec.clock);
+    rec.app.container
+        .read(reportsViewModelProvider.notifier)
+        .onMonthChanged(DateTime(2026, 7, 1));
+    await settle(t);
+    final l10n = l10nOf(t);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    await frame();
+    final pdfBtn = find.text(l10n.exportPdfShortButton).first;
+    final hoBtn = find.text(l10n.exportHomeOfficePdfShortButton).first;
+    expect(pdfBtn, findsOneWidget);
+    expect(hoBtn, findsOneWidget);
+    final rowRect =
+        t.getRect(pdfBtn).expandToInclude(t.getRect(hoBtn)).inflate(10);
+    regions['monats_pdf_zeile'] = Rect.fromLTRB(
+      16,
+      rowRect.top,
+      screenWidth / screenDpr - 16,
+      rowRect.bottom,
+    );
+    if (_trace) {
+      final sumCard = find
+          .ancestor(
+              of: find.text(l10n.totalWorkTimeLabel).first,
+              matching: find.byType(Card))
+          .first;
+      debugPrint(
+          'monats_pdf_export: row y ${(rowRect.top * screenDpr).round()}..'
+          '${(rowRect.bottom * screenDpr).round()} px; sumCard: ${_read(t, sumCard)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `dauer-ueberstunden` (Premium): Berichte -> Insights mit 6
+  // aufeinanderfolgenden Arbeitstagen über dem Soll -> echte Burnout-Warnkarte
+  // („Du liegst seit 6 aufeinanderfolgenden Arbeitstagen über deinem Soll…“).
+  testWidgets('insights_dauer_ueberstunden',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 110; // S1 (~3,6 s)
+    const drag = 22;
+    const length = 310;
+
+    final entries = shortsEntries(null);
+    // Letzte 6 Arbeitstage (Di 03.11. bis Di 10.11.2026) über 8 h Soll (8 h 40 m).
+    final streakDays = [
+      DateTime(2026, 11, 3),
+      DateTime(2026, 11, 4),
+      DateTime(2026, 11, 5),
+      DateTime(2026, 11, 6),
+      DateTime(2026, 11, 9),
+      DateTime(2026, 11, 10),
+    ];
+    for (final d in streakDays) {
+      final key = storeDayKey(d);
+      entries[key] = WorkEntryEntity(
+        id: key,
+        date: d,
+        workStart: DateTime(d.year, d.month, d.day, 7, 50),
+        workEnd: DateTime(d.year, d.month, d.day, 17, 0),
+        breaks: [
+          BreakEntity(
+            id: 'l-$key',
+            name: storeTextsDe.lunch,
+            start: DateTime(d.year, d.month, d.day, 12, 10),
+            end: DateTime(d.year, d.month, d.day, 12, 40),
+          ),
+        ],
+        workLocations: [storeTextsDe.office],
+      );
+    }
+
+    final rec =
+        _Recorder(t, 'insights_dauer_ueberstunden', startsAt: shortsAfterLunch);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 4), _locale,
+        clock: rec.clock, entries: entries);
+    final l10n = l10nOf(t);
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(ListView), matching: find.byType(Scrollable))
+        .first;
+    final scroll = t.state<ScrollableState>(scrollFinder).position;
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Runterwischen bis die Warnkarte (über Wochentags-Analyse) in der Mitte liegt.
+    final warnIcon = find.byIcon(Icons.warning_amber_rounded);
+    while (warnIcon.evaluate().isEmpty) {
+      marks['wisch'] ??= rec.frames;
+      await _dragBy(t, rec, frame, _at(0.88, 0.72), -360.0,
+          frames: drag, hold: 2);
+      while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+        await frame();
+      }
+      if (scroll.pixels >= scroll.maxScrollExtent - 1) break;
+    }
+    expect(warnIcon, findsOneWidget,
+        reason: 'Burnout-Warnkarte nicht gefunden');
+    final warnCard =
+        find.ancestor(of: warnIcon, matching: find.byType(Card)).first;
+    if (t.getRect(warnCard).bottom > screenHeight / screenDpr * (1350 / 1920)) {
+      await _dragBy(t, rec, frame, _at(0.88, 0.72), -240.0,
+          frames: 16, hold: 2);
+      while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+        await frame();
+      }
+    }
+    marks['warnung_sichtbar'] = rec.frames - 1;
+    final cardRect = t.getRect(warnCard);
+    regions['warnung_karte'] = cardRect;
+    if (_trace) {
+      debugPrint(
+          'insights_dauer_ueberstunden (sichtbar=${marks['warnung_sichtbar']}): '
+          'card y ${(cardRect.top * screenDpr).round()}..'
+          '${(cardRect.bottom * screenDpr).round()} px: ${_read(t, warnCard)}');
+      expect(find.textContaining('6'), findsAtLeastNWidgets(1));
+      expect(find.text(l10n.weekdayAnalysisTitle), findsWidgets);
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `wochen-trend` (Premium): Berichte -> Insights (Seitenanfang) ->
+  // zeigt die echte „Wochen-Trend“-Karte (+01:02 h vs. 4-Wochen-Durchschnitt).
+  testWidgets('insights_wochen_trend',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const length = 320;
+
+    final rec =
+        _Recorder(t, 'insights_wochen_trend', startsAt: shortsAfterLunch);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 4), _locale,
+        clock: rec.clock);
+    final l10n = l10nOf(t);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    await frame();
+    final titleFinder = find.text(l10n.trendWeekTitle).first;
+    final trendCard =
+        find.ancestor(of: titleFinder, matching: find.byType(Card)).first;
+    final cardRect = t.getRect(trendCard);
+    regions['wochen_trend_karte'] = cardRect;
+    if (_trace) {
+      debugPrint(
+          'insights_wochen_trend: card y ${(cardRect.top * screenDpr).round()}..'
+          '${(cardRect.bottom * screenDpr).round()} px: ${_read(t, trendCard)}');
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+}
+
+class _OpenWithYesterday extends OpenEntryViewModel {
+  _OpenWithYesterday(this._entry);
+  final WorkEntryEntity _entry;
+
+  @override
+  OpenEntryState build() => OpenEntryState(entries: [_entry], canResume: true);
+
+  @override
+  Duration targetFor(WorkEntryEntity entry) => const Duration(hours: 8);
+}
+
+class _LiveTheme extends ThemeViewModel {
+  @override
+  ThemeMode build() => ThemeMode.light;
+
+  @override
+  Future<void> setTheme(ThemeMode newMode) async {
+    state = newMode;
+  }
 }

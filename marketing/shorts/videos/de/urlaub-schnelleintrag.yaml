@@ -1,0 +1,38 @@
+# Video (#575): Schnell-Eintrag für Urlaub & Krankheit über mehrere Tage (Free). Eine Aussage, Kalender.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „FEIERTAGE, URLAUB & KRANKHEIT“: „Urlaubs- und Krankheitstage trägst du per Schnell-Eintrag ein,
+# auch für mehrere Tage auf einmal.“
+# Werte abgelesen aus urlaub_schnelleintrag_batch (SHORTS_SEQUENCE_TRACE):
+# Drag 16.–20. Nov -> „Schnell-Eintrag für 5 Tage“ -> BatchQuickEntryDialog „16. November 2026 -
+# 20. November 2026 | Urlaub“.
+id: urlaub-schnelleintrag
+titel: Ganze Urlaubswoche per Schnell-Eintrag auf einmal eintragen
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.25 }
+  urlaub_kopf: { x: 0.11, y: 0.33, breite: 0.78, hoehe: 0.21 }
+
+szenen:
+  - art: app
+    folge: urlaub_schnelleintrag_batch
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Ganze Woche\nUrlaub – jeden\nTag einzeln?"
+    saetze:
+      - "Eine ganze Woche Urlaub – musst du wirklich jeden Tag einzeln eintragen?"
+
+  - art: app
+    folge: urlaub_schnelleintrag_batch
+    tipp: { auf: schnelleintrag_knopf }
+    saetze:
+      - "Im Kalender ziehst du über alle Tage und tippst auf Schnell-Eintrag."
+
+  - art: app
+    folge: urlaub_schnelleintrag_batch
+    zoom: { auf: urlaub_kopf, faktor: 1.0 }
+    hervorhebung: { auf: urlaub_kopf, zeile: "Schnell-Eintrag", wert: "5 Tage", nach: dialog_offen, bei: 0 }
+    saetze:
+      - "Urlaub oder Krankheit für 5 Tage am Stück – mit einem Klick erledigt."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

@@ -1,0 +1,32 @@
+# Video (#575): Monats-PDF & Home-Office-Auswertung für den Monat (Premium). Eine Aussage, Monatlich.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „PDF-AUSWERTUNGEN (PREMIUM)“: „Exportiere als PDF: Wochen-, Monats- und Jahresbericht, die
+# Home-Office-Auswertung für Monat oder Jahr… z. B. für deine Unterlagen oder deinen Arbeitgeber.“
+# Werte abgelesen aus monats_pdf_export (SHORTS_SEQUENCE_TRACE):
+# Juli 2026: PDF-Export & Home-Office-PDF nebeneinander (y 451..556 px), Überstunden Monat +06:00 (grün).
+id: monats-pdf
+titel: Monatsbericht & Home-Office-PDF mit einem Tippen exportieren
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.265 }
+
+szenen:
+  - art: app
+    folge: monats_pdf_export
+    premium: true
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Monatsbericht\n& Home-Office\nals PDF?"
+    saetze:
+      - "Brauchst du deinen Monatsbericht oder eine Home-Office-Übersicht schnell als PDF?"
+
+  - art: app
+    folge: monats_pdf_export
+    premium: true
+    zoom: { auf: monats_pdf_zeile, faktor: 1.0 }
+    hervorhebung: { auf: monats_pdf_zeile, zeile: "Monats-Tab", wert: "2 PDFs", bei: 0.05 }
+    saetze:
+      - "Mit Premium exportierst du im Monats-Tab beide PDFs mit einem Tippen – direkt für deine Unterlagen."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

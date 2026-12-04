@@ -1,0 +1,19 @@
+{
+  "fps": 30,
+  "bilder": 290,
+  "marken": {},
+  "ausschnitte": {
+    "bilanz_zeile": {
+      "x": 0.2493,
+      "y": 0.4821,
+      "breite": 0.5014,
+      "hoehe": 0.0344
+    },
+    "feierabend_beide": {
+      "x": 0.1687,
+      "y": 0.4571,
+      "breite": 0.6626,
+      "hoehe": 0.0593
+    }
+  }
+}
