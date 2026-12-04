@@ -1,0 +1,28 @@
+{
+  "fps": 30,
+  "bilder": 260,
+  "marken": {
+    "wisch": 90,
+    "heatmap": 125
+  },
+  "ausschnitte": {
+    "heatmap_karte": {
+      "x": 0.0777,
+      "y": 0.6914,
+      "breite": 0.8447,
+      "hoehe": 0.2075
+    },
+    "heatmap_titel": {
+      "x": 0.0777,
+      "y": 0.6341,
+      "breite": 0.8447,
+      "hoehe": 0.0573
+    },
+    "heatmap_zeile_1": {
+      "x": 0.0874,
+      "y": 0.6969,
+      "breite": 0.8252,
+      "hoehe": 0.0983
+    }
+  }
+}

@@ -6,10 +6,10 @@ Jede Aussage muss in `fastlane/metadata/android/de-DE/full_description.txt` bele
 
 ---
 
-## 1. Umgesetzte Videos (24 Videos: 12 Free, 8 Premium, 4 Teaser)
+## 1. Umgesetzte Videos (29 Videos: 15 Free, 10 Premium, 4 Teaser)
 
-Alle 24 Videos sind mit der gewerblich nutzbaren Qwen3-TTS-Stimme (`qwen-radiosprecher`, Apache-2.0) vertont,
-mit echten Flutter-App-Aufnahmen gerendert und gegen alle 9 harten Kriterien geprüft. Beitragstexte liegen unter
+Alle 29 Videos sind mit der gewerblich nutzbaren Qwen3-TTS-Stimme (`qwen-radiosprecher`, Apache-2.0) vertont,
+mit echten App- bzw. Web-App-Aufnahmen gerendert und gegen alle 9 harten Kriterien geprüft. Beitragstexte liegen unter
 `marketing/shorts/posts/de/<id>.md`.
 
 ### Charge 1 (8 Basis-Videos)
@@ -46,24 +46,38 @@ mit echten Flutter-App-Aufnahmen gerendert und gegen alle 9 harten Kriterien gep
 | 23 | D | `teaser-widgets` | Teaser (#281) | „Kommt bald“: Weitere Home-Screen-Widgets für Android | `ueberstunden_nachmittags` + `teaser` | geprüft |
 | 24 | D | `teaser-pausenregeln` | Teaser (#283) | „Kommt bald“: Individuelle Pausenregeln | `ueberstunden_nachmittags` + `teaser` | geprüft |
 
+### Charge 3 (5 weitere Videos: App-Details, Assistant-Abfragen & echte Web-App)
+
+| Nr. | ID | Kategorie | Thema / Aussage | Bildfolge | Stand |
+|---|---|---|---|---|---|
+| 25 | `arbeitsorte` | Free | Mehrere Arbeitsorte je Tag im Dashboard (Büro, Kunde, Baustelle – bis zu 5) | `arbeitsorte_blatt` | geprüft |
+| 26 | `ueberstunden-grenze` | Free | Eigene Über- und Minusstunden-Grenze in den Einstellungen (Warnung ab 20 Std.) | `ueberstunden_grenze_dialog` | geprüft |
+| 27 | `insights-heatmap` | Premium | Insights Startzeit-Heatmap (`Start 07:00 Uhr` `-00:19` unverdeckt, ab 8 Uhr `+00:08`) | `insights_heatmap` | geprüft |
+| 28 | `assistant-abfragen` | Premium | Google-Assistant-Sprachabfragen auf Android (Wochen-Trend `+01:02 h`, Saldo, Resturlaub) | `assistant_abfrage_sheet` | geprüft |
+| 29 | `web-cloud-sync` | Free | Kostenloser Cloud-Sync mit Google-Konto & echte Web-App (`work-time-manager.app`) | `ueberstunden_nachmittags` + `web_dashboard_sync` | geprüft |
+
 ---
 
-## 2. Weitere Themen (offen: Android-OS- & Web-Charge, 4 Videos)
+## 2. Weitere Themen (1 offen + 1 zurückgestellt)
 
-Diese vier Funktionen spielen sich ganz oder teilweise außerhalb der Flutter-App ab (Android-Startbildschirm,
-Google-Assistant-Sprachsteuerung, Desktop-Browser unter `work-time-manager.app`). Da keine nachgebauten
-Betriebssystem-Oberflächen erlaubt sind, folgen sie als eigene kleine Charge mit echten Geräte-/Browser-Aufnahmen.
+### Offen (benötigt echtes Android-Gerät / Android-Emulator)
+
+Diese Funktion spielt sich auf dem Android-Startbildschirm außerhalb der Flutter-App ab. Da keine nachgebauten
+Betriebssystem-Oberflächen erlaubt sind, folgt sie separat mit einer echten Geräte-/Emulator-Aufnahme.
 
 | ID (Vorschlag) | Kategorie | Funktion (laut `full_description.txt`) | Aufhänger-Idee | Hinweis |
 |---|---|---|---|---|
 | `widget-shortcuts` | Free | Home-Screen-Widget & App-Icon-Shortcuts (Start/Pause/Stop ohne App öffnen) | „Morgens einstempeln, ohne die App überhaupt zu öffnen.“ | Echte Android-Startbildschirm-Aufnahme (Emulator oder Gerät). |
-| `google-assistant` | Free | Timer per Google Assistant starten, pausieren und beenden (Android) | „Hände voll? Stemple per Sprachbefehl ein.“ | Nur Android; klar von Premium-Sprachabfragen trennen. |
-| `web-cloud-sync` | Free | Ohne Anmeldung lokal; mit Google-Konto Cloud-Sync & Web-App (`work-time-manager.app`) | „Morgens am Handy stempeln, im Büro am PC im Browser weitersehen.“ | Echte Web-App-Aufnahme + Smartphone-Dashboard. |
-| `assistant-abfragen` | Premium | Sprachabfragen per Google Assistant (Überstunden-Saldo, Resturlaub, Wochen-Trend) | „Hey Google, wie viele Überstunden habe ich?“ | Nur Android + Premium (`premium: true`). |
+
+### Zurückgestellt (vorerst rausgenommen)
+
+| ID | Kategorie | Funktion (laut `full_description.txt`) | Hinweis |
+|---|---|---|---|
+| `google-assistant` | Free | Timer per Google Assistant starten, pausieren und beenden (Android) | Auf Wunsch des Repo-Inhabers vorerst zurückgestellt. |
 
 ---
 
-## 3. Redaktionsplan (8 Wochen = 24 fertige Videos)
+## 3. Redaktionsplan (knapp 10 Wochen = 29 fertige Videos)
 
 - **Frequenz:** **3 Beiträge pro Woche** (z. B. **Dienstag, Donnerstag, Samstag**), dasselbe Video zeitgleich auf **TikTok, Instagram Reels und YouTube Shorts**.
 - **Mix je Woche:** 1–2 reichweitenstarke Free-Themen + 1 Premium-Nutzen oder Community-Teaser.
@@ -75,7 +89,9 @@ Betriebssystem-Oberflächen erlaubt sind, folgen sie als eigene kleine Charge mi
   6. **Woche 6 (Komfort & Trends):** `warnungen-erinnerungen` → `trend-diagramme` *(Premium)* → `teaser-kalender-export` *(Teaser)*
   7. **Woche 7 (Datenschutz & Insights):** `datenschutz-sperre` → `insights-wochentag` *(Premium)* → `teaser-widgets` *(Teaser)*
   8. **Woche 8 (Reflexion, Profile & Pausen-Teaser):** `wochen-reflexion` *(Premium)* → `arbeitszeit-profile` *(Premium)* → `teaser-pausenregeln` *(Teaser)*
-- **Nach Woche 3 und Woche 6:** Kennzahlen der Plattformen auswerten (Wiedergabedauer, Profilklicks, Play-Console-Installationen) und die stärksten Hooks bzw. die Android-/Web-Charge aus Abschnitt 2 nachziehen.
+  9. **Woche 9 (Arbeitsorte, Heatmap & Sync):** `arbeitsorte` → `insights-heatmap` *(Premium)* → `web-cloud-sync`
+  10. **Woche 10 (Grenzen & Sprachabfragen):** `ueberstunden-grenze` → `assistant-abfragen` *(Premium)* *(+ optional `widget-shortcuts`, sobald per Android-Gerät aufgenommen)*
+- **Nach Woche 3, 6 und 9:** Kennzahlen der Plattformen auswerten (Wiedergabedauer, Profilklicks, Play-Console-Installationen) und die stärksten Hooks bzw. `widget-shortcuts` nachziehen.
 
 ## 4. Checkliste beim Hochladen (von Hand)
 

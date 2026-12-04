@@ -27,10 +27,14 @@ import 'package:flutter_work_time/domain/entities/settings_entity.dart';
 import 'package:flutter_work_time/domain/entities/weekly_reflection_entity.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/repositories/weekly_reflection_repository.dart';
+import 'package:flutter_work_time/domain/utils/assistant_query.dart';
 import 'package:flutter_work_time/presentation/screens/dashboard_screen.dart';
 import 'package:flutter_work_time/presentation/screens/settings_page.dart';
 import 'package:flutter_work_time/presentation/view_models/reports_view_model.dart';
+import 'package:flutter_work_time/presentation/widgets/assistant_query_sheet.dart';
+import 'package:flutter_work_time/presentation/widgets/dashboard_work_locations.dart';
 import 'package:flutter_work_time/presentation/widgets/leave_balance_card.dart';
+import 'package:flutter_work_time/presentation/widgets/work_locations_sheet.dart';
 import 'package:flutter_work_time/presentation/widgets/work_profile_switcher.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -2562,6 +2566,424 @@ void main() {
     expect(dlgPart['y'], greaterThanOrEqualTo(videoTop));
     expect(dlgPart['y']! + dlgPart['hoehe']!, lessThanOrEqualTo(videoBottom));
     regions['profil_dialog'] = dlgRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // ── Charge 3: Arbeitsorte, Überstunden-Grenze, Heatmap, Sprachabfragen ──
+
+  // Video `arbeitsorte` (Free): Dashboard mit Büro & Kunde. Nach der Frage
+  // ruhiger Wisch, echter Tipp auf das Bearbeiten-Icon der Arbeitsorte ->
+  // WorkLocationsSheet gleitet auf, „Baustelle“ wird als dritter Chip ergänzt.
+  testWidgets('arbeitsorte_blatt',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 104; // S1 (104 Bilder = 3,47 s)
+    const drag = 18;
+    const press = 6;
+    const length = 340; // deckt alle 331 App-Bilder
+    const leadIn = Duration(seconds: 2);
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final rec = _Recorder(t, 'arbeitsorte_blatt', startsAt: storeNow);
+    final watch = t.binding.clock.stopwatch()..start();
+    rec.app =
+        await openAppScreen(t, const ScreenMotif(), _locale, clock: rec.clock);
+    final opened = watch.elapsed;
+    expect(opened, lessThan(leadIn));
+    await t.pump(leadIn - opened);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    final locRow = find.byType(DashboardWorkLocations);
+    expect(locRow, findsOneWidget);
+    final scroll = Scrollable.of(t.element(locRow)).position;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Ruhiger Wisch, damit die Arbeitsorte-Zeile mittig in der freien Fläche steht.
+    final beforeTop = t.getRect(locRow).top;
+    final targetTop = screenHeight / screenDpr * 0.44;
+    final delta = (beforeTop - targetTop).clamp(0.0, scroll.maxScrollExtent);
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.65), -(delta + 18.0),
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    for (var i = 0; i < 4; i++) {
+      await frame();
+    }
+
+    final editIcon =
+        find.descendant(of: locRow, matching: find.byIcon(Icons.edit_outlined));
+    final tapTarget = editIcon.evaluate().isNotEmpty ? editIcon.first : locRow;
+    final tapRect = t.getRect(tapTarget);
+    final tapPart = _fraction(tapRect);
+    expect(tapPart['y'], greaterThanOrEqualTo(videoTop));
+    expect(tapPart['y']! + tapPart['hoehe']!, lessThanOrEqualTo(videoBottom));
+    regions['arbeitsorte_knopf'] = tapRect;
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(tapRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final sheet = find.byType(WorkLocationsSheet);
+    while (sheet.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'Arbeitsorte-Blatt öffnet sich nicht');
+      await frame();
+    }
+    final input = find.descendant(of: sheet, matching: find.byType(TextField));
+    await t.enterText(input, 'Baustelle');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+    marks['blatt_offen'] = rec.frames - 1;
+
+    final sheetRect = t.getRect(sheet);
+    final baustelle =
+        find.descendant(of: sheet, matching: find.text('Baustelle'));
+    expect(baustelle, findsOneWidget);
+    final chipsRect = t
+        .getRect(find.descendant(of: sheet, matching: find.text('Büro')).first)
+        .expandToInclude(t.getRect(baustelle.first));
+    final highlightRect = Rect.fromLTRB(
+      sheetRect.left + 12,
+      sheetRect.top + 8,
+      sheetRect.right - 12,
+      (chipsRect.bottom + 18).clamp(
+          sheetRect.top + 80, screenHeight / screenDpr * videoBottom - 4),
+    );
+    if (_trace) {
+      debugPrint(
+          'arbeitsorte_sheet full: y ${(sheetRect.top * screenDpr).round()} '
+          'bis ${(sheetRect.bottom * screenDpr).round()} px; chips: '
+          'y ${(chipsRect.top * screenDpr).round()}..${(chipsRect.bottom * screenDpr).round()} px; '
+          'highlight: y ${(highlightRect.top * screenDpr).round()}..${(highlightRect.bottom * screenDpr).round()} px '
+          '(blatt_offen=${marks['blatt_offen']})');
+    }
+    regions['arbeitsorte_chips'] = highlightRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `ueberstunden-grenze` (Free): Einstellungen -> Benachrichtigungen ->
+  // Wisch im Dialog auf den Abschnitt „Überstunden-Warnungen“ (20 Stunden).
+  testWidgets('ueberstunden_grenze_dialog',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 126; // S1 (109) + 17 Bilder in S2 -> Tipp + Wisch im Dialog
+    const press = 6;
+    const drag = 18;
+    const length = 325; // deckt alle 314 App-Bilder
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+
+    final customSettings = SettingsEntity(
+      bundesland: storeBundesland,
+      use24HourFormat: true,
+      locale: _locale,
+      vacationDaysPerYear: storeVacationDaysPerYear,
+      showWorkLocationOnDashboard: true,
+      notificationsEnabled: true,
+      notificationTime: '18:00',
+      notifyWorkStart: true,
+      notifyWorkEnd: true,
+      notifyBreaks: true,
+      warnOnOvertimeThreshold: true,
+      overtimeThresholdHours: 20.0,
+      warnOnUndertimeThreshold: true,
+      undertimeThresholdHours: 5.0,
+    );
+
+    final rec = _Recorder(t, 'ueberstunden_grenze_dialog', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(page: 2), _locale,
+        clock: rec.clock, settingsOverride: customSettings);
+    final l10n = l10nOf(t);
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(SettingsPage), matching: find.byType(Scrollable))
+        .first;
+    final notifText = find.text(l10n.notificationsTitle);
+    await t.scrollUntilVisible(notifText, 200, scrollable: scrollFinder);
+    await scrollTo(
+        t, find.ancestor(of: notifText, matching: find.byType(ListTile)),
+        alignment: 0.42);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    final tile = find.ancestor(of: notifText, matching: find.byType(ListTile));
+    final tileRect = t.getRect(tile);
+    regions['benachrichtigungen_zeile'] = tileRect;
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(tileRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    final dialog = find.byType(Dialog);
+    while (dialog.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'Benachrichtigungen-Dialog öffnet sich nicht');
+      await frame();
+    }
+    for (var i = 0; i < 6; i++) {
+      await frame();
+    }
+
+    // Im Dialog nach unten wischen bis zum Abschnitt „Überstunden-Warnungen“.
+    final dlgScrollFinder =
+        find.descendant(of: dialog, matching: find.byType(Scrollable)).first;
+    final dlgScroll = t.state<ScrollableState>(dlgScrollFinder).position;
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.5, 0.7), -(dlgScroll.maxScrollExtent + 60.0),
+        frames: drag, hold: 2);
+    while (dlgScroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    marks['warnungen_sichtbar'] = rec.frames - 1;
+
+    final sectionTitle = find.text(l10n.overtimeWarningsSectionTitle);
+    final warnTile = find.ancestor(
+        of: find.text(l10n.warnOnOvertimeTitle),
+        matching: find.byType(SwitchListTile));
+    final thresholdField = find.descendant(
+        of: dialog, matching: find.widgetWithText(TextField, '20.0'));
+    expect(sectionTitle, findsOneWidget);
+    expect(warnTile, findsOneWidget);
+    expect(thresholdField, findsOneWidget);
+
+    final dlgCard =
+        find.descendant(of: dialog, matching: find.byType(Material)).first;
+    final fullDlg = t.getRect(dlgCard);
+    final areaRect = Rect.fromLTRB(
+      fullDlg.left + 12,
+      t
+          .getRect(sectionTitle)
+          .top
+          .clamp(screenHeight / screenDpr * videoTop, screenHeight / screenDpr),
+      fullDlg.right - 12,
+      (t.getRect(thresholdField).bottom + 12).clamp(
+          screenHeight / screenDpr * videoTop,
+          screenHeight / screenDpr * videoBottom - 4),
+    );
+    if (_trace) {
+      debugPrint('grenze_bereich: y ${(areaRect.top * screenDpr).round()} '
+          'bis ${(areaRect.bottom * screenDpr).round()} px '
+          '(warnungen_sichtbar=${marks['warnungen_sichtbar']})');
+    }
+    regions['grenze_bereich'] = areaRect;
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `insights-heatmap` (Premium): Berichte -> Insights. Startet bei der
+  // Wochentags-Analyse und wischt ruhig runter zur Startzeit-Heatmap.
+  testWidgets('insights_heatmap', timeout: const Timeout(Duration(minutes: 30)),
+      (t) async {
+    const idle = 90; // S1 (90 Bilder = 3,00 s)
+    const drag = 22;
+    const length = 260; // deckt alle 247 App-Bilder
+
+    final rec = _Recorder(t, 'insights_heatmap', startsAt: shortsAfterLunch);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 4), _locale,
+        clock: rec.clock);
+    final l10n = l10nOf(t);
+    final scrollFinder = find
+        .descendant(
+            of: find.byType(ListView), matching: find.byType(Scrollable))
+        .first;
+    final weekdayTitle = find.text(l10n.weekdayAnalysisTitle);
+    await t.scrollUntilVisible(weekdayTitle, 200, scrollable: scrollFinder);
+    await scrollTo(t, weekdayTitle, alignment: 0.08);
+
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+    final scroll = t.state<ScrollableState>(scrollFinder).position;
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Bis ans Seitenende wischen -> Produktivitäts-Heatmap steht vollständig im Bild.
+    final rem = (scroll.maxScrollExtent - scroll.pixels).clamp(0.0, 900.0);
+    marks['wisch'] = await _dragBy(
+        t, rec, frame, _at(0.88, 0.72), -(rem + 40.0),
+        frames: drag, hold: 2);
+    while (scroll.isScrollingNotifier.value || t.binding.hasScheduledFrame) {
+      await frame();
+    }
+    marks['heatmap'] = rec.frames - 1;
+
+    final heatmapHeader = find.text(l10n.productivityHeatmapTitle);
+    expect(heatmapHeader, findsOneWidget);
+    final headerRect = t.getRect(heatmapHeader);
+    final cards = find.byType(Card);
+    Finder? heatmapCard;
+    for (var i = 0; i < cards.evaluate().length; i++) {
+      final c = cards.at(i);
+      if (t.getRect(c).top >= headerRect.top) {
+        heatmapCard = c;
+        break;
+      }
+    }
+    expect(heatmapCard, isNotNull, reason: 'Heatmap-Karte nicht gefunden');
+    final cardRect = t.getRect(heatmapCard!);
+    regions['heatmap_karte'] = cardRect;
+    regions['heatmap_titel'] = Rect.fromLTRB(
+      cardRect.left,
+      headerRect.top - 8,
+      cardRect.right,
+      headerRect.bottom + 8,
+    );
+    final tiles =
+        find.descendant(of: heatmapCard, matching: find.byType(ListTile));
+    if (tiles.evaluate().isNotEmpty) {
+      regions['heatmap_zeile_1'] = t.getRect(tiles.first);
+    }
+    if (_trace) {
+      debugPrint('heatmap_header: y ${(headerRect.top * screenDpr).round()} '
+          'bis ${(headerRect.bottom * screenDpr).round()} px');
+      debugPrint('heatmap_karte: y ${(cardRect.top * screenDpr).round()} '
+          'bis ${(cardRect.bottom * screenDpr).round()} px '
+          '(heatmap=${marks['heatmap']})');
+      for (var i = 0; i < tiles.evaluate().length; i++) {
+        final tile = tiles.at(i);
+        final tr = t.getRect(tile);
+        final trailingColors = t
+            .widgetList<Text>(
+                find.descendant(of: tile, matching: find.byType(Text)))
+            .map((w) => '${w.data} [${w.style?.color}]')
+            .join(' | ');
+        debugPrint(
+            '  ROW $i (y ${(tr.top * screenDpr).round()}..${(tr.bottom * screenDpr).round()}): $trailingColors');
+      }
+    }
+
+    while (rec.frames < length) {
+      await frame();
+    }
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
+
+  // Video `assistant-abfragen` (Premium): Dashboard um 16:40 Uhr. Nach der
+  // Frage öffnet sich das echte Antwort-Sheet des Google Assistant (#287) für
+  // „Überstunden Gesamt: +19:35“ (grün, identisch zum Dashboard).
+  testWidgets('assistant_abfrage_sheet',
+      timeout: const Timeout(Duration(minutes: 30)), (t) async {
+    const idle = 95; // S1 (95 Bilder = 3,17 s)
+    const length = 255; // deckt alle 242 App-Bilder
+    const leadIn = Duration(seconds: 2);
+
+    final rec = _Recorder(t, 'assistant_abfrage_sheet', startsAt: storeNow);
+    final watch = t.binding.clock.stopwatch()..start();
+    rec.app =
+        await openAppScreen(t, const ScreenMotif(), _locale, clock: rec.clock);
+    final opened = watch.elapsed;
+    expect(opened, lessThan(leadIn));
+    await t.pump(leadIn - opened);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // Echtes Antwort-Sheet der Sprachabfrage (#287, Wochen-Trend) über dem Dashboard öffnen.
+    final ctx = t.element(find.byType(DashboardScreen));
+    // ignore: unawaited_futures
+    showAssistantQuerySheet(ctx, AssistantQuery.trend);
+    await frame();
+    final sheet = find.byType(AssistantQuerySheet);
+    while (sheet.evaluate().isEmpty ||
+        find
+            .descendant(of: sheet, matching: find.textContaining('+01:02'))
+            .evaluate()
+            .isEmpty ||
+        t.binding.hasScheduledFrame) {
+      expect(rec.frames - idle, lessThan(3 * _fps),
+          reason: 'AssistantQuerySheet (Wochen-Trend) lädt nicht');
+      await frame();
+    }
+    marks['antwort_offen'] = rec.frames - 1;
+
+    final sheetRect = t.getRect(sheet);
+    regions['assistant_sheet'] = sheetRect;
+    final valFinder = find
+        .descendant(of: sheet, matching: find.textContaining('+01:02'))
+        .first;
+    final valRect = t.getRect(valFinder);
+    final highlightRect = Rect.fromLTRB(
+      sheetRect.left + 12,
+      sheetRect.top + 8,
+      sheetRect.right - 12,
+      (valRect.bottom + 14).clamp(
+          sheetRect.top + 80, screenHeight / screenDpr * (1500 / 1920) - 4),
+    );
+    regions['assistant_antwort'] = highlightRect;
+    if (_trace) {
+      debugPrint('assistant_sheet: y ${(sheetRect.top * screenDpr).round()} '
+          'bis ${(sheetRect.bottom * screenDpr).round()} px; '
+          'wert: y ${(valRect.top * screenDpr).round()}..${(valRect.bottom * screenDpr).round()} px; '
+          'highlight: y ${(highlightRect.top * screenDpr).round()}..${(highlightRect.bottom * screenDpr).round()} px '
+          '(antwort_offen=${marks['antwort_offen']}): ${_read(t, sheet)}');
+    }
 
     while (rec.frames < length) {
       await frame();

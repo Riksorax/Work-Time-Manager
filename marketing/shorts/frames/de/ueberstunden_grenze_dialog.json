@@ -1,0 +1,23 @@
+{
+  "fps": 30,
+  "bilder": 325,
+  "marken": {
+    "tipp": 126,
+    "wisch": 154,
+    "warnungen_sichtbar": 186
+  },
+  "ausschnitte": {
+    "benachrichtigungen_zeile": {
+      "x": 0.0388,
+      "y": 0.6232,
+      "breite": 0.9223,
+      "hoehe": 0.0983
+    },
+    "grenze_bereich": {
+      "x": 0.1262,
+      "y": 0.4375,
+      "breite": 0.7476,
+      "hoehe": 0.2239
+    }
+  }
+}

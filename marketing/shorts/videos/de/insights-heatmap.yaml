@@ -1,0 +1,32 @@
+# Video (#575): Insights Startzeit-Heatmap (Premium). Eine Aussage, nur Berichte -> Insights.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „BERICHTE, TREND & PROGNOSE (PREMIUM)“: „Insights: Auswertung nach Wochentag, Heatmap nach
+# Startzeit und ein Hinweis, wenn du viele Arbeitstage am Stück über deinem Soll liegst“.
+# Werte abgelesen aus insights_heatmap (SHORTS_SEQUENCE_TRACE):
+# Start 07:00 Uhr: 30x, -00:19 (rot, bleibt frei unverdeckt!); Start 08:00 Uhr: 16x, +00:08 (grün).
+id: insights-heatmap
+titel: Startzeit-Heatmap – wann arbeitest du am längsten?
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.23 }
+
+szenen:
+  - art: app
+    folge: insights_heatmap
+    premium: true
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Macht deine\nStartzeit einen\nUnterschied?"
+    saetze:
+      - "Macht es einen Unterschied, um welche Uhrzeit du morgens anfängst?"
+
+  - art: app
+    folge: insights_heatmap
+    premium: true
+    zoom: { auf: heatmap_titel, faktor: 1.0 }
+    hervorhebung: { auf: heatmap_titel, zeile: "Startzeit ab 8 Uhr", wert: "+00:08", nach: heatmap, bei: 0 }
+    saetze:
+      - "Mit Premium zeigt dir die Heatmap deine Überstunden je Startzeit: ab 8 Uhr im Plus."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

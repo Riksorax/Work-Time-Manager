@@ -1,0 +1,21 @@
+{
+  "fps": 30,
+  "bilder": 255,
+  "marken": {
+    "antwort_offen": 103
+  },
+  "ausschnitte": {
+    "assistant_sheet": {
+      "x": 0.0,
+      "y": 0.645,
+      "breite": 1.0,
+      "hoehe": 0.355
+    },
+    "assistant_antwort": {
+      "x": 0.0291,
+      "y": 0.6559,
+      "breite": 0.9417,
+      "hoehe": 0.1198
+    }
+  }
+}

@@ -1,0 +1,34 @@
+# Video (#575): Eigene Über- und Minusstunden-Grenze (Free). Eine Aussage, nur Einstellungen.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „ÜBERSTUNDEN & GLEITZEIT“: „Auf Wunsch warnt dich die App, wenn du deine eigene Grenze für
+# Über- oder Minusstunden erreichst…“
+id: ueberstunden-grenze
+titel: Warnung bei deiner eigenen Überstunden-Grenze
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.302 }
+
+szenen:
+  - art: app
+    folge: ueberstunden_grenze_dialog
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Überstunden\nerst zu spät\ngemerkt?"
+    saetze:
+      - "Merkst du oft erst zu spät, wie viele Überstunden sich angesammelt haben?"
+
+  - art: app
+    folge: ueberstunden_grenze_dialog
+    tipp: { auf: benachrichtigungen_zeile }
+    saetze:
+      - "In den Einstellungen legst du deine eigene Grenze fest."
+
+  - art: app
+    folge: ueberstunden_grenze_dialog
+    zoom: { auf: grenze_bereich, faktor: 1.0 }
+    hervorhebung: { auf: grenze_bereich, zeile: Gleitzeit-Warnung, wert: "Ab 20 Std.", nach: warnungen_sichtbar, bei: 0 }
+    saetze:
+      - "Erreichst du dein Limit für Über- oder Minusstunden, warnt dich die App sofort."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."
