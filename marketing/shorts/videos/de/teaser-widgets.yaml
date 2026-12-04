@@ -7,20 +7,20 @@ id: teaser-widgets
 titel: Weitere Home-Screen-Widgets – kommt bald
 
 ausschnitte:
-  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.129 }
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.132 }
 
 szenen:
   - art: app
     folge: ueberstunden_nachmittags
     zoom: { auf: ueber_platte, faktor: 1.0 }
-    aufhaenger: "Direkt vom\nStartbildschirm\nstempeln?"
+    aufhaenger: "Noch mehr Infos\ndirekt auf dem\nHome-Screen?"
     saetze:
-      - "Du möchtest noch schneller stempeln und deinen Stand direkt am Startbildschirm sehen?"
+      - "Stempeln per Widget geht schon – du willst aber noch mehr Ansichten direkt am Startbildschirm?"
 
   - art: teaser
-    text: Weitere Home-Screen-Widgets für deinen Alltag.
+    text: Weitere Home-Screen-Widgets für noch mehr Überblick.
     saetze:
-      - "Das hier kommt bald: Weitere Home-Screen-Widgets für deinen Android-Startbildschirm."
+      - "Das hier kommt bald: Zusätzliche Home-Screen-Widgets für deinen Android-Startbildschirm."
 
   - art: schluss
     saetze:

@@ -1347,10 +1347,10 @@ void main() {
   // gearbeitet“, echter Tipp -> Schalter gleitet animiert auf AN.
   testWidgets('home_office_tag', timeout: const Timeout(Duration(minutes: 30)),
       (t) async {
-    const idle = 110; // S1 (110 Bilder = 3,67 s) ruhig am Seitenanfang
+    const idle = 124; // S1 (124 Bilder = 4,13 s) ruhig am Seitenanfang
     const drag = 18; // Finger zieht 0,6 s weich nach oben
     const press = 6; // Finger 0,2 s auf dem Schalter
-    const length = 315; // 10,5 s (deckt alle 301 App-Bilder)
+    const length = 325; // 10,8 s (deckt alle 315 App-Bilder)
     const leadIn = Duration(seconds: 2);
     const freeTop = 250 / 1920;
     const videoBottom = 1500 / 1920;
@@ -1407,23 +1407,31 @@ void main() {
       await frame();
     }
 
-    // ── Tipp auf „Von zu Hause gearbeitet“ ─────────────────────────────
+    // ── Tipp direkt auf den Schalter rechts in „Von zu Hause gearbeitet“ ──
     final switchRect = t.getRect(hoTile);
+    final switchKnob =
+        find.descendant(of: hoTile, matching: find.byType(Switch)).first;
+    final knobRect = t.getRect(switchKnob);
     final switchPart = _fraction(switchRect);
     expect(switchPart['y'], greaterThanOrEqualTo(freeTop));
     expect(switchPart['y']! + switchPart['hoehe']!, lessThanOrEqualTo(0.60),
         reason: 'Home-Office-Schalter liegt zu tief für das Schild darunter');
     regions['home_office_schalter'] = switchRect;
+    regions['home_office_knopf'] = knobRect;
     if (_trace) {
       debugPrint(
           'home_office_schalter: y ${(switchRect.top * screenDpr).round()} '
-          'bis ${(switchRect.bottom * screenDpr).round()} px '
+          'bis ${(switchRect.bottom * screenDpr).round()} px; '
+          'home_office_knopf: x ${(knobRect.left * screenDpr).round()}..'
+          '${(knobRect.right * screenDpr).round()} '
+          'y ${(knobRect.top * screenDpr).round()}..'
+          '${(knobRect.bottom * screenDpr).round()} px '
           '(scroll ${scroll.pixels.toStringAsFixed(1)}/${scroll.maxScrollExtent.toStringAsFixed(1)})');
     }
 
     marks['tipp'] = rec.frames;
     final finger = await t.createGesture();
-    await finger.down(switchRect.center, timeStamp: _timeOf(rec.frames));
+    await finger.down(knobRect.center, timeStamp: _timeOf(rec.frames));
     for (var i = 0; i < press; i++) {
       await frame();
     }

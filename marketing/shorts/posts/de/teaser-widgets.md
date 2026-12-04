@@ -5,7 +5,7 @@
 
 ## Text (TikTok / Instagram Reels / YouTube Shorts)
 
-Noch schneller stempeln und deinen Arbeitszeit-Stand direkt am Startbildschirm sehen? Wir arbeiten an weiteren Home-Screen-Widgets für Work Time Manager auf Android. Welches Widget wünschst du dir als Erstes?
+Stempeln direkt vom Startbildschirm geht mit unserem Status-Widget schon – du wünschst dir aber noch mehr Ansichten auf deinem Android-Home-Screen? Wir arbeiten an weiteren Home-Screen-Widgets für Work Time Manager. Welches Widget wünschst du dir als Erstes?
 
 Jetzt kostenlos bei Google Play (Link im Profil) oder im Browser unter work-time-manager.app.
 
