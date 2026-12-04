@@ -1,0 +1,31 @@
+# Video 5 (#575, S5): Teaser für Projekte/Kunden (#286, Solo-Feature für Freelancer).
+# Regeln geprüft gegen thoughts/video-shorts-plan.md (Regel 6 & S5) und Issue #575:
+# - Baustein „Kommt bald“ (art: teaser), keine nachgebaute Oberfläche einer künftigen Funktion.
+# - Kein Datum, keine Umfangs-Zusage, kein Team-/Multi-User-Versprechen, kein „beliebig viele Profile“.
+# - Einstieg über die echte laufende App (ueberstunden_nachmittags, Timer tickt, Chips „Büro“ / „Kunde“).
+id: teaser-projekte
+titel: Projekte und Kunden – kommt bald
+
+ausschnitte:
+  # Timer bis knapp unter die Brutto-Zeile (ueberstunden_nachmittags.json): Die Platte (3 Zeilen,
+  # längste 15 Zeichen -> 104 px Schrift, ca. 488 px hoch) beginnt 60 px darunter und deckt
+  # Überstunden und Feierabend-Zeilen komplett in der Lücke zwischen Brutto-Zeile (bis y 434) und
+  # Startzeit-Feld (ab y 1030).
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.132 }
+
+szenen:
+  - art: app
+    folge: ueberstunden_nachmittags
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Du hast mehrere\nProjekte oder\nKunden?"
+    saetze:
+      - "Du arbeitest als Freelancer an mehreren Projekten oder für verschiedene Kunden?"
+
+  - art: teaser
+    text: Zeiten nach Projekt und Kunde erfassen.
+    saetze:
+      - "Das hier kommt bald: Arbeitszeiten direkt nach Projekt und Kunde erfassen und auswerten."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

@@ -1202,4 +1202,115 @@ void main() {
     await rec.finish(marks: marks, regions: regions);
     await rec.app.close();
   });
+
+  // Video `pdf` (Premium): Berichte, Reiter „Jährlich“. Die Seite steht ruhig
+  // am Seitenanfang, solange Frage und Einleitung laufen; dann tippt der
+  // Finger auf „PDF-Export“, das echte Popup-Menü klappt animiert auf und
+  // zeigt Jahresbericht, Home-Office-Auswertung sowie Urlaub und Krankheit
+  // als PDF.
+  testWidgets('jahr_pdf_export', timeout: const Timeout(Duration(minutes: 30)),
+      (t) async {
+    // Abgestimmt auf den Ton von `pdf.yaml`: Szene 1 (117 Bilder) + Szene 2
+    // bis zum Beginn von „tippen“ (62 Bilder) = Bild 179.
+    const idle = 179;
+    const press = 6; // Finger 0,2 s auf dem Button
+    const length = 336; // 11,2 s (deckt alle 333 App-Bilder)
+    const videoTop = 250 / 1920;
+    const videoBottom = 1500 / 1920;
+    // Premium-Kennzeichen des Videos: y 280 bis 356 von 1920, rechts.
+    const badgeBottom = 356 / 1920;
+
+    final rec = _Recorder(t, 'jahr_pdf_export', startsAt: storeNow);
+    rec.app = await openAppScreen(t, const ScreenMotif(tab: 3), _locale,
+        clock: rec.clock);
+    final l10n = l10nOf(t);
+    final regions = <String, Rect>{};
+    final marks = <String, int>{};
+
+    final exportButton = find.byKey(const ValueKey('yearlyExportMenu'));
+    expect(exportButton, findsOneWidget);
+
+    Future<void> frame() async {
+      await rec.record(1);
+      expect(find.byType(SnackBar), findsNothing,
+          reason: 'Bild ${rec.frames - 1}');
+      expect(t.takeException(), isNull, reason: 'Bild ${rec.frames - 1}');
+    }
+
+    // ── Seitenanfang: Button und Zeilenpositionen vermessen ────────────
+    final buttonRect = t.getRect(exportButton);
+    final buttonPart = _fraction(buttonRect);
+    expect(buttonPart['y'], greaterThanOrEqualTo(badgeBottom),
+        reason: 'PDF-Export liegt unter dem Premium-Kennzeichen');
+    expect(
+        buttonPart['y']! + buttonPart['hoehe']!, lessThanOrEqualTo(videoBottom),
+        reason: 'PDF-Export liegt in der unteren Schutzzone');
+    regions['pdf_export_knopf'] = buttonRect;
+
+    if (_trace) {
+      String px(Rect r) => 'y ${(r.top * screenDpr).round()} bis '
+          '${(r.bottom * screenDpr).round()} px';
+      debugPrint('pdf_export_knopf: ${px(buttonRect)}');
+      for (final w in t.widgetList<RichText>(find.byType(RichText))) {
+        final txt = w.text.toPlainText().trim();
+        if (txt.isEmpty || txt.codeUnitAt(0) >= 0xE000) continue;
+        final rect = t.getRect(find.byWidget(w).first);
+        if (rect.top * screenDpr >= 250 && rect.bottom * screenDpr <= 1600) {
+          debugPrint('  TEXT ${px(rect)}: $txt');
+        }
+      }
+    }
+
+    for (var i = 0; i < idle; i++) {
+      await frame();
+    }
+
+    // ── Tipp auf „PDF-Export“ ──────────────────────────────────────────
+    marks['tipp'] = rec.frames;
+    final finger = await t.createGesture();
+    await finger.down(buttonRect.center, timeStamp: _timeOf(rec.frames));
+    for (var i = 0; i < press; i++) {
+      await frame();
+    }
+    await finger.up(timeStamp: _timeOf(rec.frames - 1));
+
+    // ── Popup-Menü klappt animiert auf und kommt zur Ruhe ──────────────
+    final itemYearly = find.text(l10n.exportYearlyReportPdfButton);
+    final itemHomeOffice = find.text(l10n.exportHomeOfficePdfButton);
+    final itemLeave = find.text(l10n.exportLeaveReportPdfButton);
+    while (itemYearly.evaluate().isEmpty || t.binding.hasScheduledFrame) {
+      expect(rec.frames - marks['tipp']!, lessThan(2 * _fps),
+          reason: 'PDF-Menü öffnet sich nicht oder kommt nicht zur Ruhe');
+      await frame();
+    }
+    marks['menue_offen'] = rec.frames - 1;
+    expect(itemYearly, findsOneWidget);
+    expect(itemHomeOffice, findsOneWidget);
+    expect(itemLeave, findsOneWidget);
+
+    final menuCard =
+        find.ancestor(of: itemYearly, matching: find.byType(Material)).first;
+    final menuRect = t.getRect(menuCard);
+    final menuPart = _fraction(menuRect);
+    expect(menuPart['y'], greaterThanOrEqualTo(videoTop));
+    expect(menuPart['y']! + menuPart['hoehe']!, lessThanOrEqualTo(videoBottom),
+        reason: 'PDF-Menü liegt nicht in der freien Fläche');
+    regions['pdf_menue'] = menuRect;
+
+    if (_trace) {
+      debugPrint('pdf_menue: y ${(menuRect.top * screenDpr).round()} bis '
+          '${(menuRect.bottom * screenDpr).round()} px, '
+          'x ${(menuRect.left * screenDpr).round()} bis '
+          '${(menuRect.right * screenDpr).round()} px');
+    }
+
+    // ── Menü steht ruhig bis zum Ende ──────────────────────────────────
+    while (rec.frames < length) {
+      await frame();
+    }
+    expect(t.getRect(menuCard), menuRect);
+
+    await rec.finish(marks: marks, regions: regions);
+    await rec.app.close();
+  });
 }
