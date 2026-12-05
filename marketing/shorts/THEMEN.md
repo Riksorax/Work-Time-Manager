@@ -121,7 +121,7 @@ separat mit echten Geräte-/Emulator-Aufnahmen.
 
 ## 4. Checkliste beim Hochladen (von Hand)
 
-- [ ] Fertiges MP4 aus `marketing/shorts/out/<id>.mp4` (lokal oder als Artefakt aus dem Workflow **„Video-Shorts rendern“** / `shorts.yml`) laden.
+- [ ] Fertiges MP4 aus dem Google-Drive-Ordner `Work-Time-Manager Shorts` (`Free/`, `Premium/` oder `Teaser/`), lokal aus `marketing/shorts/out/<id>.mp4` oder als Artefakt aus dem Workflow **„Video-Shorts rendern“** (`shorts.yml`) laden.
 - [ ] Beitragstext & Hashtags aus `marketing/shorts/posts/de/<id>.md` übernehmen.
 - [ ] **KI-Kennzeichnung** der jeweiligen Plattform aktivieren (synthetische Sprecherstimme).
 - [ ] Optional dezente Hintergrundmusik direkt in der jeweiligen Plattform leise unterlegen.

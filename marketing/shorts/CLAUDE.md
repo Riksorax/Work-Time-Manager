@@ -32,6 +32,12 @@ zweite Form: Bedienung zeigen, mit echter Wischgeste und Tipp.
 - Nur Aussagen, die in `fastlane/metadata/android/de-DE/full_description.txt` stehen. Premium-Funktionen mit
   `premium: true` kennzeichnen. Keine Preise, kein iOS, keine Rechts- oder Steuerauskunft. Teaser ohne Datum und
   ohne nachgebaute Oberfläche.
+- **Google-Drive-Ablage (Entscheidung 04.12.2026):** Fertige, vollständig geprüfte MP4s aus `out/` werden nicht
+  eingecheckt, sondern – sofern `gdrive` verfügbar ist – in den Google-Drive-Ordner `Work-Time-Manager Shorts`
+  hochgeladen, sortiert in die Unterordner `Free/`, `Premium/` (Videos mit `premium: true`) bzw. `Teaser/` (Videos
+  mit `art: teaser`). Existiert die Datei im Zielordner bereits (Neu-Render nach Korrektur), wird sie per
+  `gdrive mutate update` an Ort und Stelle ersetzt, statt ein Duplikat anzulegen. Erst hochladen, wenn alle
+  9 harten Kriterien und die Prüfliste bestanden sind.
 
 ## Harte Kriterien (ein Verstoß heißt: nicht übergeben, erst beheben)
 
@@ -91,8 +97,12 @@ oder nicht, und woran geprüft.
    Grafikkarte wenige Sekunden je neuem Satz (ohne Grafikkarte 11 bis 43 s), danach rund eine Minute fürs Bild. Nie
    zwei Render- oder Syntheseläufe gleichzeitig (Speicher).
 6. **Selbst prüfen** (Liste unten), Fehler beheben, neu rendern.
-7. **Abnahme:** MP4 mit `SendUserFile` an den Inhaber, dazu der Sprechtext und was beim Prüfen aufgefallen ist.
-   `out/` wird nicht eingecheckt; eingecheckt werden YAML, Bildfolge (`frames/de/<name>.mp4` + `.json`) und Code.
+7. **Abnahme & Google-Drive-Upload:** MP4 mit `SendUserFile` an den Inhaber, dazu der Sprechtext und was beim
+   Prüfen aufgefallen ist. Sobald das Video alle Prüfungen bestanden hat und `gdrive` verfügbar ist, das fertige
+   MP4 in den passenden Unterordner (`Free/`, `Premium/` oder `Teaser/`) unter `Work-Time-Manager Shorts` in Google
+   Drive hochladen bzw. bei Neu-Render per `gdrive mutate update` aktualisieren (Zielordner per
+   `gdrive readonly search` suchen, keine Duplikate). `out/` wird nicht eingecheckt; eingecheckt werden YAML,
+   Bildfolge (`frames/de/<name>.mp4` + `.json`), Beitragstext (`posts/de/<id>.md`) und Code.
 
 ## Prüfliste vor jeder Übergabe
 

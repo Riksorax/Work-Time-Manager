@@ -74,4 +74,7 @@ Tempo, Übergänge, Aussprache (besonders Uhrzeiten und Zahlen), ob Tipp und Wor
 ersetzt das nicht.
 
 Nicht eingecheckt wird `marketing/shorts/out/` (fertige Videos, Ton). Eingecheckt werden die Videobeschreibung
-(`videos/de/<id>.yaml`), die Bildfolge (`frames/de/<name>.mp4` und `.json`) und Code.
+(`videos/de/<id>.yaml`), die Bildfolge (`frames/de/<name>.mp4` und `.json`), der Beitragstext (`posts/de/<id>.md`)
+und Code. Fertige, vollständig geprüfte MP4s werden – sofern `gdrive` verfügbar ist – in den Google-Drive-Ordner
+`Work-Time-Manager Shorts` sortiert nach `Free/`, `Premium/` oder `Teaser/` hochgeladen bzw. bei Neu-Render per
+`gdrive mutate update` aktualisiert (keine Duplikate; Details in `marketing/shorts/CLAUDE.md`).
