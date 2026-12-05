@@ -1,0 +1,61 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440">
+  <title>Work Time Manager – YouTube Kanalbanner</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1565c0"/>
+      <stop offset="1" stop-color="#0d47a1"/>
+    </linearGradient>
+    <linearGradient id="gd" x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0" stop-color="#1e88e5"/>
+      <stop offset="1" stop-color="#0d47a1"/>
+    </linearGradient>
+    <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#26c6da"/>
+      <stop offset="1" stop-color="#00a58e"/>
+    </linearGradient>
+    <radialGradient id="glowL" cx="0.2" cy="0.5" r="0.45">
+      <stop offset="0" stop-color="#42a5f5" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#42a5f5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowR" cx="0.82" cy="0.45" r="0.4">
+      <stop offset="0" stop-color="#26c6da" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#26c6da" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <circle cx="698" cy="698" r="214" fill="#000"/>
+    </mask>
+  </defs>
+
+  <!-- Hintergrund 2560 x 1440 (TV / Desktop / Mobile) -->
+  <rect width="2560" height="1440" fill="url(#bg)"/>
+  <rect width="2560" height="1440" fill="url(#glowL)"/>
+  <rect width="2560" height="1440" fill="url(#glowR)"/>
+
+  <!-- Dezente geometrische Ringe links & rechts (sichtbar auf Desktop/TV) -->
+  <circle cx="220" cy="720" r="360" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="2"/>
+  <circle cx="220" cy="720" r="520" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="2"/>
+  <circle cx="2360" cy="720" r="340" fill="none" stroke="#26c6da" stroke-opacity="0.09" stroke-width="2"/>
+  <circle cx="2360" cy="720" r="500" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="2"/>
+
+  <!-- Sicherer Bereich (Mobile & Desktop: 1235 x 338 mittig -> x 662..1898, y 551..889) -->
+  <!-- Logo (240 x 240 px, x 740..980, y 600..840) -->
+  <g transform="translate(740 600) scale(0.25) translate(-32 -32)">
+    <circle cx="512" cy="512" r="496" fill="#ffffff" fill-opacity="0.14"/>
+    <circle cx="512" cy="512" r="480" fill="url(#gd)"/>
+    <g mask="url(#cut)">
+      <circle cx="488" cy="488" r="262" fill="none" stroke="#fff" stroke-width="66"/>
+      <path d="M488 298L488 488L607.51 557" fill="none" stroke="#fff" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="488" cy="488" r="46" fill="#fff"/>
+    </g>
+    <circle cx="706" cy="706" r="188" fill="url(#gb)"/>
+    <path d="M684.79 610.32L688.46 581.23L723.54 581.23L727.21 610.32A98 98 0 0 1 758.66 623.35L781.83 605.37L806.63 630.17L788.65 653.34A98 98 0 0 1 801.68 684.79L830.77 688.46L830.77 723.54L801.68 727.21A98 98 0 0 1 788.65 758.66L806.63 781.83L781.83 806.63L758.66 788.65A98 98 0 0 1 727.21 801.68L723.54 830.77L688.46 830.77L684.79 801.68A98 98 0 0 1 653.34 788.65L630.17 806.63L605.37 781.83L623.35 758.66A98 98 0 0 1 610.32 727.21L581.23 723.54L581.23 688.46L610.32 684.79A98 98 0 0 1 623.35 653.34L605.37 630.17L630.17 605.37L653.34 623.35A98 98 0 0 1 684.79 610.32ZM666 706a40 40 0 1 0 80 0a40 40 0 1 0 -80 0Z" fill="#fff" fill-rule="evenodd"/>
+  </g>
+
+  <!-- Textblock rechts neben dem Logo (x 1024..1815, y 630..815) -->
+  <g fill="#fff" font-family="Open Sans, sans-serif">
+    <text x="1024" y="692" font-size="76" font-weight="700">Work Time Manager</text>
+    <text x="1024" y="750" font-size="38" font-weight="400" fill-opacity="0.93">Deine Arbeitszeit. Dein Überblick.</text>
+    <text x="1024" y="806" font-size="28" font-weight="700" fill="#80deea">Android &amp; Web  ·  work-time-manager.app</text>
+  </g>
+</svg>

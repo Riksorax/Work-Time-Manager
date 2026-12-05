@@ -77,4 +77,6 @@ Nicht eingecheckt wird `marketing/shorts/out/` (fertige Videos, Ton). Eingecheck
 (`videos/de/<id>.yaml`), die Bildfolge (`frames/de/<name>.mp4` und `.json`), der Beitragstext (`posts/de/<id>.md`)
 und Code. Fertige, vollständig geprüfte MP4s werden – sofern `gdrive` verfügbar ist – in den Google-Drive-Ordner
 `Work-Time-Manager Shorts` sortiert nach `Free/`, `Premium/` oder `Teaser/` hochgeladen bzw. bei Neu-Render per
-`gdrive mutate update` aktualisiert (keine Duplikate; Details in `marketing/shorts/CLAUDE.md`).
+`gdrive mutate update` aktualisiert (keine Duplikate; Details in `marketing/shorts/CLAUDE.md`) sowie für die
+Buffer-Planung im GitHub-Pre-Release `shorts-media-v1` bereitgestellt. Aktueller Buffer-Planungsstand:
+`marketing/shorts/THEMEN.md`; Kanalbilder & Profile: `marketing/social/README.md`.

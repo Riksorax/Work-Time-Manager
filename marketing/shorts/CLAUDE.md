@@ -38,6 +38,13 @@ zweite Form: Bedienung zeigen, mit echter Wischgeste und Tipp.
   mit `art: teaser`). Existiert die Datei im Zielordner bereits (Neu-Render nach Korrektur), wird sie per
   `gdrive mutate update` an Ort und Stelle ersetzt, statt ein Duplikat anzulegen. Erst hochladen, wenn alle
   9 harten Kriterien und die Prüfliste bestanden sind.
+- **Buffer & Pre-Release `shorts-media-v1` (Entscheidung 05.12.2026):** Für die automatische Planung über den
+  Buffer-MCP-Server liegen alle fertigen MP4s zusätzlich als Assets im GitHub-Pre-Release `shorts-media-v1`
+  (`--prerelease --latest=false`, nie als reguläres App-Release). Neue oder korrigierte MP4s werden dort per
+  `gh release upload shorts-media-v1 <datei> --clobber` ergänzt bzw. ersetzt. In Buffer immer mit
+  `isAiGenerated: true`, `mode: customScheduled`, `schedulingType: automatic` (Zeitzone `Europe/Berlin`) planen.
+  Aktueller Planungsstand und Batch-Reihenfolge: `marketing/shorts/THEMEN.md`; Kanalbilder & Profile:
+  `marketing/social/README.md`. Keine privaten E-Mails oder internen Buffer-/Drive-IDs ins Repo einchecken.
 
 ## Harte Kriterien (ein Verstoß heißt: nicht übergeben, erst beheben)
 

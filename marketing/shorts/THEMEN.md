@@ -100,12 +100,32 @@ separat mit echten Geräte-/Emulator-Aufnahmen.
 
 ## 3. Redaktionsplan (14+ Wochen = 43 fertige Videos)
 
-- **Frequenz:** **3 Beiträge pro Woche** (z. B. **Dienstag, Donnerstag, Samstag**), dasselbe Video zeitgleich auf **TikTok, Instagram Reels und YouTube Shorts**.
+- **Frequenz (verbindlich):** **3 Beiträge pro Woche** – **Sonntag 18:30**, **Dienstag 18:00**, **Donnerstag 18:00 (MEZ)**, dasselbe Video zeitgleich auf **YouTube Shorts, Instagram Reels und TikTok**. Große Feiertage (z. B. Heiligabend, 24.12.) werden übersprungen.
 - **Mix je Woche:** 1–2 reichweitenstarke Free-Themen + 1 Premium-Nutzen oder Community-Teaser.
-  1. **Woche 1 (Start & Reichweite):** `feierabend-rechnen` → `pausen` → `ueberstunden`
-  2. **Woche 2 (Alltag & erstes Premium):** `feierabend` → `prognose` *(Premium)* → `pausen-lang`
-  3. **Woche 3 (Premium & Freelancer-Teaser):** `home-office-tage` → `pdf` *(Premium)* → `teaser-projekte` *(Teaser)*
-  4. **Woche 4 (Tagesalltag & Monatsbericht):** `pausen-timer` → `berichte-uebersicht` *(Premium)* → `kalender-nachtrag`
+
+### Aktueller Buffer-Planungsstand (Stand 05.12.2026)
+
+- **Batch 1 (Wochen 1–3, Videos #1–#9 = 27 Posts) ist vollständig in Buffer eingeplant** (9 / 10 Free-Slots je Kanal belegt, alle mit `isAiGenerated: true`, `customScheduled`, `schedulingType: automatic`).
+- **Nächster offener Batch:** startet ab **Woche 4** (`pausen-timer` → `berichte-uebersicht` → `kalender-nachtrag`, voraussichtlich ab Di, 29.12.2026 bzw. nach den Feiertagen), sobald in Buffer wieder Slots frei sind.
+
+| # | Termin (MEZ) | Video-ID | Kategorie | Status |
+|---|---|---|---|---|
+| 1 | So, 06.12.2026 · 18:30 | `feierabend-rechnen` | Free | in Buffer geplant (YT, IG, TT) |
+| 2 | Di, 08.12.2026 · 18:00 | `pausen` | Free | in Buffer geplant (YT, IG, TT) |
+| 3 | Do, 10.12.2026 · 18:00 | `ueberstunden` | Free | in Buffer geplant (YT, IG, TT) |
+| 4 | So, 13.12.2026 · 18:30 | `feierabend` | Free | in Buffer geplant (YT, IG, TT) |
+| 5 | Di, 15.12.2026 · 18:00 | `prognose` | Premium | in Buffer geplant (YT, IG, TT) |
+| 6 | Do, 17.12.2026 · 18:00 | `pausen-lang` | Free | in Buffer geplant (YT, IG, TT) |
+| 7 | So, 20.12.2026 · 18:30 | `home-office-tage` | Free | in Buffer geplant (YT, IG, TT) |
+| 8 | Di, 22.12.2026 · 18:00 | `pdf` | Premium | in Buffer geplant (YT, IG, TT) |
+| 9 | So, 27.12.2026 · 18:30 | `teaser-projekte` | Teaser | in Buffer geplant (YT, IG, TT; 24.12. ausgelassen) |
+
+### Gesamt-Reihenfolge (Wochen 1–14)
+
+  1. **Woche 1 (Start & Reichweite – *geplant*):** `feierabend-rechnen` → `pausen` → `ueberstunden`
+  2. **Woche 2 (Alltag & erstes Premium – *geplant*):** `feierabend` → `prognose` *(Premium)* → `pausen-lang`
+  3. **Woche 3 (Premium & Freelancer-Teaser – *geplant*):** `home-office-tage` → `pdf` *(Premium)* → `teaser-projekte` *(Teaser)*
+  4. **Woche 4 (Tagesalltag & Monatsbericht – *nächster Batch*):** `pausen-timer` → `berichte-uebersicht` *(Premium)* → `kalender-nachtrag`
   5. **Woche 5 (Urlaub, Feiertage & Jahresvergleich):** `resturlaub` → `jahresvergleich` *(Premium)* → `feiertage-bundesland`
   6. **Woche 6 (Komfort & Trends):** `warnungen-erinnerungen` → `trend-diagramme` *(Premium)* → `teaser-kalender-export` *(Teaser)*
   7. **Woche 7 (Datenschutz & Insights):** `datenschutz-sperre` → `insights-wochentag` *(Premium)* → `teaser-widgets` *(Teaser)*
@@ -119,10 +139,22 @@ separat mit echten Geräte-/Emulator-Aufnahmen.
   - **Saison-Slot (vor Ostern, 1. Mai, Pfingsten oder Brückentagen):** `feiertag-banner` *(+ optional `widget-shortcuts` & `notification-actions`, sobald per Android-Gerät aufgenommen)*.
 - **Nach Woche 3, 6, 9 und 12:** Kennzahlen der Plattformen auswerten (Wiedergabedauer, Profilklicks, Play-Console-Installationen) und die stärksten Hooks bzw. die 2 Android-OS-Videos nachziehen.
 
-## 4. Checkliste beim Hochladen (von Hand)
+## 4. Veröffentlichung über Buffer MCP (Standard) & manueller Fallback
+
+### Standardweg: Buffer MCP + GitHub-Pre-Release `shorts-media-v1`
+
+- [ ] Prüfen, dass alle zu planenden MP4s im GitHub-Pre-Release `shorts-media-v1` (`https://github.com/Riksorax/Work-Time-Manager/releases/download/shorts-media-v1/<id>.mp4`) liegen; neu gerenderte Videos dort per `gh release upload shorts-media-v1 <datei> --clobber` ergänzen/aktualisieren.
+- [ ] In Buffer die freien Slots prüfen (Free-Plan: max. 10 geplante Posts je Kanal → in **9er-Batches** planen, 1 Reserve-Slot frei lassen) und Organisation/Kanäle live per `get_account` / `list_channels` abfragen.
+- [ ] Je Video auf allen 3 Kanälen (**YouTube `Work Time Manager`**, **Instagram `@work_time_manager`**, **TikTok `@work_time_manager`**) mit Text, Hashtags und Titel aus `marketing/shorts/posts/de/<id>.md` planen:
+  - `mode: "customScheduled"`, `schedulingType: "automatic"`, Zeitzone `Europe/Berlin` (So 18:30 / Di 18:00 / Do 18:00).
+  - **KI-Kennzeichnung Pflicht:** `isAiGenerated: true` auf allen 3 Plattformen setzen.
+  - **YouTube:** `type: "short"`, `categoryId: "28"`, `madeForKids: false`, `privacy: "public"`, Titel aus `posts/de/<id>.md`.
+  - **Instagram:** `type: "reel"`, `shouldShareToFeed: true`.
+  - **TikTok:** Video-Post mit Titel aus `posts/de/<id>.md`.
+- [ ] Nach dem Anlegen per `list_posts` (und stichprobenartig `get_post`) prüfen, dass alle Posts `status: "scheduled"`, `error: null` und ein geladenes Video-Asset haben, und die Tabelle in Abschnitt 3 fortschreiben.
+
+### Manueller Fallback (falls ohne Buffer MCP)
 
 - [ ] Fertiges MP4 aus dem Google-Drive-Ordner `Work-Time-Manager Shorts` (`Free/`, `Premium/` oder `Teaser/`), lokal aus `marketing/shorts/out/<id>.mp4` oder als Artefakt aus dem Workflow **„Video-Shorts rendern“** (`shorts.yml`) laden.
-- [ ] Beitragstext & Hashtags aus `marketing/shorts/posts/de/<id>.md` übernehmen.
-- [ ] **KI-Kennzeichnung** der jeweiligen Plattform aktivieren (synthetische Sprecherstimme).
-- [ ] Optional dezente Hintergrundmusik direkt in der jeweiligen Plattform leise unterlegen.
-- [ ] Play-Store-Link im Profil mit Kampagnen-Parameter pflegen (z. B. `…&referrer=utm_source%3Dtiktok%26utm_medium%3Dshort`) und in der Play Console unter *Nutzergewinnung* auswerten.
+- [ ] Beitragstext & Hashtags aus `marketing/shorts/posts/de/<id>.md` übernehmen und die **KI-Kennzeichnung** der Plattform aktivieren (synthetische Sprecherstimme).
+- [ ] Profilbilder, YouTube-Banner und UTM-Links sind unter `marketing/social/README.md` dokumentiert.
