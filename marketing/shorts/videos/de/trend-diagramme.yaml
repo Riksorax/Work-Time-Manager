@@ -1,0 +1,34 @@
+# Video (#575): 12-Wochen- und 12-Monate-Trend-Diagramme (Premium). Eine Aussage, Berichte -> Insights.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „BERICHTE, TREND & PROGNOSE (PREMIUM)“: „Trend der letzten 12 Wochen oder 12 Monate mit Diagrammen
+# für Arbeitszeit und Überstunden“.
+id: trend-diagramme
+titel: Arbeitszeit- und Überstunden-Trend über 12 Wochen
+
+ausschnitte:
+  # Seitenanfang bis unter Wochen-Trend (wie prognose.yaml, deckt Prognose-Karte exakt).
+  bis_wochen_trend: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.338 }
+  # Oberer Teil der Balkendiagramm-Karte „Arbeitszeit je Woche“ (y 397–1020 px, unter dem
+  # Premium-Kennzeichen), damit das Schild sauber darunter in der freien Fläche (bis y 1500) liegt.
+  trend_balken_bereich: { x: 0.04, y: 0.207, breite: 0.92, hoehe: 0.34 }
+
+szenen:
+  - art: app
+    folge: trend_diagramme_wechsel
+    premium: true
+    zoom: { auf: bis_wochen_trend, faktor: 1.0 }
+    aufhaenger: "In welchen Wochen\narbeitest du\nam meisten?"
+    saetze:
+      - "In welchen Wochen arbeitest du eigentlich am meisten über deinem Soll?"
+
+  - art: app
+    folge: trend_diagramme_wechsel
+    premium: true
+    zoom: { auf: trend_balken_bereich, faktor: 1.0 }
+    hervorhebung: { auf: trend_balken_bereich, zeile: Arbeitszeit-Trend, wert: "12 Wochen", nach: diagramm, bei: 0 }
+    saetze:
+      - "Mit Premium zeigen dir die Diagramme Arbeitszeit und Überstunden der letzten 12 Wochen oder 12 Monate."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

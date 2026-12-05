@@ -1,0 +1,23 @@
+{
+  "fps": 30,
+  "bilder": 360,
+  "marken": {
+    "auswahl_start": 100,
+    "tipp": 164,
+    "dialog_offen": 191
+  },
+  "ausschnitte": {
+    "schnelleintrag_knopf": {
+      "x": 0.3333,
+      "y": 0.7121,
+      "breite": 0.3966,
+      "hoehe": 0.0273
+    },
+    "urlaub_dialog": {
+      "x": 0.112,
+      "y": 0.3307,
+      "breite": 0.776,
+      "hoehe": 0.3386
+    }
+  }
+}

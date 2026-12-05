@@ -1,0 +1,37 @@
+# Video (#575): Überstunden manuell anpassen (Free). Eine Aussage, Einstellungen + Dialog.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „ÜBERSTUNDEN & GLEITZEIT“: „Dein Gleitzeitkonto vergleicht Soll- und Ist-Stunden.“
+# (Echtes AddAdjustmentModal live in den Einstellungen.)
+# Werte abgelesen aus ueberstunden_anpassen_dialog (SHORTS_SEQUENCE_TRACE):
+# Dialog „Überstunden / Minusstunden“, Chip „Überstunden (+)“, live eingegeben 12 Std. 30 Min.
+id: ueberstunden-anpassen
+titel: Überstunden-Saldo manuell übernehmen oder anpassen
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.255 }
+  anpassen_mitte: { x: 0.10, y: 0.245, breite: 0.80, hoehe: 0.265 }
+
+szenen:
+  - art: app
+    folge: ueberstunden_anpassen_dialog
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Start-Saldo\noder Auszahlung\nanpassen?"
+    saetze:
+      - "Start-Saldo übernehmen oder Überstunden anpassen?"
+
+  - art: app
+    folge: ueberstunden_anpassen_dialog
+    tipp: { auf: anpassen_knopf }
+    saetze:
+      - "In den Einstellungen tippst du einfach auf Überstunden anpassen."
+
+  - art: app
+    folge: ueberstunden_anpassen_dialog
+    zoom: { auf: anpassen_mitte, faktor: 1.0 }
+    hervorhebung: { auf: anpassen_mitte, zeile: "Saldo anpassen", wert: "+12:30 h", nach: dialog_offen, bei: 0 }
+    saetze:
+      - "Plus, Minus oder direkt auf Null – dein Konto stimmt in Sekunden."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

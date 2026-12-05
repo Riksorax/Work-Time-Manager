@@ -1,0 +1,34 @@
+# Video (#575): Mehrere Arbeitsorte je Tag (Free). Eine Aussage, nur Dashboard.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „HOME-OFFICE & ARBEITSORTE“: „Je Tag kannst du einen oder mehrere Arbeitsorte eintragen,
+# z. B. Büro, Kunde oder Baustelle, und sie auf Wunsch im Dashboard anzeigen.“
+id: arbeitsorte
+titel: Büro, Kunde, Baustelle – mehrere Arbeitsorte je Tag
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.132 }
+
+szenen:
+  - art: app
+    folge: arbeitsorte_blatt
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Mehrere Orte an\neinem Tag –\nwo festhalten?"
+    saetze:
+      - "Heute früh im Büro, mittags beim Kunden und nachmittags auf der Baustelle?"
+
+  - art: app
+    folge: arbeitsorte_blatt
+    tipp: { auf: arbeitsorte_knopf }
+    saetze:
+      - "Im Dashboard tippst du einfach auf deine Arbeitsorte."
+
+  - art: app
+    folge: arbeitsorte_blatt
+    zoom: { auf: arbeitsorte_chips, faktor: 1.0 }
+    hervorhebung: { auf: arbeitsorte_chips, zeile: Arbeitsorte, wert: "Bis zu 5", nach: blatt_offen, bei: 0 }
+    saetze:
+      - "Bis zu 5 Orte je Tag trägst du sauber ein – Büro, Kunde oder Baustelle."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

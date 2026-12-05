@@ -1,0 +1,32 @@
+# Video (#575): Wochen-Trend-Karte in Insights (Premium). Eine Aussage, Berichte -> Insights.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „BERICHTE, TREND & PROGNOSE (PREMIUM)“: „Trend der letzten 12 Wochen oder 12 Monate mit
+# Diagrammen für Arbeitszeit und Überstunden“.
+# Werte abgelesen aus insights_wochen_trend (SHORTS_SEQUENCE_TRACE):
+# Wochen-Trend: +01:02 h gegenüber dem Durchschnitt der letzten 4 Wochen (KW 45: 40:50 h · Durchschnitt 39:47 h).
+id: wochen-trend
+titel: Wochen-Trend – letzte Woche direkt gegen deinen 4-Wochen-Schnitt
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.155 }
+
+szenen:
+  - art: app
+    folge: insights_wochen_trend
+    premium: true
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "War diese Woche\nmehr als dein\nSchnitt?"
+    saetze:
+      - "War deine letzte Arbeitswoche eigentlich länger als dein normaler Schnitt?"
+
+  - art: app
+    folge: insights_wochen_trend
+    premium: true
+    zoom: { auf: wochen_trend_karte, faktor: 1.0 }
+    hervorhebung: { auf: wochen_trend_karte, zeile: "Wochen-Trend", wert: "+01:02 h", bei: 0.05 }
+    saetze:
+      - "Mit Premium vergleicht der Wochen-Trend deine letzte Woche direkt mit dem 4-Wochen-Schnitt: plus eine Stunde zwei."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

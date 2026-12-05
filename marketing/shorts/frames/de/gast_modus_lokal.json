@@ -1,0 +1,16 @@
+{
+  "fps": 30,
+  "bilder": 290,
+  "marken": {
+    "wisch": 105,
+    "offline_sichtbar": 130
+  },
+  "ausschnitte": {
+    "offline_karte": {
+      "x": 0.0777,
+      "y": 0.4069,
+      "breite": 0.8447,
+      "hoehe": 0.2075
+    }
+  }
+}

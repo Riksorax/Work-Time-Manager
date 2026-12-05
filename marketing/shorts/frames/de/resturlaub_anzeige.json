@@ -1,0 +1,16 @@
+{
+  "fps": 30,
+  "bilder": 230,
+  "marken": {
+    "wisch": 90,
+    "karte_sichtbar": 111
+  },
+  "ausschnitte": {
+    "resturlaub_karte": {
+      "x": 0.0388,
+      "y": 0.1854,
+      "breite": 0.9223,
+      "hoehe": 0.2894
+    }
+  }
+}

@@ -1,0 +1,37 @@
+# Video (#575): Pausen nachträglich bearbeiten & benennen (Free). Eine Aussage, Dashboard + Modal.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „PAUSEN AUTOMATISCH“: „Eigene Pausen erfasst du live per Pausen-Timer oder trägst sie
+# nachträglich ein.“
+# Werte abgelesen aus pause_bearbeiten_dialog (SHORTS_SEQUENCE_TRACE):
+# EditBreakModal mit live eingetipptem Namen „Arzttermin“, Startzeit 15:00, Endzeit 15:20.
+id: pause-nachtragen
+titel: Pause benennen oder anpassen – vom Arzttermin bis zur Kaffeepause
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.128 }
+  pause_kopf: { x: 0.155, y: 0.25, breite: 0.69, hoehe: 0.28 }
+
+szenen:
+  - art: app
+    folge: pause_bearbeiten_dialog
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Pause vergessen\noder sauber\nbenennen?"
+    saetze:
+      - "Pause vergessen oder willst du sie genau benennen?"
+
+  - art: app
+    folge: pause_bearbeiten_dialog
+    tipp: { auf: pause_stift }
+    saetze:
+      - "Tipp im Dashboard einfach auf den Stift bei deiner Pause."
+
+  - art: app
+    folge: pause_bearbeiten_dialog
+    zoom: { auf: pause_kopf, faktor: 1.0 }
+    hervorhebung: { auf: pause_kopf, zeile: "Pause bearbeiten", wert: "Arzttermin", nach: dialog_offen, bei: 0 }
+    saetze:
+      - "Name, Start und Ende änderst du sofort – vom Arzttermin bis zur Kaffeepause."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

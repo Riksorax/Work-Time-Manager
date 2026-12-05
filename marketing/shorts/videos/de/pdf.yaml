@@ -1,0 +1,46 @@
+# Video 4 (#575, S4): PDF-Auswertungen (Premium). Eine Aussage, nur der Reiter „Jährlich“.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „PDF-Auswertungen (Premium)“: „Exportiere als PDF: Wochen-, Monats- und Jahresbericht, die
+# Home-Office-Auswertung für Monat oder Jahr und die Urlaubs- und Krankheitsauswertung, z. B. für
+# deine Unterlagen oder deinen Arbeitgeber.“ Keine Steuer- oder Rechtsberatung.
+# Die Folge jahr_pdf_export zeigt Berichte -> Jährlich des Store-Datensatzes (2026, keine rote
+# Zahl im Bild): Ruhe am Seitenanfang -> echter Tipp auf „PDF-Export“ -> das echte Menü klappt auf
+# („Jahresbericht (PDF)“, „Home-Office-Auswertung (PDF)“, „Urlaub und Krankheit (PDF)“).
+id: pdf
+titel: Deine Stunden als PDF – für dich oder deinen Arbeitgeber?
+
+ausschnitte:
+  # Oberer Bereich bis in die Zeile „Arbeitstage: 224“ (Seitenanfang); nur Ziel der stehenden
+  # Kamera, ohne Rahmen. Die Platte (3 Zeilen, längste 19 Zeichen -> 82 px Schrift, ca. 412 px hoch,
+  # Mitte y 1001) beginnt 60 px darunter und reicht bei Skala 0,97–1,02 von y 791–801 bis 1201–1212:
+  # Sie liegt immer in den Lücken unter „Arbeitstage: 224“ (bis y 776) und über „Gesamt-Überstunden“
+  # (ab y 1227) und deckt Urlaubstage bis Feiertage (y 807–1195) vollständig.
+  oben_bis_arbeitstage: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.2831 }
+
+szenen:
+  - art: app
+    folge: jahr_pdf_export
+    premium: true
+    zoom: { auf: oben_bis_arbeitstage, faktor: 1.0 }
+    aufhaenger: "Deine Stunden als\nPDF – für dich oder\ndeinen Arbeitgeber?"
+    saetze:
+      - "Du brauchst deine Stunden als PDF – für dich oder deinen Arbeitgeber?"
+
+  - art: app
+    folge: jahr_pdf_export
+    premium: true
+    tipp: { auf: pdf_export_knopf }
+    saetze:
+      - "Mit Premium einfach auf PDF-Export tippen."
+
+  - art: app
+    folge: jahr_pdf_export
+    premium: true
+    zoom: { auf: pdf_menue, faktor: 1.0 }
+    hervorhebung: { auf: pdf_menue, zeile: PDF-Export, wert: "Als PDF", nach: menue_offen, bei: 0 }
+    saetze:
+      - "Jahresbericht, Home-Office, Urlaub und Krankheit – sofort als PDF."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

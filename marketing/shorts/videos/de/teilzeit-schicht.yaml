@@ -1,0 +1,35 @@
+# Video (#575): Teilzeit, 4-Tage-Woche & Schichtarbeit (Free). Eine Aussage, Einstellungen + Blatt.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „DATENSCHUTZ & APP-SPERRE“: „Für Vollzeit, Teilzeit, Gleitzeit, Schichtarbeit und Home-Office“.
+# Werte abgelesen aus teilzeit_arbeitstage (SHORTS_SEQUENCE_TRACE):
+# 32,0 Stunden/Woche, Mo–Do gewählt, Tages-Soll 8,0 Stunden.
+id: teilzeit-schicht
+titel: Teilzeit, 4-Tage-Woche & Schichtarbeit flexibel einstellen
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.268 }
+
+szenen:
+  - art: app
+    folge: teilzeit_arbeitstage
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Teilzeit oder\n4-Tage-Woche –\npasst die App?"
+    saetze:
+      - "Teilzeit, Schichtdienst oder 4-Tage-Woche?"
+
+  - art: app
+    folge: teilzeit_arbeitstage
+    tipp: { auf: arbeitstage_zeile }
+    saetze:
+      - "In den Einstellungen wählst du Stunden und Arbeitstage ganz frei."
+
+  - art: app
+    folge: teilzeit_arbeitstage
+    zoom: { auf: arbeitstage_blatt, faktor: 1.0 }
+    hervorhebung: { auf: arbeitstage_blatt, zeile: "4-Tage-Woche", wert: "32 Std.", nach: blatt_offen, bei: 0 }
+    saetze:
+      - "So rechnet die App dein Tages-Soll und deine Gleitzeit genau nach deinem Modell."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

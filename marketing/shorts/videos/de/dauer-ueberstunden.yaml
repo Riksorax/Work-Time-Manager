@@ -1,0 +1,32 @@
+# Video (#575): Insights Dauer-Überstunden-Hinweis (Premium). Eine Aussage, Berichte -> Insights.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „BERICHTE, TREND & PROGNOSE (PREMIUM)“: „Insights: Auswertung nach Wochentag, Heatmap nach
+# Startzeit und ein Hinweis, wenn du viele Arbeitstage am Stück über deinem Soll liegst“.
+# Werte abgelesen aus insights_dauer_ueberstunden (SHORTS_SEQUENCE_TRACE):
+# Warnkarte „Du liegst seit 12 aufeinanderfolgenden Arbeitstagen über deinem Soll. Denk an ausreichend Erholung.“
+id: dauer-ueberstunden
+titel: Zu viele Tage am Stück über dem Soll? Insights warnt dich
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.155 }
+
+szenen:
+  - art: app
+    folge: insights_dauer_ueberstunden
+    premium: true
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Zu viele Tage\nam Stück über\ndeinem Soll?"
+    saetze:
+      - "Merkst du manchmal erst zu spät, dass du schon tagelang über deinem Soll arbeitest?"
+
+  - art: app
+    folge: insights_dauer_ueberstunden
+    premium: true
+    zoom: { auf: warnung_karte, faktor: 1.0 }
+    hervorhebung: { auf: warnung_karte, zeile: "Über dem Soll", wert: "12 Tage", nach: warnung_sichtbar, bei: 0 }
+    saetze:
+      - "Mit Premium weist dich Insights rechtzeitig darauf hin – hier nach 12 Arbeitstagen am Stück."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

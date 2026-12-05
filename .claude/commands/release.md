@@ -87,3 +87,8 @@ Konflikte.
    - Tracking-Issue des Releases: Release-Schritte abhaken, Restpunkte benennen, schließen.
    - Offene Issues, deren Annahmen das Release überholt hat (erledigte Abhängigkeiten,
      „gibt es noch nicht“), mit einem Stand-Vermerk versehen.
+6. **Video-Shorts prüfen (bei Minor-Releases mit UI-Änderungen oder neuen Funktionen):**
+   Nutzer kurz darauf hinweisen, falls sich eine gezeigte Seite geändert hat (`flutter test
+   tool/shorts_frames` / `tool/shorts_sequences` neu laufen lassen) oder für die wichtigste neue
+   Funktion ein Short nach `marketing/shorts/THEMEN.md` sinnvoll ist (Rendern per Workflow
+   `.github/workflows/shorts.yml`).

@@ -1,0 +1,31 @@
+# Video (#575): Cloud-Sync & Web-App (Free). Eine Aussage: Handy-App -> echte Angular Web-App.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „CLOUD-SYNC & WEB-APP“: „Ohne Anmeldung bleiben deine Daten auf deinem Gerät. Mit deinem
+# Google-Konto synchronisierst du sie und nutzt die Zeiterfassung auch im Browser unter work-time-manager.app.“
+id: web-cloud-sync
+titel: Am Handy stempeln, im Browser weitersehen – kostenloser Sync
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.122 }
+  # Oberer Bereich der echten Angular-Web-App (Timer 08:18:05 + Überstunden +19:35, y 257–641 px),
+  # sauber unter „NETTOARBEITSZEIT“ und über dem Feierabend, damit das Schild darunter alles sauber abdeckt.
+  web_sync_bereich: { x: 0.04, y: 0.134, breite: 0.92, hoehe: 0.200 }
+
+szenen:
+  - art: app
+    folge: ueberstunden_nachmittags
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Am Handy &\nim Browser\nsynchron?"
+    saetze:
+      - "Morgens am Handy stempeln und im Büro am PC im Browser weitersehen?"
+
+  - art: app
+    folge: web_dashboard_sync
+    zoom: { auf: web_sync_bereich, faktor: 1.0 }
+    hervorhebung: { auf: web_sync_bereich, zeile: "Cloud-Sync & Web-App", wert: "Im Browser", bei: 0 }
+    saetze:
+      - "Mit deinem Google-Konto synchronisiert die App kostenlos – auch im Browser unter work-time-manager.app."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 305,
+  "marken": {
+    "tipp": 130,
+    "dialog_offen": 151
+  },
+  "ausschnitte": {
+    "benachrichtigungen_zeile": {
+      "x": 0.0388,
+      "y": 0.6232,
+      "breite": 0.9223,
+      "hoehe": 0.0983
+    },
+    "erinnerungen_bereich": {
+      "x": 0.1359,
+      "y": 0.3618,
+      "breite": 0.7282,
+      "hoehe": 0.0928
+    }
+  }
+}

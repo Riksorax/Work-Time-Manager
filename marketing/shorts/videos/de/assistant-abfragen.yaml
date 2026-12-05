@@ -1,0 +1,32 @@
+# Video (#575): Google-Assistant-Sprachabfragen (Premium, nur Android). Eine Aussage, Dashboard + Antwort-Sheet.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „GOOGLE ASSISTANT (ANDROID)“: „Mit Premium fragst du auch dein Überstunden-Saldo, deinen
+# Resturlaub und deinen Wochen-Trend ab.“
+# Wert abgelesen aus assistant_abfrage_sheet (SHORTS_SEQUENCE_TRACE): Wochen-Trend +01:02 h.
+id: assistant-abfragen
+titel: Wochen-Trend & Überstunden per Google Assistant abfragen
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.120 }
+  assistant_kopf: { x: 0.03, y: 0.655, breite: 0.94, hoehe: 0.062 }
+
+szenen:
+  - art: app
+    folge: assistant_abfrage_sheet
+    premium: true
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Wochen-Trend\nper Sprache\nabfragen?"
+    saetze:
+      - "Kurz wissen, wie dein Wochen-Trend steht – ganz ohne langes Suchen?"
+
+  - art: app
+    folge: assistant_abfrage_sheet
+    premium: true
+    zoom: { auf: assistant_kopf, faktor: 1.0 }
+    hervorhebung: { auf: assistant_kopf, zeile: "Per Google Assistant", wert: "+01:02 h", nach: antwort_offen, bei: 0 }
+    saetze:
+      - "Mit Premium fragst du auf Android per Google Assistant nach Saldo, Resturlaub oder Wochen-Trend."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

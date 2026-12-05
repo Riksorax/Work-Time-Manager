@@ -1,0 +1,16 @@
+{
+  "fps": 30,
+  "bilder": 255,
+  "marken": {
+    "wisch": 111,
+    "pause_laeuft": 143
+  },
+  "ausschnitte": {
+    "laufende_pause": {
+      "x": 0.0777,
+      "y": 0.6696,
+      "breite": 0.8447,
+      "hoehe": 0.1092
+    }
+  }
+}

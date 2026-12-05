@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 300,
+  "marken": {
+    "tipp": 120,
+    "dunkel_aktiv": 141
+  },
+  "ausschnitte": {
+    "design_knopf": {
+      "x": 0.7573,
+      "y": 0.4116,
+      "breite": 0.1456,
+      "hoehe": 0.0546
+    },
+    "design_zeile": {
+      "x": 0.0388,
+      "y": 0.3898,
+      "breite": 0.9223,
+      "hoehe": 0.0983
+    }
+  }
+}

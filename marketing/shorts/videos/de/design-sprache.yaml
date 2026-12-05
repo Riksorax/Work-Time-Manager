@@ -1,0 +1,29 @@
+# Video (#575): Helles & dunkles Design + Deutsch/Englisch (Free). Eine Aussage, Einstellungen.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „DATENSCHUTZ & APP-SPERRE“: „Helles und dunkles Design, auf Deutsch und Englisch“.
+# Werte abgelesen aus design_sprache_wechsel (SHORTS_SEQUENCE_TRACE):
+# Live-Tipp auf Design-Schalter (y 790..895 px) -> Wechsel auf Dunkelmodus (dunkel=141).
+id: design-sprache
+titel: Dunkelmodus & Sprache mit einem Tippen umstellen
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.270 }
+
+szenen:
+  - art: app
+    folge: design_sprache_wechsel
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Dunkelmodus &\nSprache schnell\numstellen?"
+    saetze:
+      - "Arbeitest du abends lieber im Dunkelmodus oder nutzt die App auf Englisch?"
+
+  - art: app
+    folge: design_sprache_wechsel
+    tipp: { auf: design_knopf }
+    hervorhebung: { auf: design_zeile, zeile: "Design & Sprache", wert: "Dunkel", nach: dunkel_aktiv, bei: 0 }
+    saetze:
+      - "In den Einstellungen schaltest du Design und Sprache direkt um – hell, dunkel, Deutsch oder Englisch."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

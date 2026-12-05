@@ -1,0 +1,37 @@
+# Video (#575): Offenen Vortag nachholen oder fortsetzen (Free). Eine Aussage, Dashboard + Dialog.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „ZEITERFASSUNG MIT EINEM TIPPEN“: „Vergessene Tage trägst du im Kalender nach oder bearbeitest
+# sie jederzeit.“ (Echter Hinweis OpenEntryBanner + OpenEntryEndDialog live im Dashboard.)
+# Werte abgelesen aus offener_vortag_banner (SHORTS_SEQUENCE_TRACE):
+# Banner „Dein Eintrag vom Di., 10. Nov. läuft noch seit 07:52.“ -> Dialog „Soll-Ende (15:52)“.
+id: offener-vortag
+titel: Gestern vergessen zu stoppen? Offenen Vortag sauber beenden
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.05, breite: 0.8, hoehe: 0.19 }
+  vortag_kopf: { x: 0.09, y: 0.228, breite: 0.82, hoehe: 0.258 }
+
+szenen:
+  - art: app
+    folge: offener_vortag_banner
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Gestern vergessen\nzu stoppen –\nwas jetzt?"
+    saetze:
+      - "Gestern vergessen, abends auszustempeln?"
+
+  - art: app
+    folge: offener_vortag_banner
+    tipp: { auf: beenden_knopf }
+    saetze:
+      - "Am nächsten Morgen erinnert dich der Hinweis direkt oben im Dashboard."
+
+  - art: app
+    folge: offener_vortag_banner
+    zoom: { auf: vortag_kopf, faktor: 1.0 }
+    hervorhebung: { auf: vortag_kopf, zeile: "Offener Vortag", wert: "15:52 Uhr", nach: dialog_offen, bei: 0 }
+    saetze:
+      - "Ein Tippen genügt: Du trägst das echte Ende ein oder setzt einfach fort."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

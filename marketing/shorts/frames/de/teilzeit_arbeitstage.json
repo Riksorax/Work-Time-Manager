@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 350,
+  "marken": {
+    "tipp": 120,
+    "blatt_offen": 147
+  },
+  "ausschnitte": {
+    "arbeitstage_zeile": {
+      "x": 0.0388,
+      "y": 0.5762,
+      "breite": 0.9223,
+      "hoehe": 0.0983
+    },
+    "arbeitstage_blatt": {
+      "x": 0.0291,
+      "y": 0.5959,
+      "breite": 0.9417,
+      "hoehe": 0.1799
+    }
+  }
+}
