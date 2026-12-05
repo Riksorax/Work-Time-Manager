@@ -3,9 +3,10 @@
 Pipeline für Kurzvideos (TikTok, Reels, Shorts) aus echten App-Bildschirmen und synthetischer Sprecherstimme.
 Plan, Regeln und Reihenfolge: Issue #575 und `thoughts/video-shorts-plan.md`.
 
-Stand: S0 (Hörtest der Stimmen), S1 (Videokomposition) und S2 (App-Bilder) sind umgesetzt. Die Stimme kommt von
-Qwen3-TTS (männlicher Radiosprecher, feste Vorlage `tts/referenz/qwen-radiosprecher`, siehe `tts/LIZENZEN.md`). OmniVoice ist nur
-nicht-kommerziell lizenziert und darf für veröffentlichte Videos nicht verwendet werden.
+Stand: Pipeline, 43 Kurzvideos (Chargen 1–4) und Buffer-Veröffentlichungsworkflow sind umgesetzt (aktueller
+Planungsstand: `UEBERGABE.md` und `THEMEN.md`, Kanäle & Kanalbilder: `marketing/social/README.md`). Die Stimme kommt
+von Qwen3-TTS (männlicher Radiosprecher, feste Vorlage `tts/referenz/qwen-radiosprecher`, siehe `tts/LIZENZEN.md`).
+OmniVoice ist nur nicht-kommerziell lizenziert und darf für veröffentlichte Videos nicht verwendet werden.
 
 ## Video rendern
 
