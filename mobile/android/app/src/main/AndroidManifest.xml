@@ -30,6 +30,18 @@
         <activity
             android:name="com.revenuecat.purchases.SimulatedStoreErrorDialogActivity"
             tools:node="remove" />
+        <!-- Jetpack Glance kommt nur transitiv ueber home_widget in die App; das
+             Status-Widget (#276) nutzt RemoteViews, nie Glance-Aktionen. Die
+             Trampolin-Activities von Glance stuerzen ab, wenn sie ohne Ziel-Intent
+             gestartet werden ("List adapter activity trampoline invoked without
+             specifying target intent", #605). Erst wieder aufnehmen, wenn die App
+             Glance-Widgets nutzt. -->
+        <activity
+            android:name="androidx.glance.appwidget.action.ActionTrampolineActivity"
+            tools:node="remove" />
+        <activity
+            android:name="androidx.glance.appwidget.action.InvisibleActionTrampolineActivity"
+            tools:node="remove" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
