@@ -57,7 +57,7 @@
     </tr>
     <tr>
       <td>Arbeitszeitdaten</td>
-      <td>Datum, Arbeitsbeginn, Arbeitsende, Pausen, Eintragstyp</td>
+      <td>Datum, Arbeitsbeginn, Arbeitsende, Pausen, Eintragstyp, Home-Office-Kennzeichen, selbst eingegebene Arbeitsorte, Arbeitszeit-Profile</td>
       <td>Nein (auch lokal)</td>
     </tr>
     <tr>
@@ -80,9 +80,19 @@
       <td>Boolean-Flag in der Datenbank (kein Zahlungsmittel)</td>
       <td>Ja</td>
     </tr>
+    <tr>
+      <td>Kaufdaten (Premium im Web)</td>
+      <td>Kunden-ID bei RevenueCat, gekauftes Produkt, Abo-Status und Kaufzeitpunkt; Zahlungsdaten erfasst nur der Zahlungsdienstleister Stripe</td>
+      <td>Ja</td>
+    </tr>
+    <tr>
+      <td>Fehlerberichte</td>
+      <td>Fehlermeldung und Programmstelle, aufgerufene Seite, Browser und Betriebssystem, Zeitpunkt; technisch bedingt die IP-Adresse</td>
+      <td>Nein</td>
+    </tr>
   </table>
 
-  <p>Es werden keine Zahlungsdaten, Standortdaten oder besondere Kategorien personenbezogener Daten (Art. 9 DSGVO) verarbeitet.</p>
+  <p>Zahlungsdaten (z. B. Kartennummer oder Kontoverbindung) erhalten wir nicht; sie verarbeitet ausschließlich der Zahlungsdienstleister (Abschnitt 8). Es werden keine GPS-Standortdaten und keine besonderen Kategorien personenbezogener Daten (Art. 9 DSGVO) verarbeitet.</p>
 
   <h2>4. Rechtsgrundlagen der Verarbeitung</h2>
   <p>Die Verarbeitung Ihrer Daten erfolgt auf folgenden Rechtsgrundlagen:</p>
@@ -112,6 +122,14 @@
       <td>Lokale Speicherung ohne Anmeldung (localStorage)</td>
       <td>Art. 6 Abs. 1 lit. f DSGVO – Berechtigtes Interesse (technisch notwendige Funktionalität)</td>
     </tr>
+    <tr>
+      <td>Kauf und Verwaltung von Premium im Web (RevenueCat, Stripe)</td>
+      <td>Art. 6 Abs. 1 lit. b DSGVO – Erfüllung des Kaufvertrags; Art. 6 Abs. 1 lit. c DSGVO – Aufbewahrungspflichten</td>
+    </tr>
+    <tr>
+      <td>Fehleranalyse (Sentry), Auslieferung über Cloudflare, Besucherstatistik</td>
+      <td>Art. 6 Abs. 1 lit. f DSGVO – Berechtigtes Interesse (stabiler, sicherer Betrieb, datensparsame Reichweitenmessung)</td>
+    </tr>
   </table>
 
   <h2>5. Zwecke der Verarbeitung</h2>
@@ -131,7 +149,8 @@
   Es erfolgt keine Übertragung an unsere Server.</p>
 
   <p><strong>Cloud-Speicherung (bei Anmeldung):</strong><br />
-  Ihre Daten werden in Google Firebase Firestore gespeichert. Die Speicherung erfolgt für die
+  Ihre Daten werden über unsere eigene Programmierschnittstelle (API, Abschnitt 8) in Google Firebase
+  Firestore gespeichert; Berichte und Auswertungen berechnet unser Server. Die Speicherung erfolgt für die
   Dauer der aktiven Nutzung Ihres Kontos. Nach Löschung Ihres Accounts werden alle zugehörigen
   Daten in Firebase innerhalb von 30 Tagen unwiderruflich gelöscht.</p>
 
@@ -171,7 +190,7 @@
     <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">https://policies.google.com/privacy</a>
   </p>
 
-  <h2>8. Hosting, Cloudflare und Besucherstatistik</h2>
+  <h2>8. Hosting, Cloudflare, Besucherstatistik, Fehleranalyse und Zahlungen</h2>
   <p>
     <strong>Hosting:</strong> Die Website und die Programmierschnittstelle (API) der App, über die angemeldete
     Nutzer ihre Daten speichern und Berichte berechnen lassen, laufen auf Servern der Hetzner Online GmbH,
@@ -202,6 +221,31 @@
     <a href="https://www.cloudflare.com/de-de/privacypolicy/" target="_blank" rel="noopener">https://www.cloudflare.com/de-de/privacypolicy/</a>
   </p>
 
+  <p>
+    <strong>Fehleranalyse (Sentry):</strong> Um Programmfehler in der Web-App und der API schnell zu erkennen und zu
+    beheben, nutzen wir den Dienst Sentry der Functional Software, Inc., 45 Fremont Street, 8th Floor, San Francisco,
+    CA 94105, USA. Tritt ein Fehler auf, wird ein Fehlerbericht übermittelt (Fehlermeldung und Programmstelle,
+    aufgerufene Seite, Browser und Betriebssystem, Zeitpunkt); technisch bedingt wird dabei Ihre IP-Adresse übertragen.
+    Name, E-Mail-Adresse oder Ihre Arbeitszeitdaten werden nicht bewusst an Sentry übermittelt
+    (die Übertragung personenbezogener Standardangaben ist deaktiviert). Die Daten werden in der EU-Region von Sentry
+    gespeichert. Sentry setzt in der Web-App keine Cookies. Rechtsgrundlage ist unser berechtigtes Interesse an einem
+    stabilen und fehlerfreien Dienst (Art. 6 Abs. 1 lit. f DSGVO). Mit Sentry besteht ein Vertrag zur
+    Auftragsverarbeitung. Weitere Informationen:
+    <a href="https://sentry.io/privacy/" target="_blank" rel="noopener">https://sentry.io/privacy/</a>
+  </p>
+  <p>
+    <strong>Zahlungsabwicklung (RevenueCat und Stripe):</strong> Den Kauf von Premium in der Web-App wickeln wir über
+    RevenueCat (RevenueCat, Inc., USA) ab. RevenueCat verwaltet Käufe und Abos und verarbeitet dazu eine
+    Kunden-ID, das gekaufte Produkt, den Abo-Status und den Kaufzeitpunkt. Die eigentliche Zahlung verarbeitet der
+    Zahlungsdienstleister Stripe (Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Grand Canal Dock,
+    Dublin, D02 H210, Irland); Ihre Zahlungsdaten geben Sie direkt dort ein, wir erhalten sie nicht. Rechtsgrundlage
+    ist die Erfüllung des Vertrags über Premium (Art. 6 Abs. 1 lit. b DSGVO) sowie gesetzliche Aufbewahrungspflichten
+    (Art. 6 Abs. 1 lit. c DSGVO). Soweit Daten in die USA übermittelt werden, erfolgt dies auf Grundlage des EU-US
+    Data Privacy Framework bzw. von EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Weitere Informationen:
+    <a href="https://www.revenuecat.com/privacy/" target="_blank" rel="noopener">https://www.revenuecat.com/privacy/</a>
+    und <a href="https://stripe.com/de/privacy" target="_blank" rel="noopener">https://stripe.com/de/privacy</a>
+  </p>
+
   <h2>9. Weitergabe von Daten an Dritte</h2>
   <p>
     Ihre Daten werden nicht an Dritte weitergegeben, verkauft oder für Werbezwecke genutzt.
@@ -209,7 +253,8 @@
   </p>
   <ul>
     <li>An Google im Rahmen der oben beschriebenen Auftragsverarbeitung</li>
-    <li>An Hetzner und Cloudflare im Rahmen der oben beschriebenen Auftragsverarbeitung (Abschnitt 8)</li>
+    <li>An Hetzner, Cloudflare und Sentry im Rahmen der oben beschriebenen Auftragsverarbeitung (Abschnitt 8)</li>
+    <li>An RevenueCat und Stripe zur Abwicklung eines Premium-Kaufs (Abschnitt 8)</li>
     <li>Bei gesetzlicher Verpflichtung (z.B. behördliche Anfragen)</li>
     <li>Mit Ihrer ausdrücklichen Einwilligung</li>
   </ul>
