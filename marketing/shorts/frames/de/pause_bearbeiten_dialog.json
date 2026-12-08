@@ -1,0 +1,23 @@
+{
+  "fps": 30,
+  "bilder": 360,
+  "marken": {
+    "wisch": 92,
+    "tipp": 135,
+    "dialog_offen": 162
+  },
+  "ausschnitte": {
+    "pause_stift": {
+      "x": 0.6602,
+      "y": 0.7078,
+      "breite": 0.0583,
+      "hoehe": 0.0328
+    },
+    "pause_dialog": {
+      "x": 0.1602,
+      "y": 0.2488,
+      "breite": 0.6796,
+      "hoehe": 0.5024
+    }
+  }
+}

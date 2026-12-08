@@ -1,0 +1,23 @@
+{
+  "fps": 30,
+  "bilder": 325,
+  "marken": {
+    "wisch": 124,
+    "tipp": 152,
+    "aktiv": 173
+  },
+  "ausschnitte": {
+    "home_office_schalter": {
+      "x": 0.0777,
+      "y": 0.4086,
+      "breite": 0.8447,
+      "hoehe": 0.0765
+    },
+    "home_office_knopf": {
+      "x": 0.7767,
+      "y": 0.4196,
+      "breite": 0.1456,
+      "hoehe": 0.0546
+    }
+  }
+}

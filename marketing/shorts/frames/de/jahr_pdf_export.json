@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 336,
+  "marken": {
+    "tipp": 179,
+    "menue_offen": 200
+  },
+  "ausschnitte": {
+    "pdf_export_knopf": {
+      "x": 0.5726,
+      "y": 0.2294,
+      "breite": 0.3498,
+      "hoehe": 0.0655
+    },
+    "pdf_menue": {
+      "x": 0.2427,
+      "y": 0.2949,
+      "breite": 0.6796,
+      "hoehe": 0.2184
+    }
+  }
+}

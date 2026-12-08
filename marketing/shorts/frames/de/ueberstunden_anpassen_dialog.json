@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 350,
+  "marken": {
+    "tipp": 120,
+    "dialog_offen": 147
+  },
+  "ausschnitte": {
+    "anpassen_knopf": {
+      "x": 0.0777,
+      "y": 0.4503,
+      "breite": 0.8447,
+      "hoehe": 0.0655
+    },
+    "anpassen_dialog": {
+      "x": 0.0971,
+      "y": 0.1013,
+      "breite": 0.8058,
+      "hoehe": 0.7973
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "fps": 30,
+  "bilder": 335,
+  "marken": {
+    "tipp": 132,
+    "menue_offen": 153,
+    "dialog_offen": 188
+  },
+  "ausschnitte": {
+    "profil_knopf": {
+      "x": 0.8835,
+      "y": 0.0055,
+      "breite": 0.1165,
+      "hoehe": 0.0655
+    },
+    "profil_dialog": {
+      "x": 0.1602,
+      "y": 0.3334,
+      "breite": 0.6796,
+      "hoehe": 0.3331
+    }
+  }
+}

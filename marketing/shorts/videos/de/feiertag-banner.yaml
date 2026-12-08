@@ -1,0 +1,32 @@
+# Video (#575): Feiertags-Banner im Dashboard (Free). Eine Aussage, nur Dashboard.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „FEIERTAGE, URLAUB & KRANKHEIT“: „Wähle dein Bundesland, dann berücksichtigt die App die
+# gesetzlichen Feiertage automatisch.“
+# Werte abgelesen aus feiertag_banner_dashboard (SHORTS_SEQUENCE_TRACE):
+# 1. Mai 2026 (NRW): Banner „Heute ist Feiertag: Tag der Arbeit“ (y 189..357 px).
+id: feiertag-banner
+titel: Feiertag heute? Die App erkennt ihn automatisch im Dashboard
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.20 }
+  # Exakter Rahmen um die Feiertags-Pille oben im Dashboard; das Schild steht sauber darunter in der freien Fläche.
+  feiertag_hinweis: { x: 0.075, y: 0.098, breite: 0.85, hoehe: 0.068 }
+
+szenen:
+  - art: app
+    folge: feiertag_banner_dashboard
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Feiertag heute:\nautomatisch\nberücksichtigt?"
+    saetze:
+      - "Heute ist Feiertag – musst du in deinem Zeitkonto irgendwas umstellen?"
+
+  - art: app
+    folge: feiertag_banner_dashboard
+    zoom: { auf: feiertag_hinweis, faktor: 1.0 }
+    hervorhebung: { auf: feiertag_hinweis, zeile: "Tag der Arbeit", wert: "Feiertag", bei: 0.05 }
+    saetze:
+      - "Die App erkennt die gesetzlichen Feiertage deines Bundeslands automatisch – direkt im Dashboard."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

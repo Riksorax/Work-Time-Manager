@@ -1,0 +1,27 @@
+# Video (#575): Teaser für weitere Home-Screen-Widgets (#281, Premium).
+# Regeln geprüft gegen thoughts/video-shorts-plan.md (Regel 6 & S5) und marketing/shorts/CLAUDE.md:
+# - Baustein „Kommt bald“ (art: teaser), keine nachgebaute Oberfläche einer künftigen Funktion.
+# - Kein Datum, keine Umfangs-Zusage.
+# - Einstieg über echte laufende App-Folge (ueberstunden_nachmittags, Timer tickt im Dashboard).
+id: teaser-widgets
+titel: Weitere Home-Screen-Widgets – kommt bald
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.132 }
+
+szenen:
+  - art: app
+    folge: ueberstunden_nachmittags
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Noch mehr Infos\ndirekt auf dem\nHome-Screen?"
+    saetze:
+      - "Unser Stempel-Widget kennst du schon – was fehlt dir noch auf deinem Startbildschirm?"
+
+  - art: teaser
+    text: Weitere Android-Widgets für noch mehr Überblick.
+    saetze:
+      - "Das hier kommt bald: Weitere Android-Widgets für noch mehr Überblick im Alltag."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

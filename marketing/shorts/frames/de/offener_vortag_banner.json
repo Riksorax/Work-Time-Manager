@@ -1,0 +1,28 @@
+{
+  "fps": 30,
+  "bilder": 340,
+  "marken": {
+    "tipp": 115,
+    "dialog_offen": 142
+  },
+  "ausschnitte": {
+    "banner_bereich": {
+      "x": 0.0777,
+      "y": 0.0983,
+      "breite": 0.8447,
+      "hoehe": 0.2021
+    },
+    "beenden_knopf": {
+      "x": 0.3893,
+      "y": 0.2103,
+      "breite": 0.1348,
+      "hoehe": 0.0273
+    },
+    "vortag_dialog": {
+      "x": 0.0971,
+      "y": 0.2242,
+      "breite": 0.8058,
+      "hoehe": 0.5516
+    }
+  }
+}

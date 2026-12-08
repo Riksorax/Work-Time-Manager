@@ -1,0 +1,32 @@
+# Video (#575): Feierabend „Gleitzeit-Bilanz auf 0“ (Free). Eine Aussage, nur Dashboard.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „ZEITERFASSUNG MIT EINEM TIPPEN“: „Die App zeigt deine Arbeitszeit, die voraussichtliche
+# Feierabendzeit und dein Überstunden-Saldo live an.“ (Anzeige „Mit Gleitzeit-Bilanz auf 0“
+# live im Dashboard.)
+# Werte abgelesen aus gleitzeit_abbau (SHORTS_SEQUENCE_TRACE):
+# 13:30 Uhr, Voraussichtlicher Feierabend (±0): 16:22 Uhr, Mit Gleitzeit-Bilanz auf 0: 14:22 Uhr.
+# Rote Werte (-00:52 / -02:52) liegen oberhalb der Feierabend-Zeilen und bleiben unverdeckt.
+id: gleitzeit-abbau
+titel: Überstunden abbauen – ab wann bist du heute bei Null?
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.120 }
+
+szenen:
+  - art: app
+    folge: gleitzeit_abbau
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Wann darfst du\nheute mit Plus\nfrüher gehen?"
+    saetze:
+      - "Du hast Überstunden angesammelt und willst heute früher Schluss machen?"
+
+  - art: app
+    folge: gleitzeit_abbau
+    zoom: { auf: feierabend_beide, faktor: 1.0 }
+    hervorhebung: { auf: feierabend_beide, zeile: "Gleitzeit-Bilanz auf 0", wert: "14:22 Uhr", bei: 0.05 }
+    saetze:
+      - "Das Dashboard zeigt dir live, wann dein Konto genau auf Null steht – hier schon um 14:22 Uhr."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

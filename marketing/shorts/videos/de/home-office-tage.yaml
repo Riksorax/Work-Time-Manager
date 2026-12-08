@@ -1,0 +1,35 @@
+# Video (#575): Home-Office-Tage mit einem Tippen markieren (Free). Eine Aussage, nur Dashboard.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „HOME-OFFICE & ARBEITSORTE“: „Markiere Home-Office-Tage mit einem Tippen.“ Keine Steuer-Aussagen.
+id: home-office-tage
+titel: Heute von zu Hause gearbeitet – mit einem Tippen markiert
+
+ausschnitte:
+  # Timer + Brutto-Zeile (bis y 434); Platte deckt Überstunden + Feierabend-Zeilen sauber
+  # in der Lücke zwischen Brutto-Zeile und Startzeit-Feld ab.
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.120 }
+
+szenen:
+  - art: app
+    folge: home_office_tag
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Heute im\nHome-Office –\nmitgezählt?"
+    saetze:
+      - "Du arbeitest heute von zu Hause – wie behältst du deine Tage im Home-Office im Blick?"
+
+  - art: app
+    folge: home_office_tag
+    tipp: { auf: home_office_knopf }
+    saetze:
+      - "Im Dashboard reicht ein Tippen auf den Schalter."
+
+  - art: app
+    folge: home_office_tag
+    zoom: { auf: home_office_schalter, faktor: 1.0 }
+    hervorhebung: { auf: home_office_schalter, zeile: Von zu Hause gearbeitet, wert: "Home-Office", nach: aktiv, bei: 0 }
+    saetze:
+      - "Schon ist dein Tag als Home-Office markiert – jederzeit sauber nachvollziehbar."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

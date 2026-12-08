@@ -1,0 +1,16 @@
+{
+  "fps": 30,
+  "bilder": 280,
+  "marken": {
+    "wisch": 100,
+    "diagramm": 125
+  },
+  "ausschnitte": {
+    "trend_balken_karte": {
+      "x": 0.0777,
+      "y": 0.207,
+      "breite": 0.8447,
+      "hoehe": 0.4587
+    }
+  }
+}

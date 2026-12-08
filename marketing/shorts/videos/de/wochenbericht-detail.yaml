@@ -1,0 +1,33 @@
+# Video (#575): Wochenbericht im Detail + Wochen-PDF (Premium). Eine Aussage, Berichte -> Wöchentlich.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „BERICHTE, TREND & PROGNOSE (PREMIUM)“ & „PDF-AUSWERTUNGEN (PREMIUM)“: „Wochen-, Monats- und
+# Jahresberichte mit Arbeitszeit und Überstunden“ / „Exportiere als PDF: Wochen-, Monats- und Jahresbericht“.
+# Werte abgelesen aus wochenbericht_detail (SHORTS_SEQUENCE_TRACE):
+# KW 45: Gesamte Arbeitszeit 40:50:00, Arbeitstage 5, Überstunden +00:50 (grün).
+id: wochenbericht-detail
+titel: Wochenbericht KW-weise – alle Tage, Summe und PDF-Export
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.232 }
+  woche_karte_fit: { x: 0.06, y: 0.34, breite: 0.88, hoehe: 0.215 }
+
+szenen:
+  - art: app
+    folge: wochenbericht_detail
+    premium: true
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Deine ganze\nWoche direkt\nim Überblick?"
+    saetze:
+      - "Willst du am Freitag deine komplette Arbeitswoche sauber auf einen Blick sehen?"
+
+  - art: app
+    folge: wochenbericht_detail
+    premium: true
+    zoom: { auf: woche_karte_fit, faktor: 1.0 }
+    hervorhebung: { auf: woche_karte_fit, zeile: "Wochenbericht KW 45", wert: "40:50 h", bei: 0.05 }
+    saetze:
+      - "Mit Premium zeigt dir der Wochenbericht alle Tage, deine Summe von 40 Stunden 50 und den PDF-Export."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 305,
+  "marken": {
+    "tipp": 115,
+    "dialog_offen": 136
+  },
+  "ausschnitte": {
+    "sperre_schalter": {
+      "x": 0.0783,
+      "y": 0.7449,
+      "breite": 0.4037,
+      "hoehe": 0.0262
+    },
+    "pin_dialog": {
+      "x": 0.1602,
+      "y": 0.3471,
+      "breite": 0.6796,
+      "hoehe": 0.3058
+    }
+  }
+}

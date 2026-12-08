@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 280,
+  "marken": {
+    "wisch": 99,
+    "vergleich": 128
+  },
+  "ausschnitte": {
+    "vergleich_arbeitszeit": {
+      "x": 0.1262,
+      "y": 0.3876,
+      "breite": 0.7476,
+      "hoehe": 0.0846
+    },
+    "vergleich_karte": {
+      "x": 0.0777,
+      "y": 0.1964,
+      "breite": 0.8447,
+      "hoehe": 0.7864
+    }
+  }
+}

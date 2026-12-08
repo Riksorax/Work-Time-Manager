@@ -1,0 +1,23 @@
+{
+  "fps": 30,
+  "bilder": 340,
+  "marken": {
+    "wisch": 104,
+    "tipp": 130,
+    "blatt_offen": 157
+  },
+  "ausschnitte": {
+    "arbeitsorte_knopf": {
+      "x": 0.8738,
+      "y": 0.4746,
+      "breite": 0.0485,
+      "hoehe": 0.0273
+    },
+    "arbeitsorte_chips": {
+      "x": 0.0291,
+      "y": 0.5631,
+      "breite": 0.9417,
+      "hoehe": 0.2127
+    }
+  }
+}

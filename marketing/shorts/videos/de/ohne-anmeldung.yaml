@@ -1,0 +1,30 @@
+# Video (#575): Sofort ohne Anmeldung lokal nutzbar (Free, Gast-Modus). Eine Aussage, Einstellungen.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „CLOUD-SYNC & WEB-APP“ & Einleitung: „Die Grundfunktionen sind kostenlos und sofort ohne
+# Anmeldung nutzbar.“ / „Ohne Anmeldung bleiben deine Daten auf deinem Gerät.“
+# Werte abgelesen aus gast_modus_lokal (SHORTS_SEQUENCE_TRACE):
+# Karte „Offline-Modus: Deine Daten werden lokal auf diesem Gerät gespeichert…“ (y 781..1180 px).
+id: ohne-anmeldung
+titel: Zeiterfassung sofort starten – kostenlos und ohne Anmeldung
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.228 }
+
+szenen:
+  - art: app
+    folge: gast_modus_lokal
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Arbeitszeit\nstarten – ganz\nohne Konto?"
+    saetze:
+      - "Du willst deine Arbeitszeit einfach sofort erfassen – ganz ohne Account-Zwang?"
+
+  - art: app
+    folge: gast_modus_lokal
+    zoom: { auf: offline_karte, faktor: 1.0 }
+    hervorhebung: { auf: offline_karte, zeile: "Ohne Anmeldung", wert: "Lokal", nach: offline_sichtbar, bei: 0 }
+    saetze:
+      - "Ohne Anmeldung nutzt du alle Grundfunktionen kostenlos und deine Daten bleiben lokal auf deinem Gerät."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

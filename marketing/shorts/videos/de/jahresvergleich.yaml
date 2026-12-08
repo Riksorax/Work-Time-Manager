@@ -1,0 +1,34 @@
+# Video (#575): Jahresvergleich mit dem Vorjahr (Premium). Eine Aussage, nur Berichte -> Jährlich.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „BERICHTE, TREND & PROGNOSE (PREMIUM)“: „Jahres-Tab mit Urlaubs-, Krankheits- und Feiertagen
+# und dem Vergleich mit dem Vorjahr“.
+# Werte abgelesen aus jahr_vergleich (SHORTS_SEQUENCE_TRACE):
+# Arbeitszeit (netto): 2026 1811:35, 2025 1800:05, Differenz +11:30 (+0,6 %).
+id: jahresvergleich
+titel: Dieses Jahr mehr gearbeitet als im Vorjahr?
+
+ausschnitte:
+  # Oberer Bereich bis in „Arbeitstage: 224“; Platte deckt Urlaubs-, Krankheits-, Feiertage
+  # und „Gesamt-Überstunden: +19:35“ komplett bis über den unteren Kartenrand ab.
+  oben_bis_arbeitstage: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.295 }
+
+szenen:
+  - art: app
+    folge: jahr_vergleich
+    premium: true
+    zoom: { auf: oben_bis_arbeitstage, faktor: 1.0 }
+    aufhaenger: "Dieses Jahr\nmehr gearbeitet\nals im Vorjahr?"
+    saetze:
+      - "Hast du dieses Jahr eigentlich mehr gearbeitet als im Vorjahr?"
+
+  - art: app
+    folge: jahr_vergleich
+    premium: true
+    zoom: { auf: vergleich_arbeitszeit, faktor: 1.0 }
+    hervorhebung: { auf: vergleich_arbeitszeit, zeile: Vergleich 2026 mit 2025, wert: "+11:30 h", nach: vergleich, bei: 0 }
+    saetze:
+      - "Mit Premium siehst du den Jahresvergleich sofort: +11:30 Stunden mehr als letztes Jahr."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

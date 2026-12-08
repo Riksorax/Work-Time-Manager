@@ -1,0 +1,130 @@
+name: Video-Shorts rendern
+
+# Rendert ein oder alle Kurzvideos unter marketing/shorts/videos/<sprache>/ auf einem
+# GitHub-Runner (Linux, CPU) und lädt die fertigen MP4-Dateien als Artefakt hoch.
+# Nur manueller Start (workflow_dispatch), kein Push-Trigger und kein Teil der CI.
+# Plan und Regeln: Issue #575, marketing/shorts/README.md und marketing/shorts/CLAUDE.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: 'Video-ID ohne .yaml (z. B. feierabend-rechnen) oder „alle“'
+        required: true
+        default: 'alle'
+        type: string
+      sprache:
+        description: 'Sprachordner unter marketing/shorts/videos/'
+        required: true
+        default: 'de'
+        type: choice
+        options:
+          - de
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Shorts rendern (${{ inputs.sprache }} / ${{ inputs.video }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: marketing/shorts
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: marketing/shorts/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: ffmpeg prüfen (falls nötig installieren)
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -1
+
+      - name: Node-Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Python-Umgebung für Qwen3-TTS (CPU) cachen
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: marketing/shorts/tts/.venv-qwen
+          key: shorts-venv-qwen-py312-${{ hashFiles('marketing/shorts/tts/requirements-qwen.txt') }}
+
+      - name: Python-Umgebung für Qwen3-TTS einrichten
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv tts/.venv-qwen
+          tts/.venv-qwen/bin/pip install --upgrade pip
+          tts/.venv-qwen/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu torch -r tts/requirements-qwen.txt
+
+      - name: HuggingFace-Modell-Cache (Qwen3-TTS)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: shorts-hf-qwen3-tts-1.7b-base-v1
+
+      - name: Tests vor dem Rendern
+        run: |
+          npm test
+          cd tts && .venv-qwen/bin/python -m unittest test_sprechtext test_synth
+
+      - name: Videos rendern
+        env:
+          INPUT_VIDEO: ${{ inputs.video }}
+          INPUT_SPRACHE: ${{ inputs.sprache }}
+          SHORTS_GERAET: cpu
+        run: |
+          set -euo pipefail
+          if [ "$INPUT_VIDEO" = "alle" ]; then
+            IDS=()
+            for f in "videos/$INPUT_SPRACHE"/*.yaml; do
+              id="$(basename "$f" .yaml)"
+              [ "$id" = "probe" ] && continue
+              IDS+=("$id")
+            done
+          else
+            if ! [[ "$INPUT_VIDEO" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+              echo "::error::Ungültige Video-ID: $INPUT_VIDEO"
+              exit 1
+            fi
+            if [ ! -f "videos/$INPUT_SPRACHE/$INPUT_VIDEO.yaml" ]; then
+              echo "::error::Videobeschreibung videos/$INPUT_SPRACHE/$INPUT_VIDEO.yaml existiert nicht."
+              exit 1
+            fi
+            IDS=("$INPUT_VIDEO")
+          fi
+
+          if [ "${#IDS[@]}" -eq 0 ]; then
+            echo "::error::Keine Videos zum Rendern gefunden."
+            exit 1
+          fi
+
+          # Immer nacheinander rendern (Speicherverbrauch von Qwen3-TTS + Remotion).
+          for id in "${IDS[@]}"; do
+            echo "::group::Rendere $id ($INPUT_SPRACHE)"
+            npm run render -- "$id" --sprache "$INPUT_SPRACHE"
+            echo "::endgroup::"
+          done
+          ls -lh out/*.mp4
+
+      - name: Fertige MP4s als Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-${{ inputs.sprache }}-${{ inputs.video }}
+          path: marketing/shorts/out/*.mp4
+          retention-days: 14
+          if-no-files-found: error

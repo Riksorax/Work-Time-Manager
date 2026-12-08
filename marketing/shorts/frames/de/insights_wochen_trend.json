@@ -1,0 +1,13 @@
+{
+  "fps": 30,
+  "bilder": 320,
+  "marken": {},
+  "ausschnitte": {
+    "wochen_trend_karte": {
+      "x": 0.0777,
+      "y": 0.2922,
+      "breite": 0.8447,
+      "hoehe": 0.172
+    }
+  }
+}

@@ -1,0 +1,37 @@
+# Video (#575): Erinnerungen an Start, Ende und Pausen (Free). Eine Aussage, nur Einstellungen.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „ÜBERSTUNDEN & GLEITZEIT“: „… und erinnert dich an fehlenden Arbeitsbeginn, fehlendes Arbeitsende
+# oder fehlende Pausen.“
+id: warnungen-erinnerungen
+titel: Nie mehr vergessen auszustempeln – mit Erinnerungen
+
+ausschnitte:
+  # Oberer Bereich bis „Home-Office im Dashboard anzeigen“; die 515-px-Platte deckt
+  # Hinweistext, Bundesland und „Benachrichtigungen / Aktiviert um 18:00 Uhr“ komplett
+  # vor der Trennlinie zu „PIN-/Biometrie-Sperre“.
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.302 }
+
+szenen:
+  - art: app
+    folge: erinnerungen_dialog
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Abends wieder\nvergessen,\nauszustempeln?"
+    saetze:
+      - "Du vergisst abends manchmal, deine Zeiterfassung zu stoppen?"
+
+  - art: app
+    folge: erinnerungen_dialog
+    tipp: { auf: benachrichtigungen_zeile }
+    saetze:
+      - "In den Einstellungen schaltest du deine Erinnerungen ein."
+
+  - art: app
+    folge: erinnerungen_dialog
+    zoom: { auf: erinnerungen_bereich, faktor: 1.0 }
+    hervorhebung: { auf: erinnerungen_bereich, zeile: Erinnerungen, wert: "18:00 Uhr", nach: dialog_offen, bei: 0 }
+    saetze:
+      - "Start, Ende oder Pause – die App erinnert dich pünktlich um 18:00 Uhr."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

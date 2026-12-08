@@ -1,0 +1,33 @@
+# Video (#575): Insights Wochentags-Analyse (Premium). Eine Aussage, Berichte -> Insights.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „BERICHTE, TREND & PROGNOSE (PREMIUM)“: „Insights: Auswertung nach Wochentag, Heatmap nach
+# Startzeit und ein Hinweis, wenn du viele Arbeitstage am Stück über deinem Soll liegst“.
+# Werte abgelesen aus insights_wochentage (SHORTS_SEQUENCE_TRACE):
+# Mo Ø 8:11:06 (+00:10), Di Ø 8:01:40 (+00:00), Mi Ø 8:18:20 (+00:17), Do Ø 7:53:53 (-00:07), Fr Ø 7:39:26 (-00:21).
+id: insights-wochentag
+titel: An welchem Wochentag arbeitest du am längsten?
+
+ausschnitte:
+  # Oberer Teil des Überstunden-Diagramms; 3-zeilige Platte endet sauber oberhalb von „Wochentags-Analyse“.
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.305 }
+
+szenen:
+  - art: app
+    folge: insights_wochentage
+    premium: true
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Welcher Tag ist\ndein längster\nArbeitstag?"
+    saetze:
+      - "An welchem Wochentag arbeitest du eigentlich am längsten?"
+
+  - art: app
+    folge: insights_wochentage
+    premium: true
+    zoom: { auf: mittwoch_zeile, faktor: 1.0 }
+    hervorhebung: { auf: mittwoch_zeile, zeile: "Längster Tag: Mittwoch", wert: "Ø 8:18 h", nach: wochentage, bei: 0 }
+    saetze:
+      - "Mit Premium zeigen dir die Insights sofort deinen Schnitt: mittwochs 8 Stunden und 18 Minuten."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

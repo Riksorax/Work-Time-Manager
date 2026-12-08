@@ -1,0 +1,25 @@
+{
+  "fps": 30,
+  "bilder": 210,
+  "marken": {},
+  "ausschnitte": {
+    "web_timer": {
+      "x": 0.0519,
+      "y": 0.1344,
+      "breite": 0.8963,
+      "hoehe": 0.0437
+    },
+    "web_ueberstunden": {
+      "x": 0.8182,
+      "y": 0.3052,
+      "breite": 0.1299,
+      "hoehe": 0.025
+    },
+    "web_kopf": {
+      "x": 0,
+      "y": 0,
+      "breite": 1,
+      "hoehe": 0.0583
+    }
+  }
+}

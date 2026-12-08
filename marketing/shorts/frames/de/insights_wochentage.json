@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "bilder": 260,
+  "marken": {
+    "wisch": 84,
+    "wochentage": 109
+  },
+  "ausschnitte": {
+    "mittwoch_zeile": {
+      "x": 0.0874,
+      "y": 0.5998,
+      "breite": 0.8252,
+      "hoehe": 0.0983
+    },
+    "wochentag_karte": {
+      "x": 0.0777,
+      "y": 0.3977,
+      "breite": 0.8447,
+      "hoehe": 0.5024
+    }
+  }
+}

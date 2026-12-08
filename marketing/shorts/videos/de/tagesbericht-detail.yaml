@@ -1,0 +1,29 @@
+# Video (#575): Tagesbericht unter dem Kalender im Detail (Free). Eine Aussage, Berichte -> Täglich.
+# Aussage geprüft gegen fastlane/metadata/android/de-DE/full_description.txt, Abschnitt
+# „KOSTENLOS“: „Kalender und Tagesansicht“.
+# Werte abgelesen aus tagesbericht_detail (SHORTS_SEQUENCE_TRACE):
+# 4. November 2026: Soll (Tag): 08:00, Ist (Tag): 08:20, Saldo (Tag): +00:20 (grün).
+id: tagesbericht-detail
+titel: Tagesbericht unter dem Kalender – Soll, Ist und Saldo im Detail
+
+ausschnitte:
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.25 }
+
+szenen:
+  - art: app
+    folge: tagesbericht_detail
+    zoom: { auf: ueber_platte, faktor: 1.0 }
+    aufhaenger: "Wie lief genau\ndieser eine Tag\nim Detail?"
+    saetze:
+      - "Willst du genau nachsehen, wie ein einzelner Arbeitstag gelaufen ist?"
+
+  - art: app
+    folge: tagesbericht_detail
+    zoom: { auf: tagesbericht_karte, faktor: 1.0 }
+    hervorhebung: { auf: tagesbericht_karte, zeile: "Saldo (Tag)", wert: "+00:20", nach: detail_sichtbar, bei: 0 }
+    saetze:
+      - "Im Tagesbericht unter dem Kalender siehst du Soll, Ist und Tagessaldo sofort – hier plus 20 Minuten."
+
+  - art: schluss
+    saetze:
+      - "Work Time Manager. Jetzt kostenlos bei Google Play."

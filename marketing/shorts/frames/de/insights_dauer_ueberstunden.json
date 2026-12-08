@@ -1,0 +1,16 @@
+{
+  "fps": 30,
+  "bilder": 310,
+  "marken": {
+    "wisch": 110,
+    "warnung_sichtbar": 181
+  },
+  "ausschnitte": {
+    "warnung_karte": {
+      "x": 0.0777,
+      "y": 0.4815,
+      "breite": 0.8447,
+      "hoehe": 0.1365
+    }
+  }
+}
