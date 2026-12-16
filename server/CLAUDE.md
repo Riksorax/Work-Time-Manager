@@ -113,9 +113,19 @@ Soll 0. Bis #535 schnitt das Backend den Millisekundenwert nur ab.
 mit Start an einem Vertrags-Wochentag und **jeden** Tag mit Urlaub/Krank/Feiertag, auch an einem freien Tag. Ein
 Abwesenheits-Eintrag zählt mit dem Tagessoll als geleistet und als Soll und erzeugt so nie Über- oder Minusstunden
 (manuelle Überstunden am Eintrag zählen weiter). Tagesbericht ebenso (Soll = geleistet = Tagessoll, auch am freien Tag).
-Unverändert: Arbeit an einem freien Tag (kein Soll, alles Überstunden), Einträge ohne Ende, Tage ohne Eintrag. `WorkDays`
+Unverändert: Arbeit an einem freien Tag (kein Soll, alles Überstunden), Tage ohne Eintrag. `WorkDays`
 enthielt alle Abwesenheitstage schon vorher. Ohne Arbeitstage (Tagessoll 0) sind Soll und geleistet 0. Gilt über
 `SumPeriod` auch für den Trend.
+
+**Offene Einträge und doppelte Abwesenheit in den Berichten (#536 F4, Entscheidung 6):** Dieselbe Regel wie der Saldo
+(„Gleitzeit-Saldo“ unten). Ein Arbeitseintrag zählt nur mit Start **und** Ende; ohne Ende (oder ohne Start) zählen weder
+Ist noch Soll noch seine Pausen und manuellen Überstunden, er ist kein Arbeitstag (`workDays`), sein Tag steht mit
+`workedMs = netWorkedMs = 0` in `days[]` und zählt für `hasData`. Bis F4 zählte bei einem offenen Eintrag mit Start das Soll
+(Minusstunden) und abgeschlossene Pausen zogen ab. Mehrere Abwesenheitseinträge am selben Tag zählen einmal mit dem
+Tagessoll (bis F4 je Eintrag, also +Tagessoll Überstunden); manuelle Überstunden jedes Eintrags zählen. Gilt in `SumPeriod`
+(Woche, Monat, Trend, Prognose, Jahresvergleich) und in `CalculateDailyStat` (dort bleibt das Soll das des Tages, auch ohne
+Eintrag). Damit ist die Summe der Monatsüberstunden gleich der Saldo-Änderung (bei gleicher Soll-Historie). Paritätsfall
+`eintrag-ohne-ende` geändert; Web/Mobile müssen die Regel nachziehen.
 
 **Monats-Gesamtüberstunden (#535):** `MonthlyReportDto.TotalOvertimeMs` = gespeicherter Gleitzeit-Saldo
 (`overtime/balance`). Der Saldo ist ein laufender Stand und enthält den laufenden Monat schon; bis #535 wurde
@@ -133,6 +143,8 @@ Startwert in ms, `OvertimeCorrection`s, Soll-Historie `TargetPeriod`s). Tagesüb
   freien Tag und auch bei zwei Abwesenheitseinträgen am selben Tag; manuelle Überstunden jedes Eintrags zählen.
 - **Arbeit** netto (brutto − abgeschlossene Pausen), je Tag nicht gekappt, plus manuelle Überstunden. **Soll** = Tagessoll bei
   Abwesenheit oder gezählter Arbeit an einem Vertrags-Wochentag, sonst 0; Tage ohne Eintrag kein Soll (Entscheidung 5).
+- **Berichte (F4):** `SumPeriod` und `CalculateDailyStat` zählen offene Einträge und doppelte Abwesenheiten nach derselben
+  Regel (siehe „Offene Einträge und doppelte Abwesenheit in den Berichten“).
 - **Soll-Historie (F3):** Tagessoll (`DailyTargetMs`, #535) mit dem Eintrag, der am Tag gilt (`SettingsAt`: jüngster mit
   `From ≤ d`, vor dem ersten der früheste); ohne Historie gelten `currentSettings`. Die Berichte bleiben bei den heutigen
   Einstellungen.
@@ -202,8 +214,8 @@ eine Nachkommastelle (`decimal`, `AwayFromZero`: +12,35 → 12,4, −12,35 → �
 **Netto je Tag und Woche (#551, Teil 1 Backend):** `ReportDayDto` (`days[]` in Wochen- und Monatsbericht) und `ReportWeekDto`
 (`weeks[]` im Monatsbericht) haben zusätzlich `netWorkedMs` (hinten angefügt, rein additiv). `workedMs`/`totalWorkedMs` bleiben
 **brutto** (Start→Ende, Urlaub/Krank/Feiertag mit Tagessoll), `netWorkedMs` = brutto − abgeschlossene Pausen des Tages bzw. der
-Woche (Regel wie `TotalBreaksMs`, offene Pausen zählen nicht; Abwesenheit = Tagessoll). Je Tag **nicht bei 0 gekappt**: ein Eintrag
-ohne Ende mit abgeschlossener Pause ergibt brutto 0 und netto negativ. `weeks[].netWorkedMs` summiert nur Tage des Monats.
+Woche (Regel wie `TotalBreaksMs`, offene Pausen zählen nicht; Abwesenheit = Tagessoll). Je Tag **nicht bei 0 gekappt**: ein abgeschlossener
+Eintrag mit längerer Pause als Arbeitszeit ergibt netto negativ (ein Eintrag ohne Ende zählt seit #536 F4 nicht, netto 0). `weeks[].netWorkedMs` summiert nur Tage des Monats.
 Invarianten: Summe `days[].netWorkedMs` = `totalWorkedMs − totalBreaksMs` (Woche und Monat), Summe `weeks[].netWorkedMs` = derselbe
 Wert, je Tag `netWorkedMs ≤ workedMs`. Trend, Jahresvergleich und `CalculateDailyStat` unverändert. Web/Mobile nutzen die Felder
 noch nicht (die Paritätstests ignorieren sie bis #551 Web/Mobile). Deploy-Reihenfolge: API vor Clients.

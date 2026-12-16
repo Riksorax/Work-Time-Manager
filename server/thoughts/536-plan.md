@@ -604,3 +604,6 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   (`ledger` an Berichtsfällen, `balanceCases`, `activation`), README, `server/CLAUDE.md`. F4 in den Berichten (`SumPeriod`) ist
   nicht Teil des A2-Branches: er ändert den Paritätsfall `eintrag-ohne-ende`, den Web und Mobile prüfen (Stand im Bericht an die
   Hauptsession).
+- [x] **A2/F4** (`feature/536-balance-domain-api-f4`, eigener Commit auf A2): F4 in `SumPeriod` und `CalculateDailyStat`;
+  ändert `eintrag-ohne-ende` (Woche, Monat). Web (`report-calculator.ts`) und Mobile (`report_calculator.dart`) müssen die
+  Regel im selben Zug nachziehen, sonst schlagen ihre Paritätstests fehl.

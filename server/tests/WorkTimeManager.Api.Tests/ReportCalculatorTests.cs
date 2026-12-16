@@ -638,14 +638,76 @@ public class ReportCalculatorTests
     }
 
     [Fact]
-    public void WeeklyReport_NetPerDay_EntryWithoutEndAndClosedBreak_IsNegative_NotClamped()
+    public void WeeklyReport_EntryWithoutEnd_DoesNotCount_DayStaysListedWithZero()
     {
-        var entries = new[] { Entry(6, 4, 9, null, Break(6, 4, 12, 0, 45)) };
+        // #536 F4 (Entscheidung 6): ohne Ende zählt der Eintrag nicht — kein Soll, keine Pause, keine manuellen Überstunden.
+        var entry = Entry(6, 4, 9, null, Break(6, 4, 12, 0, 45)) with { ManualOvertimeMinutes = 20 };
+        var r = ReportCalculator.CalculateWeeklyReport(new[] { entry }, new DateOnly(2026, 6, 4), Settings);
+
+        var day = Assert.Single(r.Days);
+        Assert.Equal(0, day.WorkedMs);
+        Assert.Equal(0, day.NetWorkedMs);
+        Assert.Equal(0, r.TotalBreaksMs);
+        Assert.Equal(0, r.WorkDays);
+        Assert.Equal(0, r.OvertimeMs);
+    }
+
+    [Fact]
+    public void WeeklyReport_NetPerDay_ClosedEntryWithLongBreak_IsNegative_NotClamped()
+    {
+        var entries = new[] { Entry(6, 4, 9, 10, Break(6, 4, 9, 0, 90)) };
         var r = ReportCalculator.CalculateWeeklyReport(entries, new DateOnly(2026, 6, 4), Settings);
 
-        Assert.Equal(0, r.Days[0].WorkedMs);
-        Assert.Equal(-45 * Min, r.Days[0].NetWorkedMs);
+        Assert.Equal(60 * Min, r.Days[0].WorkedMs);
+        Assert.Equal(-30 * Min, r.Days[0].NetWorkedMs);
         Assert.Equal(r.TotalWorkedMs - r.TotalBreaksMs, r.Days.Sum(d => d.NetWorkedMs));
+    }
+
+    [Fact]
+    public void WeeklyReport_WorkEntryWithoutStart_DoesNotCount()
+    {
+        var entry = Entry(6, 4, null, null, Break(6, 4, 12, 0, 45)) with { ManualOvertimeMinutes = 20 };
+        var r = ReportCalculator.CalculateWeeklyReport(new[] { entry }, new DateOnly(2026, 6, 4), Settings);
+
+        Assert.Equal(0, r.TotalBreaksMs);
+        Assert.Equal(0, r.OvertimeMs);
+        Assert.Equal(0, r.Days[0].NetWorkedMs);
+    }
+
+    [Fact]
+    public void WeeklyAndMonthly_TwoAbsencesOnSameDay_CountOnce()
+    {
+        // #536 F4: zwei Abwesenheiten am selben Tag zählen nur einmal (vorher +Tagessoll Überstunden).
+        var entries = new[]
+        {
+            Absence(6, 3, "vacation") with { ManualOvertimeMinutes = 10 },
+            Absence(6, 3, "sick") with { ManualOvertimeMinutes = 5 },
+        };
+        var weekly = ReportCalculator.CalculateWeeklyReport(entries, new DateOnly(2026, 6, 3), Settings);
+        var monthly = ReportCalculator.CalculateMonthlyReport(entries, June1, Settings, 0);
+
+        Assert.Equal(EightHoursMs, weekly.TotalWorkedMs);
+        Assert.Equal(EightHoursMs, Assert.Single(weekly.Days).WorkedMs);
+        Assert.Equal(1, weekly.WorkDays);
+        Assert.Equal(15 * Min, weekly.OvertimeMs);
+        Assert.Equal(EightHoursMs, monthly.TotalWorkedMs);
+        Assert.Equal(15 * Min, monthly.MonthlyOvertimeMs);
+    }
+
+    [Fact]
+    public void DailyStat_TwoAbsences_CountOnce_OpenEntryManualIgnored()
+    {
+        var entries = new[]
+        {
+            Absence(6, 3, "vacation") with { ManualOvertimeMinutes = 10 },
+            Absence(6, 3, "sick"),
+            Entry(6, 3, 9, null) with { ManualOvertimeMinutes = 30 },
+        };
+        var stat = ReportCalculator.CalculateDailyStat(entries, new DateOnly(2026, 6, 3), Settings);
+
+        Assert.Equal(EightHoursMs, stat.TargetMs);
+        Assert.Equal(EightHoursMs, stat.WorkedMs);
+        Assert.Equal(10 * Min, stat.OvertimeMs);
     }
 
     [Theory]
