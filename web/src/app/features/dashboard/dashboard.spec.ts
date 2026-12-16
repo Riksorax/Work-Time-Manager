@@ -48,7 +48,7 @@ describe('DashboardComponent Feiertags-Banner', () => {
       providers: [
         provideTranslateService(),
         { provide: DashboardService, useValue: {
-          isLoading, holidayToday: holiday, isLoggedIn: signal(false), isSaving: signal(false),
+          isLoading, holidayToday: holiday, isLoggedIn: signal(false), balanceMode: signal('legacy'), isSaving: signal(false),
           netDuration: signal(0), grossDuration: signal(0), dailyOvertime: signal(0), totalOvertime: signal(0),
           isTimerRunning: signal(false), isBreakRunning: signal(false), expectedEndTime: signal(null),
           expectedEndTotalZero: signal(null), showWorkLocation: signal(false), showHomeOffice: signal(true), breaks: signal([]),
@@ -136,7 +136,7 @@ describe('DashboardComponent Banner für offene Einträge (#385)', () => {
       providers: [
         provideTranslateService({ fallbackLang: 'de' }),
         { provide: DashboardService, useValue: {
-          isLoading, holidayToday: holiday, isLoggedIn: signal(false), isSaving: signal(false), startOrStopTimer: startOrStop,
+          isLoading, holidayToday: holiday, isLoggedIn: signal(false), balanceMode: signal('legacy'), isSaving: signal(false), startOrStopTimer: startOrStop,
           netDuration: signal(0), grossDuration: signal(0), dailyOvertime: signal(0), totalOvertime: signal(0),
           isTimerRunning: signal(false), isBreakRunning: signal(false), expectedEndTime: signal(null),
           expectedEndTotalZero: signal(null), showWorkLocation: signal(false), showHomeOffice: signal(true), breaks: signal([]),
@@ -471,7 +471,7 @@ describe('DashboardComponent Sperre während einer Schreibaktion (#426, W19)', (
       providers: [
         provideTranslateService({ fallbackLang: 'de' }),
         { provide: DashboardService, useValue: {
-          isLoading: signal(false), holidayToday: signal(null), isLoggedIn: signal(false), isSaving,
+          isLoading: signal(false), holidayToday: signal(null), isLoggedIn: signal(false), balanceMode: signal('legacy'), isSaving,
           startOrStopTimer: startOrStop, startOrStopBreak: breakAction,
           netDuration: signal(0), grossDuration: signal(0), dailyOvertime: signal(0), totalOvertime: signal(0),
           isTimerRunning: signal(true), isBreakRunning: signal(false), expectedEndTime: signal(null),
@@ -626,7 +626,7 @@ describe('DashboardComponent Fehler beim Speichern (#426 B, S1-S5)', () => {
         provideTranslateService({ fallbackLang: 'de' }),
         { provide: DashboardService, useValue: {
           ...svc,
-          isLoading: signal(false), holidayToday: signal(null), isLoggedIn: signal(false), isSaving: signal(false),
+          isLoading: signal(false), holidayToday: signal(null), isLoggedIn: signal(false), balanceMode: signal('legacy'), isSaving: signal(false),
           netDuration: signal(0), grossDuration: signal(0), dailyOvertime: signal(0), totalOvertime: signal(0),
           isTimerRunning: signal(true), isBreakRunning: signal(false), expectedEndTime: signal(null),
           expectedEndTotalZero: signal(null), showWorkLocation: signal(false), showHomeOffice: signal(true), breaks: computed(() => workEntry().breaks), workEntry,

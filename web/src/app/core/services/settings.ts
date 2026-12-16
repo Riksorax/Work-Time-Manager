@@ -10,6 +10,7 @@ import { toDateKey } from '../../shared/utils/german-holidays.util';
 import { normalizeVacationDays } from '../../shared/utils/vacation-days.util';
 import { normalizeWorkdays } from '../../shared/utils/workdays.util';
 import { profileIdForApi, profileScopedPath } from '../../shared/utils/work-profile-path.util';
+import { recordGuestTargetChange } from './guest-overtime-ledger';
 
 const LS_KEY = 'user_settings';
 
@@ -41,6 +42,18 @@ function mergeSettings(raw: Partial<UserSettings> & { workdaysPerWeek?: number }
     showHomeOfficeOnDashboard: typeof raw.showHomeOfficeOnDashboard === 'boolean'
       ? raw.showHomeOfficeOnDashboard : DEFAULT_SETTINGS.showHomeOfficeOnDashboard,
   };
+}
+
+/**
+ * Gast-Einstellungen aus localStorage (mit Defaults gemergt). Modulfunktion statt Methode, damit `OvertimeService` die
+ * Gast-Einstellungen für den Saldo (#536) ohne Firestore-Abhängigkeit lesen kann; auch nach der Anmeldung (Datenübernahme).
+ */
+export function readLocalSettings(): UserSettings {
+  const raw = localStorage.getItem(LS_KEY);
+  if (!raw) return { ...DEFAULT_SETTINGS };
+  try {
+    return mergeSettings(JSON.parse(raw) as Partial<UserSettings>);
+  } catch { return { ...DEFAULT_SETTINGS }; }
 }
 
 /** Body für `PATCH /settings` (#597): nur gesetzte Felder, Abwahl des Bundeslands als `""`, Bezugstag bei Soll-Feldern. */
@@ -127,15 +140,22 @@ export class SettingsService {
   // ── localStorage ─────────────────────────────────────────────────────────
 
   private _localGet(): UserSettings {
-    const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
-    try {
-      return mergeSettings(JSON.parse(raw) as Partial<UserSettings>);
-    } catch { return { ...DEFAULT_SETTINGS }; }
+    return readLocalSettings();
   }
 
+  /**
+   * Gast-Speichern. Ändern sich Wochenstunden oder Arbeitstage und ist der Gast auf den Saldo-Ledger umgestellt (#536),
+   * gelten sie für den Saldo ab heute (Soll-Historie, Plan 1.5; lokaler Kalendertag wie `effectiveDate`).
+   */
   private _localSave(settings: UserSettings): void {
+    const before = this._localGet();
     localStorage.setItem(LS_KEY, JSON.stringify(settings));
+    if (before.weeklyTargetHours !== settings.weeklyTargetHours
+      || before.workdays.join(',') !== settings.workdays.join(',')) {
+      recordGuestTargetChange(
+        { weeklyTargetHours: settings.weeklyTargetHours, workdays: settings.workdays }, toDateKey(new Date()),
+      );
+    }
     this._local$.next(settings);
   }
 }

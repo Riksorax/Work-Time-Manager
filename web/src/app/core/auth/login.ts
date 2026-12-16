@@ -216,15 +216,20 @@ export class LoginComponent {
     this.loadingMessage.set('Anmeldung läuft...');
     this.errorMessage.set(null);
 
+    // Saldo-Abruf bis nach der Datenübernahme anhalten (#536, R6): sonst stellt das Dashboard (Auth-Wechsel) das Konto
+    // um, bevor der Gast-Saldo übertragen ist.
+    const releaseBalance = this.dataSyncSvc.holdBalance();
     try {
       await this.authService.signInWithGoogle();
 
       // Lokale Daten automatisch synchronisieren
       this.loadingMessage.set('Synchronisiere lokale Daten...');
       await this.dataSyncSvc.syncAll();
+      releaseBalance();
 
       this.router.navigate(['/dashboard']);
     } catch (e: unknown) {
+      releaseBalance();
       this.status.set('idle');
       const code = (e as { code?: string }).code;
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {

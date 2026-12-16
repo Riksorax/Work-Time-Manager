@@ -11,6 +11,7 @@ import { WorkProfileService } from '../../core/services/work-profile';
 import { createFakeWorkProfile, FakeWorkProfile } from '../../shared/testing/work-profile-fake';
 import { toDateKey } from '../../shared/utils/german-holidays.util';
 import { DEFAULT_SETTINGS, WorkEntry, WorkEntryType } from '../../shared/models/index';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 // ─── „Fortsetzen" eines offenen Vortags im Dashboard (#385, Pinning) ───────────────────────────────────────
 // Feste lokale Daten: Sa 2026-10-03 09:00 lokal, offener Eintrag Fr 2026-10-02 22:00 lokal. Keine Zonenannahme.
@@ -96,15 +97,15 @@ function setup(world: World = makeWorld()): Harness {
           world.data[pid ?? A].entries.set(entry.id, entry);
         },
       } },
-      { provide: OvertimeService, useValue: {
-        getOvertime: async (pid: string) => { world.overtimeReads++; return world.data[pid].overtimeMs; },
-        getLastUpdateDate: async (pid: string) => world.data[pid].lastUpdate,
+      { provide: OvertimeService, useValue: withLegacyBalance({
+        getOvertime: async (pid?: string) => { world.overtimeReads++; return world.data[pid!].overtimeMs; },
+        getLastUpdateDate: async (pid?: string) => world.data[pid!].lastUpdate,
         saveOvertime: async (ms: number, pid?: string) => {
           world.writes.push({ kind: 'overtime', pid, ms });
           world.data[pid ?? A].overtimeMs = ms;
         },
         saveLastUpdateDate: async () => undefined,
-      } },
+      }) },
       { provide: SettingsService, useValue: { getSettings: () => of({ ...DEFAULT_SETTINGS }), saveSettings: () => undefined } },
       { provide: AuthService, useValue: { user, get uid() { return user()?.uid ?? null; } } },
       { provide: WorkProfileService, useValue: profile },

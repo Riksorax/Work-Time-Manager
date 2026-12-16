@@ -18,7 +18,10 @@ describe('DataSyncService - Einstellungen', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: WorkEntryService, useValue: { getAllLocalEntries: () => [], saveEntry: vi.fn() } },
-        { provide: OvertimeService, useValue: { saveOvertime: vi.fn() } },
+        { provide: OvertimeService, useValue: {
+          saveOvertime: vi.fn(), holdBalance: () => () => undefined, knownMode: () => undefined,
+          localTransferMs: () => 0, clearLocal: vi.fn(),
+        } },
         { provide: SettingsService, useValue: { getSettings: () => of(current), saveSettings } },
         { provide: AuthService, useValue: { get uid() { return uid; } } },
         { provide: LeaveBalanceService, useValue: { refresh } },

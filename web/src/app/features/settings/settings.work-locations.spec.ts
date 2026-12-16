@@ -20,6 +20,7 @@ import { createFakeWorkProfile } from '../../shared/testing/work-profile-fake';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { Router } from '@angular/router';
 import { DEFAULT_SETTINGS } from '../../shared/models/index';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 describe('SettingsPageService: Dashboard-Anzeige (#526)', () => {
   let updateSettings: ReturnType<typeof vi.fn>;
@@ -33,8 +34,8 @@ describe('SettingsPageService: Dashboard-Anzeige (#526)', () => {
         { provide: LeaveBalanceService, useValue: { refresh: vi.fn() } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: ProfileService, useValue: { isPremium: signal(false) } },
-        { provide: OvertimeService, useValue: {
-          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) } },
+        { provide: OvertimeService, useValue: withLegacyBalance({
+          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) }) },
         { provide: ThemeService, useValue: { isDarkMode: signal(false) } },
         { provide: LanguageService, useValue: { locale: signal('de') } },
         { provide: DataSyncService, useValue: { isSyncing: signal(false) } },

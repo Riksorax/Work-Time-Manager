@@ -8,6 +8,7 @@ import { LeaveBalanceService } from './leave-balance';
 import { DEFAULT_VACATION_DAYS_PER_YEAR, UserSettings } from '../../shared/models';
 import { normalizeBundesland } from '../../shared/utils/bundesland.util';
 import { isValidVacationDays } from '../../shared/utils/vacation-days.util';
+import { toDateKey } from '../../shared/utils/german-holidays.util';
 
 export interface DataSyncResult {
   workEntriesSynced: number;
@@ -29,6 +30,21 @@ export class DataSyncService {
   private readonly _isSyncing = signal(false);
   readonly isSyncing = this._isSyncing.asReadonly();
 
+  /**
+   * Hält den Saldo-Abruf (`OvertimeService.getBalance`, eingeloggt) an, bis die Freigabe aufgerufen ist (#536, R6). Die
+   * Anmeldung hält ihn vor `signIn` bis nach `syncAll`, damit das Backend erst nach der Datenübernahme umstellt.
+   */
+  holdBalance(): () => void {
+    return this.overtimeService.holdBalance();
+  }
+
+  /**
+   * Überträgt die Gast-Daten. Der Saldo-Abruf ist währenddessen angehalten (R6): Einträge, alter Saldo und Einstellungen
+   * liegen am Server, bevor `GET /api/overtime/balance` ein Profil umstellen kann (der Gast-Saldo steckt dann im Startwert).
+   * Ist das Konto schon umgestellt (Modus `ledger` bekannt), wird kein Saldo übertragen: die übernommenen Einträge ab dem
+   * Stichtag zählen dort von selbst. Ein Konto unbekannten Modus bekommt das alte `PUT` (nimmt ein umgestelltes Profil an,
+   * wendet es aber nicht an).
+   */
   async syncAll(): Promise<DataSyncResult> {
     const result: DataSyncResult = {
       workEntriesSynced: 0,
@@ -43,6 +59,7 @@ export class DataSyncService {
     }
 
     this._isSyncing.set(true);
+    const releaseBalance = this.overtimeService.holdBalance();
     try {
       // ── Arbeitseinträge ────────────────────────────────────────────────────
       const localEntries = this.workEntryService.getAllLocalEntries();
@@ -56,13 +73,14 @@ export class DataSyncService {
       }
 
       // ── Überstunden ───────────────────────────────────────────────────────
-      const localOvertimeRaw = localStorage.getItem('overtime_value');
-      const localMs = localOvertimeRaw ? Number(localOvertimeRaw) * 60 * 1000 : 0;
+      // Gast-Saldo: mit Gast-Ledger (#536) der gerechnete Saldo von heute, sonst der gespeicherte Wert.
+      const localMs = this.overtimeService.knownMode() === 'ledger'
+        ? 0
+        : this.overtimeService.localTransferMs(toDateKey(new Date()));
       if (localMs !== 0) {
         try {
           await this.overtimeService.saveOvertime(localMs);
-          localStorage.removeItem('overtime_value');
-          localStorage.removeItem('overtime_last_update');
+          this.overtimeService.clearLocal();
           result.overtimeSynced = true;
         } catch (e) {
           result.errors.push(`Überstunden: ${String(e)}`);
@@ -112,6 +130,7 @@ export class DataSyncService {
         result.settingsSynced = true;
       }
     } finally {
+      releaseBalance();
       this._isSyncing.set(false);
       this.leave.refresh();
     }
