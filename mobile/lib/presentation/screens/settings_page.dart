@@ -29,6 +29,7 @@ import '../widgets/edit_workdays_modal.dart';
 import '../widgets/leave_balance_card.dart';
 import '../widgets/notification_settings_dialog.dart';
 import '../widgets/pin_setup_dialog.dart';
+import '../widgets/common/error_snack_bar.dart';
 import '../widgets/common/load_failure_notice.dart';
 import '../widgets/common/overtime_freshness_hint.dart';
 import '../widgets/common/responsive_center.dart';
@@ -574,13 +575,9 @@ class SettingsPage extends ConsumerWidget {
       }
 
       messenger.showSnackBar(
-        SnackBar(
-          // Verständliche Meldung statt des Ausnahmetexts (#582).
-          content:
-              Text(userErrorMessage(l10n, e, general: l10n.syncFailedMessage)),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 4),
-        ),
+        // Verständliche Meldung statt des Ausnahmetexts (#582).
+        errorSnackBar(messenger.context,
+            userErrorMessage(l10n, e, general: l10n.syncFailedMessage)),
       );
     }
   }
