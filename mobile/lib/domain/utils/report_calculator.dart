@@ -9,15 +9,19 @@
 /// (`test/domain/utils/report_calculator_parity_tz_test.dart`).
 ///
 /// Regeln (kanonisch, siehe `server/CLAUDE.md`, „Rechenlogik“):
-/// - Arbeit brutto (Start→Ende) und Pausen getrennt; Einträge ohne Ende
-///   zählen brutto 0, ihre abgeschlossenen Pausen aber mit.
+/// - Arbeit brutto (Start→Ende) und Pausen getrennt. Ein Arbeitseintrag
+///   zählt nur mit Start **und** Ende (#536 F4): ohne Ende (oder ohne Start)
+///   zählen weder Ist noch Soll, Pausen oder manuelle Überstunden, er ist
+///   kein Arbeitstag; sein Tag steht mit 0 in der Tagesliste.
 /// - Netto je Tag/Woche (#551) = brutto − abgeschlossene Pausen, nicht bei 0
 ///   gekappt; die Summe der Tage ergibt das Netto des Zeitraums.
 /// - Urlaub/Krank/Feiertag zählen mit dem Tagessoll als geleistet, als
-///   Arbeitstag und immer als Soll, auch an einem freien Wochentag.
+///   Arbeitstag und immer als Soll, auch an einem freien Wochentag; mehrere
+///   Abwesenheiten am selben Tag zählen einmal (#536 F4), ihre manuellen
+///   Überstunden jeweils.
 /// - Soll = Zahl der Soll-Tage × Tagessoll; Soll-Tage sind Tage mit
-///   Arbeitseintrag mit Start an einem Vertrags-Wochentag und jeder Tag mit
-///   Abwesenheit, jeder Tag höchstens einmal.
+///   abgeschlossenem Arbeitseintrag an einem Vertrags-Wochentag und jeder Tag
+///   mit Abwesenheit, jeder Tag höchstens einmal.
 /// - Überstunden = netto − Soll + manuelle Überstunden.
 /// - Monats-Gesamtüberstunden = gespeicherter Gleitzeit-Saldo.
 ///
@@ -66,8 +70,8 @@ class ReportDay {
   final Duration worked;
 
   /// Netto (#551): [worked] − abgeschlossene Pausen des Tages, **nicht** bei 0
-  /// gekappt (ein Eintrag ohne Ende mit Pause ergibt einen negativen Wert,
-  /// wie im Backend); immer ≤ [worked].
+  /// gekappt (ein abgeschlossener Eintrag mit längerer Pause als Arbeitszeit
+  /// ergibt einen negativen Wert, wie im Backend); immer ≤ [worked].
   final Duration netWorked;
 
   const ReportDay({
@@ -183,7 +187,8 @@ Duration reportDailyTarget(ReportSettings settings) {
 
 /// Tageswerte für [date] aus den Einträgen [entries] (Backend
 /// `CalculateDailyStat`). Soll = Tagessoll an Vertrags-Wochentagen oder bei
-/// einem Abwesenheits-Eintrag, sonst 0.
+/// einem Abwesenheits-Eintrag, sonst 0. Mehrere Abwesenheiten zählen einmal,
+/// Arbeitseinträge ohne Start oder Ende gar nicht (#536 F4).
 DailyStat calculateDailyStat(
   List<WorkEntryEntity> entries,
   DateTime date,
@@ -199,8 +204,16 @@ DailyStat calculateDailyStat(
 
   var worked = Duration.zero;
   var manual = Duration.zero;
+  var absenceCounted = false;
   for (final entry in dayEntries) {
-    worked += entry.type != WorkEntryType.work ? target : _netWork(entry);
+    if (entry.type != WorkEntryType.work) {
+      if (!absenceCounted) worked += target;
+      absenceCounted = true;
+    } else if (_isCountedWork(entry)) {
+      worked += _netWork(entry);
+    } else {
+      continue; // ohne Start oder Ende: zählt nicht (#536 F4)
+    }
     manual += entry.manualOvertime ?? Duration.zero;
   }
   return DailyStat(
@@ -345,19 +358,25 @@ _PeriodTotals _sumPeriod(
     final key = entryDay(entry);
     Duration worked;
     var entryBreaks = Duration.zero;
+    var entryManual = entry.manualOvertime ?? Duration.zero;
     if (entry.type != WorkEntryType.work) {
-      worked = daily;
+      // Mehrere Abwesenheiten am selben Tag zählen einmal (#536 F4).
+      worked = absenceDays.add(key) ? daily : Duration.zero;
       workDays.add(key);
-      absenceDays.add(key);
-    } else {
+    } else if (_isCountedWork(entry)) {
       // Nur abgeschlossene Pausen (`BreakEntity.duration` ist ohne Ende 0).
       entryBreaks = entry.totalBreakTime;
       worked = entry.totalWorkTime;
-      if (entry.workStart != null) workDays.add(key);
+      workDays.add(key);
+    } else {
+      // Ohne Start oder Ende zählt der Eintrag nicht (#536 F4); der Tag steht
+      // mit 0 in der Liste.
+      worked = Duration.zero;
+      entryManual = Duration.zero;
     }
     gross += worked;
     breaks += entryBreaks;
-    manual += entry.manualOvertime ?? Duration.zero;
+    manual += entryManual;
     dayMap[key] = (dayMap[key] ?? Duration.zero) + worked;
     dayBreaks[key] = (dayBreaks[key] ?? Duration.zero) + entryBreaks;
   }
@@ -376,6 +395,13 @@ _PeriodTotals _sumPeriod(
     dayBreaks: dayBreaks,
   );
 }
+
+/// Arbeitseintrag mit Start und Ende; nur solche zählen in den Berichten
+/// (#536 F4, Backend `IsCountedWork`).
+bool _isCountedWork(WorkEntryEntity entry) =>
+    entry.type == WorkEntryType.work &&
+    entry.workStart != null &&
+    entry.workEnd != null;
 
 /// Netto eines Arbeitseintrags, nie negativ; ohne Start oder Ende 0
 /// (Backend `NetWorkMs`).

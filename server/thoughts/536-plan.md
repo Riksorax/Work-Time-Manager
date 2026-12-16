@@ -607,3 +607,7 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
 - [x] **A2/F4** (`feature/536-balance-domain-api-f4`, eigener Commit auf A2): F4 in `SumPeriod` und `CalculateDailyStat`;
   ändert `eintrag-ohne-ende` (Woche, Monat). Web (`report-calculator.ts`) und Mobile (`report_calculator.dart`) müssen die
   Regel im selben Zug nachziehen, sonst schlagen ihre Paritätstests fehl.
+- [x] **A2/F4 Web/Mobile** (gleicher Branch): `report-calculator.ts` und `report_calculator.dart` zählen offene Einträge
+  und doppelte Abwesenheiten wie `SumPeriod`/`CalculateDailyStat`; Paritätstests auf allen drei Plattformen grün, neue
+  Unit-Tests je Plattform. Sichtbar nur in der lokalen Rechnung (Web: Gast-Tagesbericht; Mobile: Gast/offline/Sofortanzeige,
+  lokaler Jahres-Ersatz, PDF aus diesen Werten).

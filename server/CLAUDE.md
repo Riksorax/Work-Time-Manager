@@ -125,7 +125,7 @@ Ist noch Soll noch seine Pausen und manuellen Überstunden, er ist kein Arbeitst
 Tagessoll (bis F4 je Eintrag, also +Tagessoll Überstunden); manuelle Überstunden jedes Eintrags zählen. Gilt in `SumPeriod`
 (Woche, Monat, Trend, Prognose, Jahresvergleich) und in `CalculateDailyStat` (dort bleibt das Soll das des Tages, auch ohne
 Eintrag). Damit ist die Summe der Monatsüberstunden gleich der Saldo-Änderung (bei gleicher Soll-Historie). Paritätsfall
-`eintrag-ohne-ende` geändert; Web/Mobile müssen die Regel nachziehen.
+`eintrag-ohne-ende` geändert; Web (`report-calculator.ts`) und Mobile (`report_calculator.dart`) rechnen identisch.
 
 **Monats-Gesamtüberstunden (#535):** `MonthlyReportDto.TotalOvertimeMs` = gespeicherter Gleitzeit-Saldo
 (`overtime/balance`). Der Saldo ist ein laufender Stand und enthält den laufenden Monat schon; bis #535 wurde

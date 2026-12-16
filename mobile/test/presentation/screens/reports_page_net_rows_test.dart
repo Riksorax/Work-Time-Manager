@@ -38,9 +38,10 @@ import '../../support/fake_repositories.dart';
 /// - Mo 05.10. (KW 41) 08:00–16:45, Pause 45 min: netto 8:00
 /// - Di 06.10. Urlaub: 8:00
 /// - Fr 09.10. läuft noch (kein Ende), Pause 10:00–10:30 abgeschlossen:
-///   brutto 0, netto −0:30 (nicht gekappt, Zeile „—“)
+///   zählt seit #536 F4 nicht (brutto und netto 0, auch die Pause nicht),
+///   Zeile „—“
 ///
-/// Woche KW 41: netto 16:00 − 0:30 = 15:30. Monat: 8:00 + 15:30 = 23:30.
+/// Woche KW 41: netto 16:00 (vor F4: 15:30). Monat: 8:00 + 16:00 = 24:00.
 class _Settings extends SettingsViewModel {
   @override
   AsyncValue<SettingsState> build() => const AsyncValue.data(SettingsState(
@@ -206,9 +207,10 @@ void main() {
 
       expect(find.text('Arbeitszeit pro Tag:'), findsOneWidget);
       expect(find.textContaining('inkl. Pausen'), findsNothing);
-      // Gesamte Arbeitszeit netto (Backend-Regel, offener Tag zählt −0:30).
-      // Die sichtbaren Zeilen ergeben 16:00, weil „—“ die −0:30 verbirgt.
-      expect(find.text('15:30:00'), findsOneWidget);
+      // Gesamte Arbeitszeit netto (Backend-Regel #536 F4: der offene Tag
+      // zählt nicht, auch seine Pause nicht) = Summe der sichtbaren Zeilen.
+      expect(find.text('16:00:00'), findsOneWidget);
+      expect(find.text('15:30:00'), findsNothing); // vor F4
       expect(rowValues(tester), ['8:00:00', '8:00:00', '—']);
       expect(find.text('8:45:00'), findsNothing); // brutto Montag
       await finish(tester);
@@ -232,12 +234,12 @@ void main() {
       expect(find.text('Wochenübersicht:'), findsOneWidget);
       expect(find.text('Tagesübersicht:'), findsOneWidget);
       expect(find.textContaining('inkl. Pausen'), findsNothing);
-      expect(find.text('23:30:00'), findsOneWidget); // Gesamte Arbeitszeit
-      // KW 40: 8:00, KW 41: 15:30 → Summe 23:30 = Gesamte Arbeitszeit.
-      // Tage: 01.10., 05.10., 06.10. (Urlaub), 09.10. (offen, −0:30 → „—“).
+      expect(find.text('24:00:00'), findsOneWidget); // Gesamte Arbeitszeit
+      // KW 40: 8:00, KW 41: 16:00 → Summe 24:00 = Gesamte Arbeitszeit.
+      // Tage: 01.10., 05.10., 06.10. (Urlaub), 09.10. (offen, 0 → „—“).
       expect(rowValues(tester), [
         '8:00:00',
-        '15:30:00',
+        '16:00:00',
         '8:00:00',
         '8:00:00',
         '8:00:00',
