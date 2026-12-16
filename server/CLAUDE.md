@@ -49,7 +49,7 @@ Firestore-Integrationstests übersprungen (`SkippableFact`) — das ist erwartet
 | GET | `/api/profile` | Premium-Status |
 | GET | `/api/reports/daily/{year}/{month}/{day}` | Tagesstatistik |
 | GET | `/api/reports/weekly/{year}/{month}/{day}` | Wochenbericht |
-| GET | `/api/reports/monthly/{year}/{month}` | Monatsbericht |
+| GET | `/api/reports/monthly/{year}/{month}?date=yyyy-MM-dd` | Monatsbericht; `date` optional (Bezugstag des Clients für `totalOvertimeMs` eines umgestellten Profils, #536), ungültig = 400 `invalid_date` |
 | GET | `/api/reports/yearly/{year}` | Jahresauswertung Urlaub/Krank (#278): `{year, vacationDaysPerYear, vacationDaysTaken, vacationDaysRemaining, sickDays, months[12]{month, vacationDays, sickDays}, vacationPeriods[], sickPeriods[]{start, end, days}}` (#284, additiv); Rest kann negativ sein, `holiday` zählt nicht, Jahr 2000–2100 |
 | GET | `/api/reports/trend/{year}/{month}/{day}?granularity=week\|month` | Trend (#531): 12 Wochen bzw. 12 Monate bis zum Bezugstag + Wochen-Trend + Überstunden-Prognose (#532); `granularity` Pflicht (sonst 400), Jahr 2000–2100 |
 | GET | `/api/reports/yearly-comparison/{year}?until=MM-dd` | Jahresvergleich mit dem Vorjahr (#530): `{until, current, previous, delta}`; `until` optional (ungültig = 400), Jahr 2001–2100 |
@@ -203,9 +203,17 @@ Tagessoll (bis F4 je Eintrag, also +Tagessoll Überstunden); manuelle Überstund
 Eintrag). Damit ist die Summe der Monatsüberstunden gleich der Saldo-Änderung (bei gleicher Soll-Historie). Paritätsfall
 `eintrag-ohne-ende` geändert; Web (`report-calculator.ts`) und Mobile (`report_calculator.dart`) rechnen identisch.
 
-**Monats-Gesamtüberstunden (#535):** `MonthlyReportDto.TotalOvertimeMs` = gespeicherter Gleitzeit-Saldo
-(`overtime/balance`). Der Saldo ist ein laufender Stand und enthält den laufenden Monat schon; bis #535 wurde
-`MonthlyOvertimeMs` addiert und der Monat doppelt gezählt. `MonthlyOvertimeMs` bleibt die Summe des Monats.
+**Monats-Gesamtüberstunden (#535):** `MonthlyReportDto.TotalOvertimeMs` = aktueller Gleitzeit-Saldo. Der Saldo ist ein
+laufender Stand und enthält den laufenden Monat schon; bis #535 wurde `MonthlyOvertimeMs` addiert und der Monat doppelt
+gezählt. `MonthlyOvertimeMs` bleibt die Summe des Monats. Quelle seit #536 (Teil A5) `OvertimeBalanceService.GetReportBalanceMsAsync`:
+- **Nicht umgestellt** (kein `overtime/ledger`): gespeicherter Saldo `overtime/balance` (Minuten × 60 000) wie bisher; `date` wird
+  dann nur geprüft, nicht genutzt.
+- **Umgestellt:** neuer Saldo am Ende des Bezugstags (wie `balanceMs` von `GET /api/overtime/balance`). Der Bezugstag kommt aus
+  dem optionalen Query `date` (`yyyy-MM-dd`, 2000–2100, sonst 400 Problem-Details mit `code` `invalid_date`); fehlt er (alte
+  Clients), gilt heute in Europe/Berlin (wie `GET /api/overtime`). Unabhängig vom angefragten Monat: weiter der **aktuelle**
+  Saldo, nicht der Stand am Monatsende (F5; Monatsende ist ein eigenes Issue).
+- Die Berichte stellen nie um (auch nicht für Tester; das bleibt `GET /api/overtime/balance`). Tests:
+  `OvertimeReportBalanceServiceTests`, `ReportBalanceValidationEndpointTests`, Emulator `ReportBalanceEmulatorTests`.
 
 **Gleitzeit-Saldo (#536, Teil A2, Plan `server/thoughts/536-plan.md` Abschnitt 2):** reine Funktion
 `OvertimeBalanceCalculator` (Route, Repository und Service seit A3, siehe „Gleitzeit-Saldo im Backend“). `Calculate(entries, ledger,
@@ -260,8 +268,10 @@ Wochen-Überstunden (`SumPeriod`, = `OvertimeMs` des Wochenberichts inkl. manuel
 Wochen mit Einträgen unter den **acht abgeschlossenen ISO-Wochen vor der Woche des Bezugstags** ÷ deren Zahl (`weeksUsed`);
 die laufende Woche und Wochen ohne Einträge zählen nicht. Weniger als **vier** Wochen mit Einträgen → `forecast: null`.
 `targetDate` = 31.12. des Jahres des Bezugstags (`yyyy-MM-dd`). `remainingWeeks` = Kalendertage nach dem Bezugstag bis
-einschließlich 31.12. ÷ 7, nicht gerundet (am 31.12. 0). `currentBalanceMs` = gespeicherter Saldo (`OvertimeRepository`,
-Minuten × 60 000, parallel zu Einträgen und Einstellungen geladen). `projectedBalanceMs` = Saldo + **ungerundetes** Mittel ×
+einschließlich 31.12. ÷ 7, nicht gerundet (am 31.12. 0). `currentBalanceMs` = aktueller Saldo über
+`OvertimeBalanceService.GetReportBalanceMsAsync` (parallel zu Einträgen und Einstellungen geladen): nicht umgestellt der
+gespeicherte Saldo (Minuten × 60 000) wie bisher, umgestellt (#536 Teil A5) der neue Saldo am Ende des Bezugstags aus der Route
+(wie `GET /api/overtime/balance`, stellt nie um). Nachträgliche Änderungen ändern damit auch die Prognose (Plan R10, gewollt). `projectedBalanceMs` = Saldo + **ungerundetes** Mittel ×
 `remainingWeeks`, erst dann kaufmännisch auf ganze ms gerundet (`decimal`, `AwayFromZero`); `averageWeeklyOvertimeMs` ist
 das ebenso gerundete Mittel, nur zur Anzeige. Künftiger Urlaub und Feiertage werden nicht berücksichtigt (das sagen die
 Clients). `TrendRange` deckt das Acht-Wochen-Fenster ab. Kein Premium-Check im Backend.

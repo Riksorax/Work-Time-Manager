@@ -623,3 +623,9 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   Schreiber über Map-Feld-Update plus `Precondition.LastUpdated` auf das Ledger (neu lesen und rechnen, höchstens 5 Versuche,
   danach 409 `concurrent_update`); Differenz zu `targetBalanceMs` kaufmännisch auf ganze Minuten; Differenz über 100 000 min →
   400 `invalid_amount`; Problem-Details mit `code` und `field` (Codes in `server/CLAUDE.md`, „Korrekturbuchungen“).
+- [x] **A5** (`feature/536-reports-balance-api`, Kette auf A4): `OvertimeBalanceService.GetReportBalanceMsAsync` liefert
+  `totalOvertimeMs` des Monatsberichts und `forecast.currentBalanceMs` des Trends: nicht umgestellt unverändert der gespeicherte
+  Saldo (bestehende Tests unverändert grün), umgestellt der neue Saldo am Ende des Bezugstags (F5: aktueller Saldo, unabhängig vom
+  angefragten Monat). Monatsbericht nimmt optional `?date=` (ungültig = 400 `invalid_date`, vor jedem Firestore-Zugriff); **ohne
+  `date` gilt bei umgestelltem Profil heute in Europe/Berlin** (wie `GET /api/overtime`). Trend: Bezugstag aus der Route. Die
+  Berichte stellen nie um. `ReportCalculator` unverändert (F4 läuft getrennt).
