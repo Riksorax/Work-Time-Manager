@@ -1,3 +1,4 @@
+using Google.Cloud.Firestore;
 using WorkTimeManager.Api.Contracts;
 using WorkTimeManager.Api.Domain;
 using WorkTimeManager.Api.Firestore.Documents;
@@ -14,6 +15,18 @@ public interface IOvertimeBalanceStore
 
     /// <summary><c>false</c>, wenn das Ledger schon existiert (parallele Umstellung).</summary>
     Task<bool> TryCreateLedgerAsync(string uid, string? profileId, OvertimeLedgerDocument ledger, CancellationToken ct);
+
+    /// <summary>
+    /// Bucht <c>corrections.&lt;id&gt;</c>, nur wenn das Ledger noch den Schreibstand <paramref name="expectedUpdateTime"/>
+    /// hat (<see cref="OvertimeLedgerDocument.UpdateTime"/> beim Lesen). <c>false</c>: inzwischen geändert oder gelöscht.
+    /// </summary>
+    Task<bool> TryAddCorrectionAsync(
+        string uid, string? profileId, string id, OvertimeCorrectionData correction, Timestamp? expectedUpdateTime,
+        CancellationToken ct);
+
+    /// <summary>Löscht <c>corrections.&lt;id&gt;</c> unter derselben Bedingung wie <see cref="TryAddCorrectionAsync"/>.</summary>
+    Task<bool> TryDeleteCorrectionAsync(
+        string uid, string? profileId, string id, Timestamp? expectedUpdateTime, CancellationToken ct);
 
     Task<OvertimeDto> GetLegacyBalanceAsync(string uid, string? profileId, CancellationToken ct);
 
@@ -48,6 +61,15 @@ public sealed class FirestoreOvertimeBalanceStore(
     public Task<bool> TryCreateLedgerAsync(
         string uid, string? profileId, OvertimeLedgerDocument ledger, CancellationToken ct) =>
         ledgers.TryCreateAsync(uid, profileId, ledger, ct);
+
+    public Task<bool> TryAddCorrectionAsync(
+        string uid, string? profileId, string id, OvertimeCorrectionData correction, Timestamp? expectedUpdateTime,
+        CancellationToken ct) =>
+        ledgers.TryAddCorrectionAsync(uid, profileId, id, correction, expectedUpdateTime, ct);
+
+    public Task<bool> TryDeleteCorrectionAsync(
+        string uid, string? profileId, string id, Timestamp? expectedUpdateTime, CancellationToken ct) =>
+        ledgers.TryDeleteCorrectionAsync(uid, profileId, id, expectedUpdateTime, ct);
 
     public Task<OvertimeDto> GetLegacyBalanceAsync(string uid, string? profileId, CancellationToken ct) =>
         overtime.GetAsync(uid, profileId, ct);

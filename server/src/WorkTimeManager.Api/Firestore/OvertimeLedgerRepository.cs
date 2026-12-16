@@ -39,6 +39,38 @@ public sealed class OvertimeLedgerRepository(FirestoreDb db)
         }
     }
 
+    /// <summary>
+    /// Bucht eine Korrektur als einzelnes Map-Feld <c>corrections.&lt;id&gt;</c> (andere Korrekturen bleiben unberührt),
+    /// nur wenn das Ledger seit dem Lesen unverändert ist (<paramref name="expectedUpdateTime"/>). <c>false</c>: das
+    /// Ledger wurde inzwischen geändert oder gelöscht; der Aufrufer liest neu.
+    /// </summary>
+    public Task<bool> TryAddCorrectionAsync(
+        string uid, string? profileId, string id, OvertimeCorrectionData correction, Timestamp? expectedUpdateTime,
+        CancellationToken ct) =>
+        TryUpdateAsync(uid, profileId, id, correction, expectedUpdateTime, ct);
+
+    /// <summary>Löscht <c>corrections.&lt;id&gt;</c> unter derselben Bedingung wie <see cref="TryAddCorrectionAsync"/>.</summary>
+    public Task<bool> TryDeleteCorrectionAsync(
+        string uid, string? profileId, string id, Timestamp? expectedUpdateTime, CancellationToken ct) =>
+        TryUpdateAsync(uid, profileId, id, FieldValue.Delete, expectedUpdateTime, ct);
+
+    private async Task<bool> TryUpdateAsync(
+        string uid, string? profileId, string id, object value, Timestamp? expectedUpdateTime, CancellationToken ct)
+    {
+        var precondition = expectedUpdateTime is { } t ? Precondition.LastUpdated(t) : Precondition.MustExist;
+        try
+        {
+            // FieldPath statt "corrections." + id: die ID wird nie als Pfad interpretiert.
+            await LedgerDoc(uid, profileId).UpdateAsync(
+                new Dictionary<FieldPath, object> { [new FieldPath("corrections", id)] = value }, precondition, ct);
+            return true;
+        }
+        catch (RpcException ex) when (ex.StatusCode is StatusCode.FailedPrecondition or StatusCode.NotFound)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Ersetzt die Soll-Historie im selben Batch wie das Settings-Update (Plan 1.5).</summary>
     public void AddTargetHistoryUpdate(
         WriteBatch batch, string uid, string? profileId, IReadOnlyList<Domain.TargetPeriod> history) =>

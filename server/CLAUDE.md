@@ -25,7 +25,7 @@ Firestore-Integrationstests übersprungen (`SkippableFact`) — das ist erwartet
 | `Firestore/Documents/` | `[FirestoreData]`-POCOs | Spiegeln das Flutter-kanonische Firestore-Format |
 | `Firestore/FirestoreMappings.cs` | POCO ↔ DTO | **Einziger** Ort für Mapping; days-Map-Keys ohne führende Null (`"5"`) |
 | `Firestore/*Repository.cs` | Firestore-Zugriff | Pfade immer über `ProfileScope.Collection(...)` |
-| `Firestore/OvertimeBalanceService.cs` | Gleitzeit-Saldo (#536): Umstellung, Rechnung, alte Endpunkte, Soll-Historie | Datenzugriff nur über `IOvertimeBalanceStore`/`IOvertimeLedgerConfigSource` (im Test gefälscht) |
+| `Firestore/OvertimeBalanceService.cs` | Gleitzeit-Saldo (#536): Umstellung, Rechnung, alte Endpunkte, Soll-Historie, Korrekturbuchungen | Datenzugriff nur über `IOvertimeBalanceStore`/`IOvertimeLedgerConfigSource` (im Test gefälscht) |
 | `Domain/` | `BreakCalculator`, `ReportCalculator`, `HomeOfficeCalculator`, `InsightsCalculator`, `OvertimeBalanceCalculator` | Pure, ohne DI/Firestore; kanonische Rechenlogik für alle Clients |
 | `Endpoints/` | Minimal-API-Gruppen je Ressource | UID nur aus dem Token (`user.GetUid()`), nie aus Route/Body |
 | `Program.cs` | Auth, CORS, Swagger, Mapping | Neue Gruppen unter `api` (erfordert Auth) registrieren |
@@ -41,6 +41,9 @@ Firestore-Integrationstests übersprungen (`SkippableFact`) — das ist erwartet
 | DELETE | `/api/work-entries/{year}/{month}/{day}` | Tag löschen |
 | GET / PUT | `/api/overtime` | Gleitzeit-Saldo lesen/speichern (`minutes`, PUT optional `keepLastUpdated`, #406); nach der Umstellung (#536) GET neu gerechnet, PUT angenommen, aber nicht angewendet |
 | GET | `/api/overtime/balance?date=yyyy-MM-dd&tz=<IANA>` | Saldo mit Stand und Verlauf (#536, `OvertimeBalanceDto`, Modus `legacy`/`ledger`); `date` Pflicht (2000–2100), `tz` optional (Standard Europe/Berlin), ungültig = 400 (`code` `invalid_date`/`invalid_tz`); einzige Stelle, die ein Profil umstellt |
+| GET | `/api/overtime/corrections` | Korrekturbuchungen des Saldos (#536, `OvertimeCorrectionDto[]`, absteigend nach `date`, dann `createdAt`); nicht umgestelltes Profil = 409 `ledger_inactive` |
+| POST | `/api/overtime/corrections` | Korrektur buchen (#536): `{ date, amountMs \| targetBalanceMs, note? }`, 201 `{ correction, balance }`; „Saldo anpassen“ mit Differenz 0 = 200 mit `correction: null`; Fehler siehe „Korrekturbuchungen“ |
+| DELETE | `/api/overtime/corrections/{id}` | Korrektur löschen (#536): 204, unbekannt = 404 `not_found`, nicht umgestellt = 409 `ledger_inactive` |
 | GET / PUT | `/api/settings` | Einstellungen lesen/speichern (umgestelltes Profil: Soll-Historie, #536) |
 | PATCH | `/api/settings` | Einstellungen teilweise speichern (#597): nur gesetzte Felder werden gemergt, Antwort wie GET; ungültig/leer/unbekanntes Feld = 400 (Problem-Details mit `code`, `field`) |
 | GET | `/api/profile` | Premium-Status |
@@ -122,6 +125,41 @@ bleibt für ältere Clients bestehen. Deploy-Reihenfolge: API vor Clients.
 - **Tests:** `OvertimeBalanceServiceTests` (Fälschungen `OvertimeBalanceFakes.cs`, feste Uhr), `OvertimeLedgerRulesTests`,
   `OvertimeLedgerMappingTests` (inkl. Cache), `OvertimeBalanceValidationEndpointTests`, Emulator: `OvertimeBalanceEmulatorTests`,
   `FirestoreRulesTests`; `EndpointAuthTests`.
+
+**Korrekturbuchungen (#536, Teil A4, Plan 1.3, Entscheidung 2, F8):** `GET/POST /api/overtime/corrections` und
+`DELETE /api/overtime/corrections/{id}`, je mit `?profileId=`, kein Premium-Check. Nur für umgestellte Profile (`overtime/ledger`
+existiert), sonst 409 `ledger_inactive`; die Endpunkte stellen nie um (das bleibt `GET /api/overtime/balance`). Gespeichert in
+`ledger.corrections.<id>` (`date`, `minutes`, `note`, `createdAt`; ID `Guid` ohne Bindestriche), Mapping in `FirestoreMappings`
+(`ToCorrectionDtos`, `ToCorrectionData`). Clients können das Ledger laut Rules nicht schreiben.
+- **POST-Body** (`OvertimeCorrectionRequest`, geprüft vor jedem Firestore-Zugriff): JSON-Objekt, Feldnamen ohne Beachtung der
+  Groß-/Kleinschreibung, unbekanntes Feld = 400 `unknown_field`. `date` Pflicht (`yyyy-MM-dd`, 2000–2100, sonst `invalid_date`);
+  die Clients senden ihr „heute“ (F8), das Backend kennt keine Server-Uhr dafür. **Genau eins** von `amountMs`/`targetBalanceMs`
+  (`null` = nicht gesetzt), ganze Minuten (Vielfaches von 60 000), |Wert| ≤ 100 000 min, `amountMs` ≠ 0, sonst `invalid_amount`
+  (`field` = das Feld bzw. `null`, wenn beide oder keins). `note` Text oder `null`, getrimmt höchstens 200 Zeichen (UTF-16), leer =
+  ohne Notiz, sonst `invalid_note`.
+- **Gegen das Ledger** (`OvertimeBalanceService.AddCorrectionAsync`): `date` vor dem Stichtag = 400 `before_start`; schon 500
+  Korrekturen = 400 `too_many_corrections`. `targetBalanceMs` („Saldo anpassen“): das Backend rechnet den Saldo am Ende von `date`
+  (wie `GET /api/overtime/balance`, Korrekturen nach `date` zählen nicht) und bucht `Ziel − Saldo`, kaufmännisch auf ganze Minuten
+  (`OvertimeLedgerRules.DifferenceToTarget`); Differenz 0 → 200 `{ correction: null, balance }`, nichts wird geschrieben; Differenz
+  über 100 000 min → 400 `invalid_amount` (`field` `targetBalanceMs`). Erfolg: 201 `{ correction, balance }`, `balance` =
+  `OvertimeBalanceDto` zum `date` nach der Buchung (ohne erneutes Lesen gerechnet).
+- **Parallele Schreiber:** Jede Buchung/Löschung schreibt nur ihr Map-Feld (`UpdateAsync` mit `FieldPath("corrections", id)` bzw.
+  `FieldValue.Delete`), andere Korrekturen und die Soll-Historie bleiben unberührt. Zusätzlich gilt die Bedingung
+  `Precondition.LastUpdated` mit der `updateTime` des gelesenen Ledgers (`OvertimeLedgerDocument.UpdateTime`,
+  `[FirestoreDocumentUpdateTimestamp]`): Hat sich das Ledger seit dem Lesen geändert (andere Korrektur, Soll-Historie, Löschung),
+  liest der Dienst neu und rechnet neu, höchstens 5 Versuche (`MaxCorrectionWriteAttempts`), danach 409 `concurrent_update`.
+  Begründung statt Transaktion: Die Differenz von „Saldo anpassen“ und die Grenze von 500 beziehen sich so immer auf den Stand,
+  auf den geschrieben wird (zweimal gleichzeitig „Saldo anpassen“ bucht nicht doppelt), ohne die Monatsdokumente der Einträge in
+  einer Transaktion zu sperren (das würde Schreibzugriffe der Clients auf Einträge blockieren). Eine gleichzeitige Änderung an
+  einem Eintrag wird bewusst nicht abgesichert; sie wirkt wie jede spätere Eintragsänderung auf den Saldo.
+- **DELETE:** 204; ID nicht im Ledger (auch: schon von einem anderen Gerät gelöscht) = 404 `not_found`.
+- **Fehlerform:** Problem-Details mit `code` und `field` (oder `null`); Codes `invalid_json`, `unknown_field`, `invalid_date`,
+  `invalid_amount`, `invalid_note`, `before_start`, `too_many_corrections` (400), `not_found` (404), `ledger_inactive`,
+  `concurrent_update` (409).
+- **Tests:** `OvertimeCorrectionRequestTests`, `OvertimeCorrectionServiceTests` (Fälschungen aus `OvertimeBalanceFakes.cs` mit
+  Schreibstand je Ledger), `OvertimeCorrectionValidationEndpointTests`/`OvertimeCorrectionEndpointTests` (Pipeline mit Fälschung,
+  ohne Emulator), Emulator: `OvertimeCorrectionEmulatorTests` (Profil, Löschen, fünf parallele POSTs, veraltete `updateTime`);
+  `EndpointAuthTests`.
 
 **Multi-Profile (`profileId`, siehe #239):** `work-entries`/`overtime`/`settings`/`reports`-Endpunkte akzeptieren optional `?profileId=...` (Query-Parameter). Fehlt er oder ist er `"default"`, wird der bestehende, nicht migrierte Pfad verwendet — vollständig abwärtskompatibel für bestehende Clients ohne den Parameter.
 
@@ -262,13 +300,13 @@ noch nicht (die Paritätstests ignorieren sie bis #551 Web/Mobile). Deploy-Reihe
 26.11.2026: keine Zahl ändert sich), nicht aus `ReportCalculator`; Web und Mobile stellen danach nur dar. Kalendertag eines
 Eintrags = `EntryDays.Of` (wie Mobile `entryDay`/Web `entryDayKey`: aus der `id` `yyyy-MM-dd`, sonst UTC-Felder von `date`).
 Daten über `GetRangeAsync`, Einstellungen je Profil (`profileId`), kein Premium-Check.
-- `GET /api/reports/home-office/{year}` → `HomeOfficeReportDto` (`HomeOfficeCalculator`, Quelle `calculateHomeOfficeStats`):
+- `GET /api/reports/home-office/{year}` → `HomeOfficeReportDto` (`HomeOfficeCalculator`, Quelle die frühere Mobile-Rechnung `calculateHomeOfficeStats`, seit #598 entfernt):
   gezählt werden Kalendertage mit `type == work` und `workStart` (offene Einträge zählen, leere nicht); Urlaub/Krank/Feiertag
   nie, auch mit Flag. Mehrere Einträge am Tag zählen einmal, Home-Office, wenn irgendeiner das Flag trägt; Wochenenden zählen.
   `homeOfficeRatio` = `homeOfficeDays ÷ totalDays` (Double, ungerundet), `null` ohne Bezugstage; `months` immer 12 (je Monat
   dieselben Felder, Summen = Jahreswerte), `homeOfficeDates` aufsteigend als `yyyy-MM-dd`. Jahr 2000–2100 (wie `/yearly`).
 - `GET /api/reports/insights/{y}/{m}/{d}?tz=Europe/Berlin` → `InsightsReportDto` (`InsightsCalculator`, Quelle
-  `insights_utils.dart` + `InsightsViewModel`). Fenster `from`..`to` = 1. des Monats zwei Monate vor dem Bezugsmonat bis
+  die frühere Mobile-Rechnung `insights_utils.dart`, seit #598 entfernt). Fenster `from`..`to` = 1. des Monats zwei Monate vor dem Bezugsmonat bis
   Monatsletzter des Bezugsmonats (ganze Monate, auch Tage nach dem Bezugstag). `tz` Pflicht, IANA-Name
   (`TryParseTimeZone`: `TimeZoneInfo.TryFindSystemTimeZoneById` + `HasIanaId`, kein `localtime`/`..`), sonst 400; keine
   Server-Uhr/-Zone. Tagessoll `dailyTargetMs` = `DailyTargetMs` (#535). Zeitpunkte werden wie an der Mobile-Lesegrenze
@@ -282,12 +320,11 @@ Daten über `GetRangeAsync`, Einstellungen je Profil (`profileId`), kein Premium
   (`warningThresholdDays`); ohne Einträge oder Arbeitstage 0/0. `startTimeHeatmap`: `work` mit Start (offene mit effektiv 0,
   also −Soll), Stunde des Starts in `tz`, Wert effektiv − Soll, nur Stunden mit ≥ 2 Einträgen, aufsteigend.
 - **Gemeinsame Testfälle:** `testdata/insights-parity/` und `testdata/home-office-parity/` (Backend `AnalyticsParityTests`,
-  Mobile `insights_parity_tz_test.dart`/`home_office_parity_tz_test.dart` mit den **heutigen** Dart-Funktionen; erwartete Werte
-  per `ANALYTICS_PARITY_UPDATE=1`).
+  Mobile `analytics_backend_parity_tz_test.dart`, Lesegrenze der Antworten; erwartete Werte per `ANALYTICS_PARITY_UPDATE=1`).
 - **Clients:** Web (#590) und Mobile (#537 Teil 3) nutzen beide Endpunkte für angemeldete Nutzer (Mobile: Insights-Tab und
   Home-Office-PDF für Monat/Jahr, `tz` = Systemzeitzone des Geräts; Details `mobile/CLAUDE.md`, „Home-Office und Insights vom
-  Backend (#537)“). Mobile prüft zusätzlich in `analytics_backend_parity_tz_test.dart`, dass die erwarteten Antworten über die
-  Lesegrenze dieselben Werte ergeben wie die lokale Gast-Rechnung.
+  Backend (#537)“). Mobile prüft in `analytics_backend_parity_tz_test.dart`, dass die erwarteten Antworten über die
+  Lesegrenze unverändert ankommen (die lokale Gast-Rechnung ist seit #598 entfernt).
 - **Laufzeit:** Die Zeitzonen kommen aus der tzdata des Containers (`aspnet:10.0`, `InvariantGlobalization` stört IANA-Namen
   nicht). Fehlt tzdata im Image, antwortet der Endpunkt für jede Zone mit 400.
 

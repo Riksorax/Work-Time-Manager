@@ -617,3 +617,9 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   erlauben dem Nutzer, `overtime/ledger` zu **löschen** (nur anlegen/ändern ist gesperrt), weil Mobile ein Zusatzprofil clientseitig
   samt aller `overtime`-Dokumente in einem Batch löscht (`FirestoreDataSourceImpl.deleteWorkProfile`, auch ausgelieferte Versionen);
   mit `write` gesperrt schlüge das Löschen eines umgestellten Profils fehl. Löschen entspricht dem dokumentierten Rückweg (0.1).
+- [x] **A4** (`feature/536-corrections-api`, Kette auf A3): `GET/POST/DELETE /api/overtime/corrections` (`?profileId=`), Prüfung
+  des Bodys (`OvertimeCorrectionRequest`), `targetBalanceMs` als Differenz zum Saldo am Ende von `date` (0 → 200 mit
+  `correction: null`), `before_start`, Grenze 500, 409 `ledger_inactive`, 404 `not_found`. **Ergänzt gegenüber 1.3:** parallele
+  Schreiber über Map-Feld-Update plus `Precondition.LastUpdated` auf das Ledger (neu lesen und rechnen, höchstens 5 Versuche,
+  danach 409 `concurrent_update`); Differenz zu `targetBalanceMs` kaufmännisch auf ganze Minuten; Differenz über 100 000 min →
+  400 `invalid_amount`; Problem-Details mit `code` und `field` (Codes in `server/CLAUDE.md`, „Korrekturbuchungen“).

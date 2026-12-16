@@ -4,62 +4,83 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-import 'package:flutter_work_time/data/repositories/hybrid_analytics_repository.dart';
-import 'package:flutter_work_time/domain/repositories/settings_repository.dart';
+import 'package:flutter_work_time/data/repositories/analytics_repository.dart';
 
 import '../../support/analytics_fixture.dart';
 import '../../support/api_backed_work_repository.dart';
 import '../../support/timezone_guard.dart';
 
-/// #537, Teil 3: Die App zeigt angemeldet die Backend-Werte, als Gast die
-/// lokale Rechnung. Dieser Test schickt die **erwarteten Backend-Antworten**
-/// der gemeinsamen Testfälle (`testdata/home-office-parity`,
-/// `testdata/insights-parity`) durch die echte Lesegrenze des `ApiClient`
-/// (angemeldeter Weg des [HybridAnalyticsRepository]) und vergleicht sie mit
-/// dem Gast-Weg über dieselben Einträge. Gleich = die Anzeige ändert sich
-/// durch den Umzug ins Backend um keine Zahl.
-///
-/// Die Heatmap hängt von der Zone ab und wird nur verglichen, wenn `TZ` des
-/// Prozesses gleich `timeZone` des Falls ist (wie `insights_parity_tz_test`).
+/// #537/#598: Die App zeigt Home-Office und Insights nur vom Backend. Dieser
+/// Test schickt die **erwarteten Backend-Antworten** der gemeinsamen Testfälle
+/// (`testdata/home-office-parity`, `testdata/insights-parity`, auch vom
+/// Backend geprüft) durch die echte Lesegrenze des `ApiClient` über das
+/// [AnalyticsRepository] und prüft, dass jede Zahl unverändert ankommt.
+/// Kalendertage werden nie über eine Zone gelesen (#418), deshalb läuft der
+/// Test auch unter fremden Zonen (`*_tz_test`).
 void main() {
   registerTimezoneCanary();
-  final processZone = Platform.environment['TZ'];
 
   List<Map<String, dynamic>> load(String dir) =>
       ((jsonDecode(File('../testdata/$dir/cases.json').readAsStringSync())
               as Map<String, dynamic>)['cases'] as List<dynamic>)
           .cast<Map<String, dynamic>>();
 
-  ApiBackedWork seeded(Map<String, dynamic> c) {
-    final work = ApiBackedWork();
-    final raw = (c['entries'] as List<dynamic>).cast<Map<String, dynamic>>();
-    for (var i = 0; i < raw.length; i++) {
-      work.backend.entries['${raw[i]['id']}#$i'] = raw[i];
-    }
-    return work;
-  }
+  DateTime day(String s) => DateTime(int.parse(s.substring(0, 4)),
+      int.parse(s.substring(5, 7)), int.parse(s.substring(8, 10)));
+
+  ({int ho, int office, int total, double? ratio}) counts(
+          Map<String, dynamic> j) =>
+      (
+        ho: j['homeOfficeDays'] as int,
+        office: j['officeDays'] as int,
+        total: j['totalDays'] as int,
+        ratio: (j['homeOfficeRatio'] as num?)?.toDouble(),
+      );
 
   group('Home-Office', () {
     for (final c in load('home-office-parity')) {
       test(c['name'] as String, () async {
         final year = c['year'] as int;
-        final work = seeded(c);
+        final expected = c['expected'] as Map<String, dynamic>;
+        final work = ApiBackedWork();
         work.backend.reports['/api/reports/home-office/$year'] =
-            http.Response(jsonEncode(c['expected']), 200);
-        final signedIn = HybridAnalyticsRepository(api: work.api);
-        final guest = HybridAnalyticsRepository(
-            api: null,
-            workRepository: work.repository,
-            settingsRepository: _Settings(40, const [1, 2, 3, 4, 5]));
+            http.Response(jsonEncode(expected), 200);
+        final repo = AnalyticsRepository(api: work.api);
 
-        final remote = await signedIn.homeOfficeYear(year);
-        final local = await guest.homeOfficeYear(year);
-        expect(remote, local);
+        final report = await repo.homeOfficeYear(year);
+        final c2 = report.total;
+        expect((
+          ho: c2.homeOfficeDays,
+          office: c2.officeDays,
+          total: c2.totalDays,
+          ratio: c2.ratio
+        ), counts(expected));
+        final dates = [
+          for (final d in (expected['homeOfficeDates'] as List<dynamic>))
+            day(d as String)
+        ]..sort();
+        expect(report.homeOfficeDates, dates);
+
+        final months = {
+          for (final m in (expected['months'] as List<dynamic>)
+              .cast<Map<String, dynamic>>())
+            m['month'] as int: counts(m)
+        };
         for (var m = 1; m <= 12; m++) {
-          final r = await signedIn.homeOfficeMonth(year, m);
-          final l = await guest.homeOfficeMonth(year, m);
-          expect(r.counts, l.counts, reason: 'Monat $m');
-          expect(r.dates, l.dates, reason: 'Monat $m');
+          final r = await repo.homeOfficeMonth(year, m);
+          expect((
+            ho: r.counts.homeOfficeDays,
+            office: r.counts.officeDays,
+            total: r.counts.totalDays,
+            ratio: r.counts.ratio
+          ), months[m], reason: 'Monat $m');
+          expect(
+              r.dates,
+              [
+                for (final d in dates)
+                  if (d.month == m) d
+              ],
+              reason: 'Monat $m');
         }
       });
     }
@@ -68,44 +89,39 @@ void main() {
   group('Insights', () {
     for (final c in load('insights-parity')) {
       test(c['name'] as String, () async {
-        final ref = c['referenceDate'] as String;
-        final today = DateTime(int.parse(ref.substring(0, 4)),
-            int.parse(ref.substring(5, 7)), int.parse(ref.substring(8)));
+        final today = day(c['referenceDate'] as String);
         final zone = c['timeZone'] as String;
-        final s = c['settings'] as Map<String, dynamic>;
-        final work = seeded(c);
+        final expected = c['expected'] as Map<String, dynamic>;
+        final work = ApiBackedWork();
         work.backend.reports[
                 '/api/reports/insights/${today.year}/${today.month}/${today.day}'] =
-            http.Response(jsonEncode(c['expected']), 200);
-        final signedIn = HybridAnalyticsRepository(
-            api: work.api, timeZone: FixedTimeZone(zone));
-        final guest = HybridAnalyticsRepository(
-          api: null,
-          workRepository: work.repository,
-          settingsRepository: _Settings(
-              (s['weeklyTargetHours'] as num).toDouble(),
-              (s['workdays'] as List<dynamic>).cast<int>()),
-        );
+            http.Response(jsonEncode(expected), 200);
+        final repo =
+            AnalyticsRepository(api: work.api, timeZone: FixedTimeZone(zone));
 
-        final remote = await signedIn.insights(today);
-        final local = await guest.insights(today);
+        final report = await repo.insights(today);
         final tzQuery = work.backend.requests
             .where((u) => u.path.contains('/reports/insights/'))
             .single
             .queryParameters['tz'];
         expect(tzQuery, zone);
 
-        expect(remote.from, local.from);
-        expect(remote.to, local.to);
-        expect(remote.dailyTarget, local.dailyTarget);
-        expect(remote.warningThresholdDays, local.warningThresholdDays);
-        expect(remote.burnoutStatus.currentStreak,
-            local.burnoutStatus.currentStreak);
-        expect(remote.burnoutStatus.longestStreak,
-            local.burnoutStatus.longestStreak);
-        expect(remote.burnoutStatus.isWarning, local.burnoutStatus.isWarning);
+        expect(report.from, day(expected['from'] as String));
+        expect(report.to, day(expected['to'] as String));
+        expect(report.dailyTarget.inMilliseconds, expected['dailyTargetMs']);
+        final streak = expected['overtimeStreak'] as Map<String, dynamic>;
+        expect(report.warningThresholdDays, streak['warningThresholdDays']);
+        expect((
+          report.burnoutStatus.currentStreak,
+          report.burnoutStatus.longestStreak,
+          report.burnoutStatus.isWarning
+        ), (
+          streak['currentStreak'],
+          streak['longestStreak'],
+          streak['isWarning']
+        ));
         expect([
-          for (final w in remote.weekdayAverages)
+          for (final w in report.weekdayAverages)
             (
               w.weekday,
               w.averageWorkDuration.inMilliseconds,
@@ -113,36 +129,24 @@ void main() {
               w.sampleCount
             )
         ], [
-          for (final w in local.weekdayAverages)
+          for (final w in (expected['weekdayAverages'] as List<dynamic>)
+              .cast<Map<String, dynamic>>())
             (
-              w.weekday,
-              w.averageWorkDuration.inMilliseconds,
-              w.deviationFromOverallAverage.inMilliseconds,
-              w.sampleCount
+              w['weekday'],
+              w['averageWorkedMs'],
+              w['deviationMs'],
+              w['sampleCount']
             )
         ]);
-        if (processZone == zone) {
-          expect([
-            for (final b in remote.heatmap)
-              (b.startHour, b.averageOvertime.inMilliseconds, b.sampleCount)
-          ], [
-            for (final b in local.heatmap)
-              (b.startHour, b.averageOvertime.inMilliseconds, b.sampleCount)
-          ]);
-        }
+        expect([
+          for (final b in report.heatmap)
+            (b.startHour, b.averageOvertime.inMilliseconds, b.sampleCount)
+        ], [
+          for (final b in (expected['startTimeHeatmap'] as List<dynamic>)
+              .cast<Map<String, dynamic>>())
+            (b['startHour'], b['averageOvertimeMs'], b['sampleCount'])
+        ]);
       });
     }
   });
-}
-
-class _Settings extends Fake implements SettingsRepository {
-  _Settings(this._hours, this._workdays);
-  final double _hours;
-  final List<int> _workdays;
-
-  @override
-  double getTargetWeeklyHours() => _hours;
-
-  @override
-  List<int> getWorkdays() => _workdays;
 }
