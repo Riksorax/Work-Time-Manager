@@ -1,3 +1,4 @@
+using Google.Cloud.Firestore;
 using WorkTimeManager.Api.Contracts;
 using WorkTimeManager.Api.Domain;
 using WorkTimeManager.Api.Firestore;
@@ -44,10 +45,53 @@ internal sealed class FakeOvertimeBalanceStore : IOvertimeBalanceStore
     public static string Key(string uid, string? profileId) =>
         $"{uid}|{(profileId is null or ProfileScope.DefaultProfileId ? "default" : profileId)}";
 
+    /// <summary>Schreibstand je Ledger (ersetzt die Firestore-<c>updateTime</c>); jede Änderung zählt hoch.</summary>
+    private readonly Dictionary<string, long> _versions = new();
+
+    public List<(string Id, OvertimeCorrectionData Correction)> CorrectionWrites { get; } = new();
+    public List<string> CorrectionDeletes { get; } = new();
+
+    /// <summary>Läuft vor dem Vergleich des Schreibstands (z. B. paralleles Gerät bucht zuerst).</summary>
+    public Action<string>? BeforeCorrectionWrite { get; set; }
+
+    /// <summary>Simuliert eine Änderung am Ledger durch einen anderen Schreiber (neuer Schreibstand).</summary>
+    public void Touch(string key) => _versions[key] = _versions.GetValueOrDefault(key) + 1;
+
+    private Timestamp Version(string key) =>
+        Timestamp.FromDateTime(DateTime.UnixEpoch.AddSeconds(_versions.GetValueOrDefault(key)));
+
     public Task<OvertimeLedgerDocument?> GetLedgerAsync(string uid, string? profileId, CancellationToken ct)
     {
         LedgerReads++;
-        return Task.FromResult(Ledgers.GetValueOrDefault(Key(uid, profileId)));
+        var key = Key(uid, profileId);
+        var doc = Ledgers.GetValueOrDefault(key);
+        if (doc is not null) doc.UpdateTime = Version(key);
+        return Task.FromResult(doc);
+    }
+
+    public Task<bool> TryAddCorrectionAsync(
+        string uid, string? profileId, string id, OvertimeCorrectionData correction, Timestamp? expectedUpdateTime,
+        CancellationToken ct)
+    {
+        var key = Key(uid, profileId);
+        BeforeCorrectionWrite?.Invoke(key);
+        if (!Ledgers.TryGetValue(key, out var doc) || expectedUpdateTime != Version(key)) return Task.FromResult(false);
+        doc.Corrections[id] = correction;
+        CorrectionWrites.Add((id, correction));
+        Touch(key);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> TryDeleteCorrectionAsync(
+        string uid, string? profileId, string id, Timestamp? expectedUpdateTime, CancellationToken ct)
+    {
+        var key = Key(uid, profileId);
+        BeforeCorrectionWrite?.Invoke(key);
+        if (!Ledgers.TryGetValue(key, out var doc) || expectedUpdateTime != Version(key)) return Task.FromResult(false);
+        doc.Corrections.Remove(id);
+        CorrectionDeletes.Add(id);
+        Touch(key);
+        return Task.FromResult(true);
     }
 
     public Task<bool> TryCreateLedgerAsync(
@@ -56,7 +100,9 @@ internal sealed class FakeOvertimeBalanceStore : IOvertimeBalanceStore
         CreateAttempts++;
         var key = Key(uid, profileId);
         BeforeCreate?.Invoke(key);
-        return Task.FromResult(Ledgers.TryAdd(key, ledger));
+        var created = Ledgers.TryAdd(key, ledger);
+        if (created) Touch(key);
+        return Task.FromResult(created);
     }
 
     public Task<OvertimeDto> GetLegacyBalanceAsync(string uid, string? profileId, CancellationToken ct) =>
@@ -107,5 +153,6 @@ internal sealed class FakeOvertimeBalanceStore : IOvertimeBalanceStore
     {
         if (history is null) return;
         Ledgers[Key(uid, profileId)].TargetHistory = FirestoreMappings.ToDocument(history);
+        Touch(Key(uid, profileId));
     }
 }

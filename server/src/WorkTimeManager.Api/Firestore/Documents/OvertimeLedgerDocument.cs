@@ -41,13 +41,21 @@ public sealed class OvertimeLedgerDocument
     [FirestoreProperty("source")]
     public string Source { get; set; } = "";
 
-    /// <summary>Korrekturbuchungen je vom Backend erzeugter ID (Teil A4).</summary>
+    /// <summary>Korrekturbuchungen je vom Backend erzeugter ID (<c>Guid</c> ohne Bindestriche, Teil A4).</summary>
     [FirestoreProperty("corrections")]
     public Dictionary<string, OvertimeCorrectionData> Corrections { get; set; } = new();
 
     /// <summary>Soll-Historie für den Saldo (Plan 1.5), erster Eintrag = Einstellungen bei der Umstellung.</summary>
     [FirestoreProperty("targetHistory")]
     public List<TargetPeriodData> TargetHistory { get; set; } = new();
+
+    /// <summary>
+    /// Letzter Schreibzeitpunkt des Dokuments laut Firestore (beim Lesen gesetzt, nie geschrieben). Bedingung für das
+    /// Buchen und Löschen von Korrekturen (Teil A4): geschrieben wird nur, wenn sich das Ledger seit dem Lesen nicht
+    /// geändert hat.
+    /// </summary>
+    [FirestoreDocumentUpdateTimestamp]
+    public Timestamp? UpdateTime { get; set; }
 }
 
 /// <summary>Korrekturbuchung in <c>overtime/ledger.corrections</c>.</summary>
