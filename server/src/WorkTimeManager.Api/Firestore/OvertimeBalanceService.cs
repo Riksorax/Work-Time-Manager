@@ -64,6 +64,22 @@ public sealed class OvertimeBalanceService(
     }
 
     /// <summary>
+    /// Saldo für die Berichte (#536 Teil A5): <c>totalOvertimeMs</c> des Monatsberichts (#535, F5: aktueller Saldo, nicht
+    /// Monatsende) und <c>currentBalanceMs</c> der Prognose (#532). Nicht umgestellt: gespeicherter Saldo
+    /// (<c>minutes × 60 000</c>) wie vor #536, ohne die Steuerung zu lesen. Umgestellt: Saldo am Ende von
+    /// <paramref name="date"/> wie <see cref="GetBalanceAsync"/>; fehlt der Tag (alte Clients), gilt heute in Europe/Berlin.
+    /// Stellt nie um (das bleibt <see cref="GetBalanceAsync"/>).
+    /// </summary>
+    public async Task<long> GetReportBalanceMsAsync(
+        string uid, string? profileId, DateOnly? date, CancellationToken ct)
+    {
+        var ledger = await store.GetLedgerAsync(uid, profileId, ct);
+        if (ledger is null) return (await store.GetLegacyBalanceAsync(uid, profileId, ct)).Minutes * 60_000L;
+        var result = await CalculateAsync(uid, profileId, ledger, date ?? TodayInDefaultZone(), ct);
+        return result.BalanceMs;
+    }
+
+    /// <summary>
     /// <c>PUT /api/overtime</c> (Entscheidung 4). Nicht umgestellt: speichern wie bisher (inkl. <c>keepLastUpdated</c>,
     /// #406). Umgestellt: nichts schreiben, Antwort wie <see cref="GetOvertimeAsync"/>.
     /// </summary>
