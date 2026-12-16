@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
 import 'package:flutter_work_time/core/utils/timezone_utils.dart';
 
@@ -7,6 +10,7 @@ import '../../domain/entities/bundesland.dart';
 import '../../domain/repositories/settings_repository.dart';
 import '../../domain/utils/leave_balance_utils.dart';
 import '../datasources/remote/firestore_datasource.dart';
+import 'settings_sync_queue.dart';
 
 class SettingsRepositoryImpl implements SettingsRepository {
   // Theme ist global (nicht userId-spezifisch)
@@ -45,8 +49,29 @@ class SettingsRepositoryImpl implements SettingsRepository {
   /// bleiben bewusst geräte-/kontoweit (siehe Kommentare unten).
   final String? _profileId;
 
+  /// Warteschlange der noch nicht gespeicherten Änderungen (#597). Im
+  /// Betrieb die gemeinsame Instanz aus `settingsSyncQueueProvider`; ohne
+  /// Angabe eine eigene (Tests, Aufrufer ohne Provider).
+  final SettingsSyncQueue _queue;
+
+  /// Uhr für den Bezugstag `effectiveDate` (lokaler Kalendertag).
+  final DateTime Function() _clock;
+
+  /// Zeitlimit eines PATCH-Aufrufs; danach gilt er als Netzwerkfehler und die
+  /// Änderung bleibt in der Warteschlange.
+  static const sendTimeout = Duration(seconds: 30);
+
   SettingsRepositoryImpl(this._prefs, this._firestoreDataSource, this._userId,
-      [this._profileId]);
+      [this._profileId,
+      SettingsSyncQueue? syncQueue,
+      DateTime Function()? clock])
+      : _queue = syncQueue ?? SettingsSyncQueue(_prefs),
+        _clock = clock ?? DateTime.now;
+
+  bool get _isGuest => _userId == 'local' || _userId.isEmpty;
+
+  /// Schlüssel der Warteschlange (`pending_settings_<uid>[_<profil>]`).
+  String get _pendingKey => SettingsSyncQueue.keyFor(_userId, _profileId);
 
   String get _profileSuffix =>
       (_profileId == null || _profileId == 'default') ? '' : '_$_profileId';
@@ -100,7 +125,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
     logger.i(
         '[SettingsRepository] setTargetWeeklyHours for user $_userId: $hours');
     await _prefs.setDouble(_targetHoursKey, hours);
-    _syncToFirestore({'weeklyTargetHours': hours});
+    await _enqueue({'weeklyTargetHours': hours});
   }
 
   @override
@@ -122,7 +147,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
   Future<void> setWorkdays(List<int> days) async {
     logger.i('[SettingsRepository] setWorkdays for user $_userId: $days');
     await _prefs.setString(_workdaysKey, days.join(','));
-    _syncToFirestore({'workdays': days});
+    await _enqueue({'workdays': days});
   }
 
   @override
@@ -143,7 +168,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
     logger.i(
         '[SettingsRepository] setVacationDaysPerYear for user $_userId: $days');
     await _prefs.setInt(_vacationDaysKey, days);
-    _syncToFirestore({'vacationDaysPerYear': days});
+    await _enqueue({'vacationDaysPerYear': days});
   }
 
   @override
@@ -153,7 +178,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<void> setShowWorkLocationOnDashboard(bool value) async {
     await _prefs.setBool(_showWorkLocationKey, value);
-    _syncToFirestore({'showWorkLocationOnDashboard': value});
+    await _enqueue({'showWorkLocationOnDashboard': value});
   }
 
   @override
@@ -163,7 +188,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<void> setShowHomeOfficeOnDashboard(bool value) async {
     await _prefs.setBool(_showHomeOfficeKey, value);
-    _syncToFirestore({'showHomeOfficeOnDashboard': value});
+    await _enqueue({'showHomeOfficeOnDashboard': value});
   }
 
   bool? _readBool(String key) {
@@ -175,26 +200,65 @@ class SettingsRepositoryImpl implements SettingsRepository {
     }
   }
 
-  /// Beim Login: Firestore-Einstellungen in SharedPreferences übernehmen.
-  /// Nur weeklyTargetHours, workdays, vacationDaysPerYear, bundesland und die
-  /// Dashboard-Anzeige (#526) werden synchronisiert — Benachrichtigungen sind
-  /// gerätespezifisch.
+  /// Beim Start bzw. Login: Server-Einstellungen in die SharedPreferences
+  /// übernehmen. Nur weeklyTargetHours, workdays, vacationDaysPerYear,
+  /// bundesland und die Dashboard-Anzeige (#526) werden abgeglichen —
+  /// Benachrichtigungen sind gerätespezifisch.
+  ///
+  /// **Startregel (#597):** Felder mit einer noch nicht gespeicherten lokalen
+  /// Änderung (Warteschlange) behalten den lokalen Wert; danach wird die
+  /// Warteschlange gesendet. So gewinnt eine ungesicherte Änderung gegen den
+  /// Serverstand.
   ///
   /// Liefert `true`, wenn sich dadurch das Bundesland oder die
   /// Dashboard-Anzeige geändert hat (damit die UI neu laden kann, siehe #279).
   Future<bool> syncFromFirestore() async {
-    if (_userId == 'local' || _userId.isEmpty) return false;
+    if (_isGuest) return false;
+    var changed = false;
     try {
-      final before = getBundesland();
-      final displayBefore =
-          (getShowWorkLocationOnDashboard(), getShowHomeOfficeOnDashboard());
+      final since = _queue.sequence;
       final data = await _firestoreDataSource.getSettings(_userId,
           profileId: _profileId);
-      if (data == null) return false;
-      if (data['weeklyTargetHours'] != null) {
-        await _prefs.setDouble(
-            _targetHoursKey, (data['weeklyTargetHours'] as num).toDouble());
+      if (data != null) {
+        changed = await _applyServerSettings(data, since: since);
+        logger.i('[SettingsRepository] Einstellungen vom Server geladen.');
       }
+    } catch (e, st) {
+      if (isExpectedLoadFailure(e)) {
+        logger.i('[SettingsRepository] Server-Einstellungen nicht geladen: '
+            '${errorLabel(e)}');
+      } else {
+        logger.w(
+            '[SettingsRepository] Server-Einstellungen nicht geladen: '
+            '${errorLabel(e)}',
+            stackTrace: st);
+      }
+    }
+    if (_queue.pending(_pendingKey).isNotEmpty) unawaited(flush());
+    return changed;
+  }
+
+  /// Übernimmt [data] (Form wie `GET /api/settings`) für alle Felder ohne
+  /// ausstehende lokale Änderung. Ebenso übersprungen werden Felder, die
+  /// nach dem Zählerstand [since] (vor dem Abruf) geändert wurden: deren
+  /// Änderung kann während des Abrufs schon gesendet worden sein, [data] wäre
+  /// dann älter. Liefert `true`, wenn sich Bundesland oder Dashboard-Anzeige
+  /// geändert haben.
+  Future<bool> _applyServerSettings(Map<String, dynamic> data,
+      {required int since}) async {
+    final pending = _queue.pending(_pendingKey);
+    bool keepLocal(String field) =>
+        pending.containsKey(field) ||
+        _queue.changedSince(_pendingKey, field, since);
+
+    final before = getBundesland();
+    final displayBefore =
+        (getShowWorkLocationOnDashboard(), getShowHomeOfficeOnDashboard());
+    if (!keepLocal('weeklyTargetHours') && data['weeklyTargetHours'] is num) {
+      await _prefs.setDouble(
+          _targetHoursKey, (data['weeklyTargetHours'] as num).toDouble());
+    }
+    if (!keepLocal('workdays')) {
       if (data['workdays'] != null) {
         final days =
             (data['workdays'] as List).map((e) => (e as num).toInt()).toList();
@@ -206,31 +270,30 @@ class SettingsRepositoryImpl implements SettingsRepository {
           List.generate(legacyCount.clamp(0, 7), (i) => i + 1).join(','),
         );
       }
-      final vacation = data['vacationDaysPerYear'];
-      if (vacation is num &&
-          vacation == vacation.toInt() &&
-          vacation >= 0 &&
-          vacation <= maxVacationDaysPerYear) {
-        await _prefs.setInt(_vacationDaysKey, vacation.toInt());
-      }
-      await _syncBundeslandFromRemote(data['bundesland']);
-      // GET liefert konkrete Werte; Fremdtypen/fehlend ignorieren.
-      final showLocation = data['showWorkLocationOnDashboard'];
-      if (showLocation is bool) {
-        await _prefs.setBool(_showWorkLocationKey, showLocation);
-      }
-      final showHomeOffice = data['showHomeOfficeOnDashboard'];
-      if (showHomeOffice is bool) {
-        await _prefs.setBool(_showHomeOfficeKey, showHomeOffice);
-      }
-      logger.i('[SettingsRepository] Einstellungen von Firestore geladen.');
-      final displayAfter =
-          (getShowWorkLocationOnDashboard(), getShowHomeOfficeOnDashboard());
-      return getBundesland() != before || displayAfter != displayBefore;
-    } catch (e) {
-      logger.w('[SettingsRepository] Firestore-Import fehlgeschlagen: $e');
-      return false;
     }
+    final vacation = data['vacationDaysPerYear'];
+    if (!keepLocal('vacationDaysPerYear') &&
+        vacation is num &&
+        vacation == vacation.toInt() &&
+        vacation >= 0 &&
+        vacation <= maxVacationDaysPerYear) {
+      await _prefs.setInt(_vacationDaysKey, vacation.toInt());
+    }
+    if (!keepLocal('bundesland')) {
+      await _syncBundeslandFromRemote(data['bundesland']);
+    }
+    // GET liefert konkrete Werte; Fremdtypen/fehlend ignorieren.
+    final showLocation = data['showWorkLocationOnDashboard'];
+    if (!keepLocal('showWorkLocationOnDashboard') && showLocation is bool) {
+      await _prefs.setBool(_showWorkLocationKey, showLocation);
+    }
+    final showHomeOffice = data['showHomeOfficeOnDashboard'];
+    if (!keepLocal('showHomeOfficeOnDashboard') && showHomeOffice is bool) {
+      await _prefs.setBool(_showHomeOfficeKey, showHomeOffice);
+    }
+    final displayAfter =
+        (getShowWorkLocationOnDashboard(), getShowHomeOfficeOnDashboard());
+    return getBundesland() != before || displayAfter != displayBefore;
   }
 
   Future<void> _syncBundeslandFromRemote(Object? remote) async {
@@ -253,9 +316,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
     final legacy = getBundesland();
     if (legacy != null) {
       await _prefs.setString(_bundeslandKey, legacy.name);
-      await _firestoreDataSource.saveSettings(
-          _userId, {'bundesland': legacy.name},
-          profileId: _profileId);
+      await _enqueue({'bundesland': legacy.name});
     }
   }
 
@@ -267,12 +328,106 @@ class SettingsRepositoryImpl implements SettingsRepository {
     }
   }
 
-  void _syncToFirestore(Map<String, dynamic> data) {
-    if (_userId == 'local' || _userId.isEmpty) return;
-    _firestoreDataSource
-        .saveSettings(_userId, data, profileId: _profileId)
-        .catchError((e) =>
-            logger.w('[SettingsRepository] Firestore-Sync fehlgeschlagen: $e'));
+  /// Trägt eine Änderung in die Warteschlange ein und stößt das Senden an,
+  /// ohne darauf zu warten (Gast: nur lokal).
+  Future<void> _enqueue(Map<String, Object?> fields) async {
+    if (_isGuest) return;
+    await _queue.add(_pendingKey, fields);
+    unawaited(flush());
+  }
+
+  /// Sendet die Warteschlange (#597): serialisiert je Nutzer und Profil, als
+  /// **ein** `PATCH` mit allen ausstehenden Feldern. Wirft nie; Fehler bleiben
+  /// in der Warteschlange (Netz, Server) bzw. werden verworfen (vom Server
+  /// abgelehnt, 4xx).
+  Future<void> flush() {
+    if (_isGuest) return Future.value();
+    return _queue.run(_pendingKey, _sendOnce);
+  }
+
+  @override
+  Future<void>? whenSynced({Duration timeout = const Duration(seconds: 5)}) {
+    if (_isGuest ||
+        (!_queue.isRunning(_pendingKey) &&
+            _queue.pending(_pendingKey).isEmpty)) {
+      return null;
+    }
+    return flush().timeout(timeout, onTimeout: () {
+      logger.i('[SettingsRepository] Einstellungen nach '
+          '${timeout.inSeconds} s noch nicht gespeichert');
+    });
+  }
+
+  /// Ein Sendeversuch. `true` = weitermachen (gespeichert oder abgelehntes
+  /// Feld verworfen), `false` = später erneut (Netz-/Serverfehler).
+  Future<bool> _sendOnce() async {
+    final fields = _queue.pending(_pendingKey);
+    if (fields.isEmpty) return false;
+    // Bezugstag nur bei Änderungen, die das Soll betreffen (Soll-Historie im
+    // Backend, #536).
+    final affectsTarget = fields.containsKey('weeklyTargetHours') ||
+        fields.containsKey('workdays');
+    try {
+      await _firestoreDataSource
+          .patchSettings(_userId, fields,
+              profileId: _profileId,
+              effectiveDate: affectsTarget ? _clock() : null)
+          .timeout(sendTimeout);
+      await _queue.removeIfUnchanged(_pendingKey, fields);
+      logger.i('[SettingsRepository] Einstellungen gespeichert '
+          '(${fields.keys.join(', ')})');
+      _queue.onSynced?.call();
+      return true;
+    } catch (e, st) {
+      if (e is ApiException && isRejectedSettingsStatus(e.statusCode)) {
+        await _discardRejected(e, fields);
+        return true;
+      }
+      if (isExpectedLoadFailure(e)) {
+        logger.i('[SettingsRepository] Einstellungen nicht gespeichert, '
+            'später erneut: ${errorLabel(e)}');
+      } else {
+        logger.e(
+            '[SettingsRepository] Einstellungen nicht gespeichert, '
+            'später erneut: ${errorLabel(e)}',
+            stackTrace: st);
+      }
+      return false;
+    }
+  }
+
+  /// Der Server hat den Patch abgelehnt (4xx): ein erneutes Senden würde
+  /// wieder scheitern. Verworfen wird das gemeldete Feld (`field` der
+  /// Problem-Details), sonst der ganze Patch; danach gilt lokal wieder der
+  /// Serverwert. Nur `logger.i` mit Status und Code, keine Werte.
+  Future<void> _discardRejected(
+      ApiException e, Map<String, Object?> sent) async {
+    final field = e.field?.toLowerCase();
+    final match = field == null
+        ? null
+        : sent.keys.where((k) => k.toLowerCase() == field).firstOrNull;
+    final rejected = match == null ? sent : {match: sent[match]};
+    logger.i('[SettingsRepository] Einstellungen vom Server abgelehnt '
+        '(${errorLabel(e)}, ${e.code ?? '-'}), verworfen: '
+        '${rejected.keys.join(', ')}');
+    await _queue.removeIfUnchanged(_pendingKey, rejected);
+    try {
+      final since = _queue.sequence;
+      final data = await _firestoreDataSource.getSettings(_userId,
+          profileId: _profileId);
+      if (data != null) await _applyServerSettings(data, since: since);
+    } catch (err, st) {
+      if (isExpectedLoadFailure(err)) {
+        logger.i('[SettingsRepository] Serverstand nach Ablehnung nicht '
+            'geladen: ${errorLabel(err)}');
+      } else {
+        logger.e(
+            '[SettingsRepository] Serverstand nach Ablehnung nicht geladen: '
+            '${errorLabel(err)}',
+            stackTrace: st);
+      }
+    }
+    _queue.onServerStateApplied?.call();
   }
 
   @override
@@ -390,7 +545,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
     } else {
       await _prefs.setString(_bundeslandKey, bundesland.name);
     }
-    _syncToFirestore({'bundesland': bundesland?.name ?? ''});
+    await _enqueue({'bundesland': bundesland?.name ?? ''});
   }
 
   @override
@@ -467,3 +622,14 @@ class SettingsRepositoryImpl implements SettingsRepository {
     await _prefs.setString(_localeKey, locale);
   }
 }
+
+/// Status, bei denen der Server eine Einstellungs-Änderung abgelehnt hat und
+/// ein erneutes Senden nicht hilft (#597): 4xx außer 401 (Anmeldung),
+/// 408 (Zeitüberschreitung) und 429 (zu viele Anfragen), die vorübergehend
+/// sind.
+bool isRejectedSettingsStatus(int status) =>
+    status >= 400 &&
+    status < 500 &&
+    status != 401 &&
+    status != 408 &&
+    status != 429;

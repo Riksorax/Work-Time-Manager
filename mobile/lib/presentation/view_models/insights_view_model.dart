@@ -4,6 +4,8 @@ import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/network_error.dart';
 
 import '../../core/providers/providers.dart' as core_providers;
+import 'settings_synced.dart';
+import '../../core/providers/settings_sync_provider.dart';
 import '../../core/providers/today_provider.dart';
 import '../state/insights_state.dart';
 import '../state/reports_state.dart' show ReportsLoadFailure;
@@ -35,6 +37,10 @@ class InsightsViewModel extends Notifier<InsightsState> {
     _gen++;
     _requested = false;
     ref.watch(core_providers.analyticsRepositoryProvider);
+    // Einstellungen gespeichert (#597): Tagessoll geändert, neu laden.
+    ref.listen<int>(settingsRevisionProvider, (_, __) {
+      if (_requested) loadInsights();
+    });
     return InsightsState.initial();
   }
 
@@ -60,6 +66,12 @@ class InsightsViewModel extends Notifier<InsightsState> {
     final today = ref.read(todayProvider);
 
     try {
+      // Gerade geänderte Einstellungen erst speichern lassen (#597).
+      final settingsSaved = settingsSyncWait(ref);
+      if (settingsSaved != null) {
+        await settingsSaved;
+        if (stale()) return;
+      }
       final report = await repository.insights(today);
       if (stale()) return;
       state = state.copyWith(

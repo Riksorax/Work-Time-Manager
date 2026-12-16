@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,10 +26,14 @@ import '../../support/reported_logs.dart';
 // bleiben. Scheitert das Löschen, bleibt alles. Ohne Datum/Zeitzone (feste
 // Tage, keine Uhr).
 
+/// Ohne Netz: Änderungen bleiben in der Warteschlange (`pending_settings_…`,
+/// #597) und müssen beim Löschen ebenfalls verschwinden.
 class _Firestore extends Fake implements FirestoreDataSource {
   @override
-  Future<void> saveSettings(String userId, Map<String, dynamic> settings,
-      {String? profileId}) async {}
+  Future<Map<String, dynamic>?> patchSettings(
+          String userId, Map<String, dynamic> fields,
+          {String? profileId, DateTime? effectiveDate}) async =>
+      throw const SocketException('offline');
 }
 
 /// Auth-Repository, dessen Löschen gelingt, scheitert oder (abgebrochene
@@ -84,6 +90,9 @@ Future<void> _seedUser(SharedPreferences prefs, String uid) async {
     await settings.setBundesland(Bundesland.bayern);
     await settings.setShowWorkLocationOnDashboard(true);
     await settings.setShowHomeOfficeOnDashboard(false);
+    // Sendeversuch abwarten: scheitert ohne Netz, die Änderungen bleiben
+    // ausstehend.
+    await settings.whenSynced();
     await prefs.setInt(
         FirebaseOvertimeRepositoryImpl.minutesKeyFor(
             userId: uid, profileId: profile),
@@ -189,6 +198,10 @@ void main() {
       expect(after['use_24_hour_format'], false);
       expect(after['local_overtime_minutes'], 30);
       expect(after['work_location_history_local'], isNotNull);
+      // Warteschlange (#597): der andere Nutzer behält seine, Gast hat keine.
+      expect(after['pending_settings_${_b}_p1'], isNotNull);
+      expect(after.keys.where((k) => k.startsWith('pending_settings_local')),
+          isEmpty);
     });
 
     test('UID als Präfix einer anderen UID trifft diese nicht', () {

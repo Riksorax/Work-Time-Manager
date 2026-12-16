@@ -149,6 +149,9 @@ class NoOpSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> setShowHomeOfficeOnDashboard(bool value) async {}
+  @override
+  Future<void>? whenSynced({Duration timeout = const Duration(seconds: 5)}) =>
+      null;
 }
 
 class SettingsViewModel extends Notifier<AsyncValue<SettingsState>> {

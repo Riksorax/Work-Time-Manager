@@ -536,4 +536,16 @@ class MockSettingsRepository extends _i1.Mock
         returnValue: _i4.Future<void>.value(),
         returnValueForMissingStub: _i4.Future<void>.value(),
       ) as _i4.Future<void>);
+
+  @override
+  _i4.Future<void>? whenSynced(
+          {Duration? timeout = const Duration(seconds: 5)}) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #whenSynced,
+          [],
+          {#timeout: timeout},
+        ),
+        returnValueForMissingStub: _i4.Future<void>.value(),
+      ) as _i4.Future<void>?);
 }

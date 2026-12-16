@@ -90,6 +90,9 @@ class _FakeSettingsRepository implements SettingsRepository {
   @override
   Future<void> setShowHomeOfficeOnDashboard(bool value) async {}
   @override
+  Future<void>? whenSynced({Duration timeout = const Duration(seconds: 5)}) =>
+      null;
+  @override
   AppThemeMode getThemeMode() => AppThemeMode.system;
   @override
   Future<void> setThemeMode(AppThemeMode mode) async {}

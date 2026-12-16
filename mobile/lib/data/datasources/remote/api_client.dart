@@ -170,6 +170,45 @@ class ApiClient {
       _fail('putSettings', res);
   }
 
+  /// Teil-Update der Einstellungen (#597): `PATCH /api/settings`. Das
+  /// Backend merged nur die gesendeten Felder (kein Lesen vorher), zwei
+  /// Änderungen verschiedener Felder überschreiben sich also nicht.
+  /// [effectiveDate] ist der lokale Kalendertag der Änderung (`yyyy-MM-dd`,
+  /// nur Kalenderfelder). Liefert die vollständigen Einstellungen nach dem
+  /// Merge (Form wie [getSettings]).
+  ///
+  /// Fehler werfen [ApiException] mit `code`/`field` aus den Problem-Details
+  /// und werden hier **nicht** geloggt: der Body kann Einstellungswerte
+  /// enthalten, und ob ein Fehler erwartbar ist, entscheidet der Aufrufer
+  /// (`SettingsRepositoryImpl`).
+  Future<Map<String, dynamic>> patchSettings(Map<String, dynamic> fields,
+      {String? profileId, DateTime? effectiveDate}) async {
+    const op = 'patchSettings';
+    final res = await _http.patch(
+      _uri('/settings', profileId),
+      headers: await _headers(op),
+      body: jsonEncode({
+        ...fields,
+        if (effectiveDate != null) 'effectiveDate': localDayKey(effectiveDate),
+      }),
+    );
+    if (res.statusCode == 200) {
+      return jsonDecode(res.body) as Map<String, dynamic>;
+    }
+    String? problem(String key) {
+      try {
+        final json = jsonDecode(res.body);
+        final value = json is Map ? json[key] : null;
+        return value is String ? value : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    throw ApiException(op, res.statusCode,
+        code: problem('code'), field: problem('field'));
+  }
+
   // ── Reports (Roh-JSON; Zeiten in ms) ──────────────────────────────────────
 
   Future<Map<String, dynamic>> getDailyReport(int year, int month, int day,

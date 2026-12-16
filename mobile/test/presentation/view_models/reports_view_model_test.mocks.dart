@@ -3,21 +3,29 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i4;
+import 'dart:async' as _i9;
 
 import 'package:flutter_work_time/data/datasources/remote/api_client.dart'
-    as _i9;
-import 'package:flutter_work_time/data/models/work_entry_model.dart' as _i10;
-import 'package:flutter_work_time/domain/entities/app_theme_mode.dart' as _i6;
-import 'package:flutter_work_time/domain/entities/bundesland.dart' as _i8;
+    as _i14;
+import 'package:flutter_work_time/data/models/work_entry_model.dart' as _i15;
+import 'package:flutter_work_time/domain/entities/app_theme_mode.dart' as _i11;
+import 'package:flutter_work_time/domain/entities/bundesland.dart' as _i13;
+import 'package:flutter_work_time/domain/entities/home_office_report.dart'
+    as _i6;
+import 'package:flutter_work_time/domain/entities/insights_report.dart' as _i7;
+import 'package:flutter_work_time/domain/entities/trend_report.dart' as _i4;
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart'
     as _i2;
-import 'package:flutter_work_time/domain/repositories/settings_repository.dart'
+import 'package:flutter_work_time/domain/entities/yearly_comparison.dart'
     as _i5;
-import 'package:flutter_work_time/domain/repositories/work_repository.dart'
+import 'package:flutter_work_time/domain/entities/yearly_leave_report.dart'
     as _i3;
+import 'package:flutter_work_time/domain/repositories/settings_repository.dart'
+    as _i10;
+import 'package:flutter_work_time/domain/repositories/work_repository.dart'
+    as _i8;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i7;
+import 'package:mockito/src/dummies.dart' as _i12;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -45,44 +53,98 @@ class _FakeWorkEntryEntity_0 extends _i1.SmartFake
         );
 }
 
+class _FakeYearlyLeaveReport_1 extends _i1.SmartFake
+    implements _i3.YearlyLeaveReport {
+  _FakeYearlyLeaveReport_1(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
+class _FakeTrendReport_2 extends _i1.SmartFake implements _i4.TrendReport {
+  _FakeTrendReport_2(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
+class _FakeYearlyComparison_3 extends _i1.SmartFake
+    implements _i5.YearlyComparison {
+  _FakeYearlyComparison_3(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
+class _FakeHomeOfficeReport_4 extends _i1.SmartFake
+    implements _i6.HomeOfficeReport {
+  _FakeHomeOfficeReport_4(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
+class _FakeInsightsReport_5 extends _i1.SmartFake
+    implements _i7.InsightsReport {
+  _FakeInsightsReport_5(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
 /// A class which mocks [WorkRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockWorkRepository extends _i1.Mock implements _i3.WorkRepository {
+class MockWorkRepository extends _i1.Mock implements _i8.WorkRepository {
   MockWorkRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i4.Future<_i2.WorkEntryEntity> getWorkEntry(DateTime? date) =>
+  _i9.Future<_i2.WorkEntryEntity> getWorkEntry(DateTime? date) =>
       (super.noSuchMethod(
         Invocation.method(
           #getWorkEntry,
           [date],
         ),
         returnValue:
-            _i4.Future<_i2.WorkEntryEntity>.value(_FakeWorkEntryEntity_0(
+            _i9.Future<_i2.WorkEntryEntity>.value(_FakeWorkEntryEntity_0(
           this,
           Invocation.method(
             #getWorkEntry,
             [date],
           ),
         )),
-      ) as _i4.Future<_i2.WorkEntryEntity>);
+      ) as _i9.Future<_i2.WorkEntryEntity>);
 
   @override
-  _i4.Future<void> saveWorkEntry(_i2.WorkEntryEntity? entry) =>
+  _i9.Future<void> saveWorkEntry(_i2.WorkEntryEntity? entry) =>
       (super.noSuchMethod(
         Invocation.method(
           #saveWorkEntry,
           [entry],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
-  _i4.Future<List<_i2.WorkEntryEntity>> getWorkEntriesForMonth(
+  _i9.Future<List<_i2.WorkEntryEntity>> getWorkEntriesForMonth(
     int? year,
     int? month,
   ) =>
@@ -94,48 +156,48 @@ class MockWorkRepository extends _i1.Mock implements _i3.WorkRepository {
             month,
           ],
         ),
-        returnValue: _i4.Future<List<_i2.WorkEntryEntity>>.value(
+        returnValue: _i9.Future<List<_i2.WorkEntryEntity>>.value(
             <_i2.WorkEntryEntity>[]),
-      ) as _i4.Future<List<_i2.WorkEntryEntity>>);
+      ) as _i9.Future<List<_i2.WorkEntryEntity>>);
 
   @override
-  _i4.Future<void> deleteWorkEntry(String? entryId) => (super.noSuchMethod(
+  _i9.Future<void> deleteWorkEntry(String? entryId) => (super.noSuchMethod(
         Invocation.method(
           #deleteWorkEntry,
           [entryId],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 }
 
 /// A class which mocks [SettingsRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockSettingsRepository extends _i1.Mock
-    implements _i5.SettingsRepository {
+    implements _i10.SettingsRepository {
   MockSettingsRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i6.AppThemeMode getThemeMode() => (super.noSuchMethod(
+  _i11.AppThemeMode getThemeMode() => (super.noSuchMethod(
         Invocation.method(
           #getThemeMode,
           [],
         ),
-        returnValue: _i6.AppThemeMode.system,
-      ) as _i6.AppThemeMode);
+        returnValue: _i11.AppThemeMode.system,
+      ) as _i11.AppThemeMode);
 
   @override
-  _i4.Future<void> setThemeMode(_i6.AppThemeMode? mode) => (super.noSuchMethod(
+  _i9.Future<void> setThemeMode(_i11.AppThemeMode? mode) => (super.noSuchMethod(
         Invocation.method(
           #setThemeMode,
           [mode],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   double getTargetWeeklyHours() => (super.noSuchMethod(
@@ -147,14 +209,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as double);
 
   @override
-  _i4.Future<void> setTargetWeeklyHours(double? hours) => (super.noSuchMethod(
+  _i9.Future<void> setTargetWeeklyHours(double? hours) => (super.noSuchMethod(
         Invocation.method(
           #setTargetWeeklyHours,
           [hours],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   List<int> getWorkdays() => (super.noSuchMethod(
@@ -166,14 +228,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as List<int>);
 
   @override
-  _i4.Future<void> setWorkdays(List<int>? days) => (super.noSuchMethod(
+  _i9.Future<void> setWorkdays(List<int>? days) => (super.noSuchMethod(
         Invocation.method(
           #setWorkdays,
           [days],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool hasAcceptedTermsOfService() => (super.noSuchMethod(
@@ -185,15 +247,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setAcceptedTermsOfService(bool? accepted) =>
+  _i9.Future<void> setAcceptedTermsOfService(bool? accepted) =>
       (super.noSuchMethod(
         Invocation.method(
           #setAcceptedTermsOfService,
           [accepted],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool hasAcceptedPrivacyPolicy() => (super.noSuchMethod(
@@ -205,15 +267,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setAcceptedPrivacyPolicy(bool? accepted) =>
+  _i9.Future<void> setAcceptedPrivacyPolicy(bool? accepted) =>
       (super.noSuchMethod(
         Invocation.method(
           #setAcceptedPrivacyPolicy,
           [accepted],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool getNotificationsEnabled() => (super.noSuchMethod(
@@ -225,15 +287,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setNotificationsEnabled(bool? enabled) =>
+  _i9.Future<void> setNotificationsEnabled(bool? enabled) =>
       (super.noSuchMethod(
         Invocation.method(
           #setNotificationsEnabled,
           [enabled],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   String getNotificationTime() => (super.noSuchMethod(
@@ -241,7 +303,7 @@ class MockSettingsRepository extends _i1.Mock
           #getNotificationTime,
           [],
         ),
-        returnValue: _i7.dummyValue<String>(
+        returnValue: _i12.dummyValue<String>(
           this,
           Invocation.method(
             #getNotificationTime,
@@ -251,14 +313,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as String);
 
   @override
-  _i4.Future<void> setNotificationTime(String? time) => (super.noSuchMethod(
+  _i9.Future<void> setNotificationTime(String? time) => (super.noSuchMethod(
         Invocation.method(
           #setNotificationTime,
           [time],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   List<int> getNotificationDays() => (super.noSuchMethod(
@@ -270,14 +332,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as List<int>);
 
   @override
-  _i4.Future<void> setNotificationDays(List<int>? days) => (super.noSuchMethod(
+  _i9.Future<void> setNotificationDays(List<int>? days) => (super.noSuchMethod(
         Invocation.method(
           #setNotificationDays,
           [days],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool getNotifyWorkStart() => (super.noSuchMethod(
@@ -289,14 +351,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setNotifyWorkStart(bool? enabled) => (super.noSuchMethod(
+  _i9.Future<void> setNotifyWorkStart(bool? enabled) => (super.noSuchMethod(
         Invocation.method(
           #setNotifyWorkStart,
           [enabled],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool getNotifyWorkEnd() => (super.noSuchMethod(
@@ -308,14 +370,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setNotifyWorkEnd(bool? enabled) => (super.noSuchMethod(
+  _i9.Future<void> setNotifyWorkEnd(bool? enabled) => (super.noSuchMethod(
         Invocation.method(
           #setNotifyWorkEnd,
           [enabled],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool getNotifyBreaks() => (super.noSuchMethod(
@@ -327,25 +389,25 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setNotifyBreaks(bool? enabled) => (super.noSuchMethod(
+  _i9.Future<void> setNotifyBreaks(bool? enabled) => (super.noSuchMethod(
         Invocation.method(
           #setNotifyBreaks,
           [enabled],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
-  _i4.Future<void> setBundesland(_i8.Bundesland? bundesland) =>
+  _i9.Future<void> setBundesland(_i13.Bundesland? bundesland) =>
       (super.noSuchMethod(
         Invocation.method(
           #setBundesland,
           [bundesland],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool getWarnOnOvertimeThreshold() => (super.noSuchMethod(
@@ -357,15 +419,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setWarnOnOvertimeThreshold(bool? enabled) =>
+  _i9.Future<void> setWarnOnOvertimeThreshold(bool? enabled) =>
       (super.noSuchMethod(
         Invocation.method(
           #setWarnOnOvertimeThreshold,
           [enabled],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   double getOvertimeThresholdHours() => (super.noSuchMethod(
@@ -377,15 +439,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as double);
 
   @override
-  _i4.Future<void> setOvertimeThresholdHours(double? hours) =>
+  _i9.Future<void> setOvertimeThresholdHours(double? hours) =>
       (super.noSuchMethod(
         Invocation.method(
           #setOvertimeThresholdHours,
           [hours],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool getWarnOnUndertimeThreshold() => (super.noSuchMethod(
@@ -397,15 +459,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setWarnOnUndertimeThreshold(bool? enabled) =>
+  _i9.Future<void> setWarnOnUndertimeThreshold(bool? enabled) =>
       (super.noSuchMethod(
         Invocation.method(
           #setWarnOnUndertimeThreshold,
           [enabled],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   double getUndertimeThresholdHours() => (super.noSuchMethod(
@@ -417,15 +479,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as double);
 
   @override
-  _i4.Future<void> setUndertimeThresholdHours(double? hours) =>
+  _i9.Future<void> setUndertimeThresholdHours(double? hours) =>
       (super.noSuchMethod(
         Invocation.method(
           #setUndertimeThresholdHours,
           [hours],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool getUse24HourFormat() => (super.noSuchMethod(
@@ -437,24 +499,24 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setUse24HourFormat(bool? use24Hour) => (super.noSuchMethod(
+  _i9.Future<void> setUse24HourFormat(bool? use24Hour) => (super.noSuchMethod(
         Invocation.method(
           #setUse24HourFormat,
           [use24Hour],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
-  _i4.Future<void> setTimezoneOverride(String? timezone) => (super.noSuchMethod(
+  _i9.Future<void> setTimezoneOverride(String? timezone) => (super.noSuchMethod(
         Invocation.method(
           #setTimezoneOverride,
           [timezone],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   String getLocale() => (super.noSuchMethod(
@@ -462,7 +524,7 @@ class MockSettingsRepository extends _i1.Mock
           #getLocale,
           [],
         ),
-        returnValue: _i7.dummyValue<String>(
+        returnValue: _i12.dummyValue<String>(
           this,
           Invocation.method(
             #getLocale,
@@ -472,14 +534,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as String);
 
   @override
-  _i4.Future<void> setLocale(String? locale) => (super.noSuchMethod(
+  _i9.Future<void> setLocale(String? locale) => (super.noSuchMethod(
         Invocation.method(
           #setLocale,
           [locale],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   int getVacationDaysPerYear() => (super.noSuchMethod(
@@ -491,14 +553,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as int);
 
   @override
-  _i4.Future<void> setVacationDaysPerYear(int? days) => (super.noSuchMethod(
+  _i9.Future<void> setVacationDaysPerYear(int? days) => (super.noSuchMethod(
         Invocation.method(
           #setVacationDaysPerYear,
           [days],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool getShowWorkLocationOnDashboard() => (super.noSuchMethod(
@@ -510,15 +572,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setShowWorkLocationOnDashboard(bool? value) =>
+  _i9.Future<void> setShowWorkLocationOnDashboard(bool? value) =>
       (super.noSuchMethod(
         Invocation.method(
           #setShowWorkLocationOnDashboard,
           [value],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
   bool getShowHomeOfficeOnDashboard() => (super.noSuchMethod(
@@ -530,27 +592,39 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i4.Future<void> setShowHomeOfficeOnDashboard(bool? value) =>
+  _i9.Future<void> setShowHomeOfficeOnDashboard(bool? value) =>
       (super.noSuchMethod(
         Invocation.method(
           #setShowHomeOfficeOnDashboard,
           [value],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
+
+  @override
+  _i9.Future<void>? whenSynced(
+          {Duration? timeout = const Duration(seconds: 5)}) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #whenSynced,
+          [],
+          {#timeout: timeout},
+        ),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>?);
 }
 
 /// A class which mocks [ApiClient].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockApiClient extends _i1.Mock implements _i9.ApiClient {
+class MockApiClient extends _i1.Mock implements _i14.ApiClient {
   MockApiClient() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i4.Future<List<_i10.WorkEntryModel>> getWorkEntriesForMonth(
+  _i9.Future<List<_i15.WorkEntryModel>> getWorkEntriesForMonth(
     int? year,
     int? month, {
     String? profileId,
@@ -564,12 +638,12 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i4.Future<List<_i10.WorkEntryModel>>.value(
-            <_i10.WorkEntryModel>[]),
-      ) as _i4.Future<List<_i10.WorkEntryModel>>);
+        returnValue: _i9.Future<List<_i15.WorkEntryModel>>.value(
+            <_i15.WorkEntryModel>[]),
+      ) as _i9.Future<List<_i15.WorkEntryModel>>);
 
   @override
-  _i4.Future<_i10.WorkEntryModel?> getWorkEntry(
+  _i9.Future<_i15.WorkEntryModel?> getWorkEntry(
     int? year,
     int? month,
     int? day, {
@@ -585,12 +659,12 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i4.Future<_i10.WorkEntryModel?>.value(),
-      ) as _i4.Future<_i10.WorkEntryModel?>);
+        returnValue: _i9.Future<_i15.WorkEntryModel?>.value(),
+      ) as _i9.Future<_i15.WorkEntryModel?>);
 
   @override
-  _i4.Future<void> saveWorkEntry(
-    _i10.WorkEntryModel? model, {
+  _i9.Future<void> saveWorkEntry(
+    _i15.WorkEntryModel? model, {
     String? profileId,
   }) =>
       (super.noSuchMethod(
@@ -599,12 +673,12 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           [model],
           {#profileId: profileId},
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
-  _i4.Future<void> deleteWorkEntry(
+  _i9.Future<void> deleteWorkEntry(
     int? year,
     int? month,
     int? day, {
@@ -620,12 +694,12 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
-  _i4.Future<({DateTime? lastUpdated, int minutes})> getOvertime(
+  _i9.Future<({DateTime? lastUpdated, int minutes})> getOvertime(
           {String? profileId}) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -633,12 +707,12 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           [],
           {#profileId: profileId},
         ),
-        returnValue: _i4.Future<({DateTime? lastUpdated, int minutes})>.value(
+        returnValue: _i9.Future<({DateTime? lastUpdated, int minutes})>.value(
             (lastUpdated: null, minutes: 0)),
-      ) as _i4.Future<({DateTime? lastUpdated, int minutes})>);
+      ) as _i9.Future<({DateTime? lastUpdated, int minutes})>);
 
   @override
-  _i4.Future<void> saveOvertime(
+  _i9.Future<void> saveOvertime(
     int? minutes, {
     String? profileId,
     bool? keepLastUpdated = false,
@@ -652,23 +726,23 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
             #keepLastUpdated: keepLastUpdated,
           },
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
-  _i4.Future<Map<String, dynamic>?> getSettings({String? profileId}) =>
+  _i9.Future<Map<String, dynamic>?> getSettings({String? profileId}) =>
       (super.noSuchMethod(
         Invocation.method(
           #getSettings,
           [],
           {#profileId: profileId},
         ),
-        returnValue: _i4.Future<Map<String, dynamic>?>.value(),
-      ) as _i4.Future<Map<String, dynamic>?>);
+        returnValue: _i9.Future<Map<String, dynamic>?>.value(),
+      ) as _i9.Future<Map<String, dynamic>?>);
 
   @override
-  _i4.Future<void> putSettings(
+  _i9.Future<void> putSettings(
     Map<String, dynamic>? settings, {
     String? profileId,
   }) =>
@@ -678,12 +752,31 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           [settings],
           {#profileId: profileId},
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
 
   @override
-  _i4.Future<Map<String, dynamic>> getDailyReport(
+  _i9.Future<Map<String, dynamic>> patchSettings(
+    Map<String, dynamic>? fields, {
+    String? profileId,
+    DateTime? effectiveDate,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #patchSettings,
+          [fields],
+          {
+            #profileId: profileId,
+            #effectiveDate: effectiveDate,
+          },
+        ),
+        returnValue:
+            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i9.Future<Map<String, dynamic>>);
+
+  @override
+  _i9.Future<Map<String, dynamic>> getDailyReport(
     int? year,
     int? month,
     int? day, {
@@ -700,11 +793,11 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i4.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-      ) as _i4.Future<Map<String, dynamic>>);
+            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i9.Future<Map<String, dynamic>>);
 
   @override
-  _i4.Future<Map<String, dynamic>> getWeeklyReport(
+  _i9.Future<Map<String, dynamic>> getWeeklyReport(
     int? year,
     int? month,
     int? day, {
@@ -721,11 +814,11 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i4.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-      ) as _i4.Future<Map<String, dynamic>>);
+            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i9.Future<Map<String, dynamic>>);
 
   @override
-  _i4.Future<Map<String, dynamic>> getMonthlyReport(
+  _i9.Future<Map<String, dynamic>> getMonthlyReport(
     int? year,
     int? month, {
     String? profileId,
@@ -740,11 +833,11 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i4.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-      ) as _i4.Future<Map<String, dynamic>>);
+            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i9.Future<Map<String, dynamic>>);
 
   @override
-  _i4.Future<Map<String, dynamic>> getYearlyLeave(
+  _i9.Future<Map<String, dynamic>> getYearlyLeave(
     int? year, {
     String? profileId,
   }) =>
@@ -755,6 +848,135 @@ class MockApiClient extends _i1.Mock implements _i9.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i4.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-      ) as _i4.Future<Map<String, dynamic>>);
+            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i9.Future<Map<String, dynamic>>);
+
+  @override
+  _i9.Future<_i3.YearlyLeaveReport> getYearlyLeaveReport(
+    int? year, {
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getYearlyLeaveReport,
+          [year],
+          {#profileId: profileId},
+        ),
+        returnValue:
+            _i9.Future<_i3.YearlyLeaveReport>.value(_FakeYearlyLeaveReport_1(
+          this,
+          Invocation.method(
+            #getYearlyLeaveReport,
+            [year],
+            {#profileId: profileId},
+          ),
+        )),
+      ) as _i9.Future<_i3.YearlyLeaveReport>);
+
+  @override
+  _i9.Future<_i4.TrendReport> getTrendReport(
+    DateTime? date,
+    _i4.TrendGranularity? granularity, {
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getTrendReport,
+          [
+            date,
+            granularity,
+          ],
+          {#profileId: profileId},
+        ),
+        returnValue: _i9.Future<_i4.TrendReport>.value(_FakeTrendReport_2(
+          this,
+          Invocation.method(
+            #getTrendReport,
+            [
+              date,
+              granularity,
+            ],
+            {#profileId: profileId},
+          ),
+        )),
+      ) as _i9.Future<_i4.TrendReport>);
+
+  @override
+  _i9.Future<_i5.YearlyComparison> getYearlyComparison(
+    int? year, {
+    DateTime? until,
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getYearlyComparison,
+          [year],
+          {
+            #until: until,
+            #profileId: profileId,
+          },
+        ),
+        returnValue:
+            _i9.Future<_i5.YearlyComparison>.value(_FakeYearlyComparison_3(
+          this,
+          Invocation.method(
+            #getYearlyComparison,
+            [year],
+            {
+              #until: until,
+              #profileId: profileId,
+            },
+          ),
+        )),
+      ) as _i9.Future<_i5.YearlyComparison>);
+
+  @override
+  _i9.Future<_i6.HomeOfficeReport> getHomeOfficeReport(
+    int? year, {
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getHomeOfficeReport,
+          [year],
+          {#profileId: profileId},
+        ),
+        returnValue:
+            _i9.Future<_i6.HomeOfficeReport>.value(_FakeHomeOfficeReport_4(
+          this,
+          Invocation.method(
+            #getHomeOfficeReport,
+            [year],
+            {#profileId: profileId},
+          ),
+        )),
+      ) as _i9.Future<_i6.HomeOfficeReport>);
+
+  @override
+  _i9.Future<_i7.InsightsReport> getInsightsReport(
+    DateTime? date,
+    String? timeZone, {
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getInsightsReport,
+          [
+            date,
+            timeZone,
+          ],
+          {#profileId: profileId},
+        ),
+        returnValue: _i9.Future<_i7.InsightsReport>.value(_FakeInsightsReport_5(
+          this,
+          Invocation.method(
+            #getInsightsReport,
+            [
+              date,
+              timeZone,
+            ],
+            {#profileId: profileId},
+          ),
+        )),
+      ) as _i9.Future<_i7.InsightsReport>);
 }

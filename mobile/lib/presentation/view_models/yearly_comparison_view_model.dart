@@ -3,7 +3,9 @@ import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
 
 import '../../core/providers/providers.dart' as core_providers;
+import 'settings_synced.dart';
 import '../../core/providers/subscription_provider.dart';
+import '../../core/providers/settings_sync_provider.dart';
 import '../../core/providers/today_provider.dart';
 import '../../domain/entities/yearly_comparison.dart';
 import '../state/yearly_comparison_state.dart';
@@ -53,6 +55,13 @@ class YearlyComparisonViewModel extends Notifier<YearlyComparisonState> {
         reload();
       }
     });
+    // Einstellungen gespeichert (#597): Soll geändert, neu laden.
+    ref.listen<int>(settingsRevisionProvider, (_, __) {
+      if (state.status != YearlyComparisonStatus.idle &&
+          state.status != YearlyComparisonStatus.unsupported) {
+        reload();
+      }
+    });
     return YearlyComparisonState(year: year);
   }
 
@@ -92,6 +101,12 @@ class YearlyComparisonViewModel extends Notifier<YearlyComparisonState> {
       status: YearlyComparisonStatus.loading,
     );
     try {
+      // Gerade geänderte Einstellungen erst speichern lassen (#597).
+      final settingsSaved = settingsSyncWait(ref);
+      if (settingsSaved != null) {
+        await settingsSaved;
+        if (stale()) return;
+      }
       final api = ref.read(core_providers.apiClientProvider);
       final profileId = ref.read(core_providers.activeWorkProfileIdProvider);
       final today = ref.read(todayProvider);
