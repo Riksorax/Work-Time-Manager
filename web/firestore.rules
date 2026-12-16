@@ -17,6 +17,10 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // server_config/{doc} (#536: "overtime_ledger" mit enabled, testerUids, activeFrom) hat bewusst
+    // keine Regel: Clients dürfen es weder lesen (Tester-UIDs) noch schreiben (Umstellung erzwingen).
+    // Nur das Backend liest es über das Admin-SDK; gepflegt wird es in der Firebase-Konsole.
+
     match /users/{userId} {
       // Profil-Dokument (inkl. isPremium-Flag).
       // isPremium wird client-seitig nach RevenueCat-Verifikation gesetzt
@@ -36,9 +40,16 @@ service cloud.firestore {
         allow read, write: if isOwner(userId);
       }
 
-      // Gleitzeit-Bilanz: Dokument "balance" mit Feldern minutes + lastUpdated
+      // Gleitzeit-Bilanz: Dokument "balance" mit Feldern minutes + lastUpdated. Dokument "ledger"
+      // (#536: Startwert, Stichtag, Korrekturen, Soll-Historie des neuen Saldos) schreibt nur das
+      // Backend (Admin-SDK, für das diese Regeln nicht gelten); ein Client darf es lesen, aber nie
+      // anlegen oder ändern, sonst ließe sich der Startwert direkt verbiegen. Löschen bleibt erlaubt:
+      // Mobile löscht ein Zusatzprofil clientseitig samt aller overtime-Dokumente in einem Batch
+      // (FirestoreDataSourceImpl.deleteWorkProfile, auch in ausgelieferten Versionen); ohne Ledger
+      // gilt wieder der eingefrorene Saldo aus "balance" (Rückweg wie beim Not-Aus, #536 Plan 0.1).
       match /overtime/{doc} {
-        allow read, write: if isOwner(userId);
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && doc != 'ledger';
       }
 
       // Wochen-Reflexion (Premium-Feature, siehe #137): Dokument je Kalenderwoche
@@ -65,8 +76,10 @@ service cloud.firestore {
           allow read, write: if isOwner(userId);
         }
 
+        // Wie oben: "ledger" (#536) legt an und ändert nur das Backend.
         match /overtime/{doc} {
-          allow read, write: if isOwner(userId);
+          allow read, delete: if isOwner(userId);
+          allow create, update: if isOwner(userId) && doc != 'ledger';
         }
       }
     }

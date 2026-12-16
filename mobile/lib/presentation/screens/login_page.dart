@@ -11,6 +11,7 @@ import '../view_models/auth_view_model.dart';
 import '../view_models/dashboard_view_model.dart' as dashboard_vm;
 import '../view_models/data_sync_view_model.dart';
 import '../view_models/settings_view_model.dart';
+import '../widgets/common/error_snack_bar.dart';
 import '../widgets/privacy_policy_dialog.dart';
 import '../widgets/terms_of_service_dialog.dart';
 import 'home_screen.dart';
@@ -253,11 +254,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 // Abbruch durch den Nutzer: keine Meldung.
                                 if (canceled) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(offline
+                                  errorSnackBar(
+                                    context,
+                                    offline
                                         ? l10n.errorNoConnectionMessage
-                                        : l10n.loginFailedMessage),
-                                    backgroundColor: Colors.red,
+                                        : l10n.loginFailedMessage,
                                     duration: const Duration(seconds: 3),
                                   ),
                                 );

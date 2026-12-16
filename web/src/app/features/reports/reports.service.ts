@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, combineLatest, distinctUntilChanged, of, shareReplay, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth';
 import { ProfileService } from '../../core/services/profile';
 import { SettingsService } from '../../core/services/settings';
@@ -125,12 +125,20 @@ export class ReportsService {
     { initialValue: [] as WorkEntry[] }
   );
 
-  // Settings
-  private readonly _settings = toSignal(
-    this.settingsService.getSettings().pipe(
-      catchError(() => of(DEFAULT_SETTINGS)),
-    ),
-    { initialValue: DEFAULT_SETTINGS }
+  // Settings (ein gemeinsamer Snapshot-Stream für Signal und Berichts-Auslöser)
+  private readonly _settings$: Observable<UserSettings> = this.settingsService.getSettings().pipe(
+    catchError(() => of(DEFAULT_SETTINGS)),
+    shareReplay({ bufferSize: 1, refCount: false }),
+  );
+  private readonly _settings = toSignal(this._settings$, { initialValue: DEFAULT_SETTINGS });
+
+  /**
+   * Auslöser für die API-Berichte (#597): der Settings-Snapshot kommt erst, wenn ein PATCH am Server liegt, danach laden
+   * die Berichte mit dem neuen Soll. Gleiche Werte (neues Objekt) lösen nicht aus; geladen wird erst ab dem ersten
+   * echten Snapshot, nicht mit dem Default.
+   */
+  private readonly _settingsChanged$ = this._settings$.pipe(
+    distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
   );
 
   /** Bundesland für die Feiertags-Markierung im Kalender (#371); null = nicht gewählt. */
@@ -143,6 +151,7 @@ export class ReportsService {
   private readonly _apiDaily = toSignal(
     combineLatest([
       toObservable(this._selectedDate), this.authService.user$, this.workProfileService.activeProfileId$,
+      this._settingsChanged$,
     ]).pipe(
       switchMap(([date, user]) =>
         user
@@ -158,7 +167,7 @@ export class ReportsService {
   private readonly _apiWeekly = toSignal(
     combineLatest([
       toObservable(this._weekRef), this.authService.user$, toObservable(this.isPremium),
-      this.workProfileService.activeProfileId$,
+      this.workProfileService.activeProfileId$, this._settingsChanged$,
     ]).pipe(
       switchMap(([date, user, premium]) =>
         user && premium
@@ -174,7 +183,7 @@ export class ReportsService {
   private readonly _apiMonthly = toSignal(
     combineLatest([
       toObservable(this._monthRef), this.authService.user$, toObservable(this.isPremium),
-      this.workProfileService.activeProfileId$,
+      this.workProfileService.activeProfileId$, this._settingsChanged$,
     ]).pipe(
       switchMap(([date, user, premium]) =>
         user && premium

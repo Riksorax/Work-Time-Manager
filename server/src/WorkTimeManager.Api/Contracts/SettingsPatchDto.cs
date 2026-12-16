@@ -36,8 +36,9 @@ public sealed record SettingsPatchDto
 
     /// <summary>
     /// Bezugstag des Clients (<c>yyyy-MM-dd</c>, 2000-2100), ab dem eine Soll-Änderung gelten soll
-    /// (Soll-Historie, #536). Wird geprüft, aber bis zur Soll-Historie nicht gespeichert und nicht
-    /// ausgewertet. Zählt nicht als Einstellungsfeld (nur <c>effectiveDate</c> = leerer Patch).
+    /// (Soll-Historie, #536). Nicht in <c>settings/current</c> gespeichert; wirkt nur bei einem umgestellten
+    /// Profil, wenn der Patch <c>weeklyTargetHours</c> oder <c>workdays</c> enthält (fehlt: heute in
+    /// Europe/Berlin). Zählt nicht als Einstellungsfeld (nur <c>effectiveDate</c> = leerer Patch).
     /// </summary>
     public string? EffectiveDate { get; init; }
 }

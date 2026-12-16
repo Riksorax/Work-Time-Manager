@@ -122,6 +122,138 @@ internal static class FirestoreMappings
         LastUpdated = doc.LastUpdated?.ToDateTimeOffset(),
     };
 
+    // ── Overtime-Ledger (#536) ──────────────────────────────────────────────
+
+    private const long MinuteMs = 60_000L;
+
+    /// <summary>Kalendertag <c>yyyy-MM-dd</c> (Format der Leitung und des Ledgers).</summary>
+    public static string DayString(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>Liest einen Kalendertag <c>yyyy-MM-dd</c>; sonst <c>null</c>.</summary>
+    public static DateOnly? ParseDay(string? value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? day
+            : null;
+
+    /// <summary>
+    /// Fachliche Felder des Ledgers für <see cref="Domain.OvertimeBalanceCalculator"/>. Korrekturen und Soll-Einträge mit
+    /// ungültigem Tag werden übersprungen (das Backend schreibt sie nie so). Ungültiger Stichtag: Ausnahme.
+    /// </summary>
+    public static Domain.OvertimeLedger ToDomain(OvertimeLedgerDocument doc)
+    {
+        var start = ParseDay(doc.StartDate)
+            ?? throw new InvalidOperationException($"overtime/ledger: ungültiger startDate '{doc.StartDate}'.");
+        var corrections = (doc.Corrections ?? new())
+            .Where(kvp => kvp.Value is not null && ParseDay(kvp.Value.Date) is not null)
+            .Select(kvp => new Domain.OvertimeCorrection(
+                kvp.Key, ParseDay(kvp.Value.Date)!.Value, kvp.Value.Minutes * MinuteMs, kvp.Value.Note))
+            .ToList();
+        return new Domain.OvertimeLedger(start, doc.StartMinutes * MinuteMs, corrections, ToDomain(doc.TargetHistory));
+    }
+
+    /// <summary>Soll-Historie aus dem Dokument (ungültige Einträge übersprungen), aufsteigend nach Tag.</summary>
+    public static IReadOnlyList<Domain.TargetPeriod> ToDomain(IEnumerable<TargetPeriodData>? history) =>
+        (history ?? Enumerable.Empty<TargetPeriodData>())
+            .Where(p => p is not null && ParseDay(p.From) is not null)
+            .Select(p => new Domain.TargetPeriod(
+                ParseDay(p.From)!.Value, p.WeeklyTargetHours, (IReadOnlyList<int>?)p.Workdays ?? Array.Empty<int>()))
+            .OrderBy(p => p.From)
+            .ToList();
+
+    /// <summary>Soll-Historie als Firestore-Liste (<c>overtime/ledger.targetHistory</c>).</summary>
+    public static List<TargetPeriodData> ToDocument(IEnumerable<Domain.TargetPeriod> history) =>
+        history.OrderBy(p => p.From)
+            .Select(p => new TargetPeriodData
+            {
+                From = DayString(p.From),
+                WeeklyTargetHours = p.WeeklyTargetHours,
+                Workdays = p.Workdays.ToList(),
+            })
+            .ToList();
+
+    /// <summary>
+    /// Neues Ledger bei der Umstellung (Plan 2.4): Startwert und Stichtag aus <paramref name="activation"/>, alter Saldo
+    /// als Nachweis, erster Eintrag der Soll-Historie = <paramref name="settings"/> ab dem Stichtag, keine Korrekturen.
+    /// </summary>
+    public static OvertimeLedgerDocument ToLedgerDocument(
+        Domain.OvertimeActivation activation, OvertimeDto legacy, SettingsDto settings, string source,
+        DateTimeOffset activatedAt) => new()
+    {
+        Version = OvertimeLedgerDocument.CurrentVersion,
+        StartDate = DayString(activation.StartDate),
+        StartMinutes = activation.StartMinutes,
+        ActivatedAt = Timestamp.FromDateTimeOffset(activatedAt.ToUniversalTime()),
+        LegacyMinutes = legacy.Minutes,
+        LegacyLastUpdated = ToTimestamp(legacy.LastUpdated),
+        StartAdjustmentMinutes = activation.StartAdjustmentMinutes,
+        Source = source,
+        Corrections = new(),
+        TargetHistory = ToDocument(
+            [new Domain.TargetPeriod(activation.StartDate, settings.WeeklyTargetHours, settings.Workdays.Order().ToList())]),
+    };
+
+    /// <summary>Antwort von <c>GET /api/overtime/balance</c> im Modus <c>ledger</c>.</summary>
+    public static OvertimeBalanceDto ToDto(Domain.OvertimeBalanceResult result) => new()
+    {
+        Mode = OvertimeBalanceDto.ModeLedger,
+        Date = DayString(result.Date),
+        BalanceMs = result.BalanceMs,
+        ReferenceDayMs = result.ReferenceDayMs,
+        StartDate = DayString(result.StartDate),
+        StartBalanceMs = result.StartBalanceMs,
+        CorrectionsMs = result.CorrectionsMs,
+        OpenEntryDates = result.OpenEntryDates.Select(DayString).ToList(),
+        Months = result.Months
+            .Select(m => new OvertimeBalanceMonthDto(m.Month, m.OvertimeMs, m.CorrectionsMs, m.EndBalanceMs))
+            .ToList(),
+        LastUpdated = null,
+    };
+
+    /// <summary>Antwort von <c>GET /api/overtime/balance</c> im Modus <c>legacy</c> (gespeicherter Saldo).</summary>
+    public static OvertimeBalanceDto ToLegacyBalanceDto(OvertimeDto legacy, DateOnly date) => new()
+    {
+        Mode = OvertimeBalanceDto.ModeLegacy,
+        Date = DayString(date),
+        BalanceMs = legacy.Minutes * MinuteMs,
+        ReferenceDayMs = 0,
+        StartDate = null,
+        StartBalanceMs = null,
+        CorrectionsMs = 0,
+        LastUpdated = legacy.LastUpdated,
+    };
+
+    /// <summary>
+    /// <c>GET /api/overtime</c> nach der Umstellung (Plan 1.3, F9): Saldo kaufmännisch auf Minuten, <c>lastUpdated</c> =
+    /// spätestes <c>workEnd</c> der gezählten Arbeitseinträge, sonst der Zeitpunkt der Umstellung.
+    /// </summary>
+    public static OvertimeDto ToOvertimeDto(Domain.OvertimeBalanceResult result, DateTimeOffset activatedAt) => new()
+    {
+        Minutes = (int)Math.Round((decimal)result.BalanceMs / MinuteMs, MidpointRounding.AwayFromZero),
+        LastUpdated = result.LastCountedWorkEnd ?? activatedAt,
+    };
+
+    /// <summary>
+    /// Steuerdokument <c>server_config/overtime_ledger</c> (Plan 0.1) aus den Rohfeldern. Fehlt es (<c>null</c>), gilt
+    /// <see cref="Domain.OvertimeLedgerConfig.Disabled"/>. <c>enabled</c> zählt nur als Bool <c>true</c>; <c>testerUids</c>
+    /// nur als Liste (Nicht-Strings und leere Einträge werden ignoriert); <c>activeFrom</c> nur als <c>yyyy-MM-dd</c>
+    /// (sonst, auch als Timestamp, nicht gesetzt: niemand stellt über den Stichtag um).
+    /// </summary>
+    public static Domain.OvertimeLedgerConfig ToOvertimeLedgerConfig(IDictionary<string, object>? fields)
+    {
+        if (fields is null) return Domain.OvertimeLedgerConfig.Disabled;
+        var enabled = fields.TryGetValue("enabled", out var e) && e is true;
+        var testers = new HashSet<string>(StringComparer.Ordinal);
+        if (fields.TryGetValue("testerUids", out var t) && t is System.Collections.IEnumerable list && t is not string)
+        {
+            foreach (var item in list)
+            {
+                if (item is string uid && uid.Trim().Length > 0) testers.Add(uid.Trim());
+            }
+        }
+        var activeFrom = fields.TryGetValue("activeFrom", out var a) && a is string s ? ParseDay(s.Trim()) : null;
+        return new Domain.OvertimeLedgerConfig(enabled, testers, activeFrom);
+    }
+
     // ── Settings ────────────────────────────────────────────────────────────
 
     public static SettingsDto ToDto(SettingsDocument doc) => new()
@@ -179,7 +311,7 @@ internal static class FirestoreMappings
     /// Firestore-Felder eines Teil-Updates (<c>PATCH /api/settings</c>, #597): nur die gesetzten
     /// Felder, mit ihren Firestore-Namen. <c>bundesland: ""</c> wird zu <see cref="FieldValue.Delete"/>.
     /// Wird mit <c>SetOptions.MergeAll</c> geschrieben, damit alle anderen Felder unberührt bleiben.
-    /// <c>effectiveDate</c> wird nicht gespeichert (Soll-Historie folgt mit #536).
+    /// <c>effectiveDate</c> gehört nicht in die Einstellungen (nur Soll-Historie im Ledger, #536).
     /// </summary>
     public static Dictionary<string, object> SettingsPatchFields(SettingsPatchDto patch)
     {

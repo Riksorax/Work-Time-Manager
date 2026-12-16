@@ -9,17 +9,24 @@ import '../repositories/local_user_data_repository.dart';
 /// Nutzers ([LocalUserDataRepository], #581). Scheitert das Löschen (Fehler)
 /// oder bricht der Nutzer die erneute Anmeldung ab (der Nutzer ist danach
 /// noch angemeldet), bleibt lokal alles stehen.
+///
+/// Ebenfalls nur nach dem erfolgreichen Löschen merkt
+/// [markFirestoreCacheForClearing] vor, den lokalen Firestore-Cache beim
+/// nächsten App-Start zu leeren (#589, `FirestoreCacheReset`).
 class DeleteAccount {
   final AuthRepository _repository;
   final LocalUserDataRepository? _localUserData;
   final String? Function() _currentUserId;
+  final Future<void> Function()? _markFirestoreCacheForClearing;
 
   DeleteAccount(
     this._repository, {
     LocalUserDataRepository? localUserData,
     String? Function()? currentUserId,
+    Future<void> Function()? markFirestoreCacheForClearing,
   })  : _localUserData = localUserData,
-        _currentUserId = currentUserId ?? _none;
+        _currentUserId = currentUserId ?? _none,
+        _markFirestoreCacheForClearing = markFirestoreCacheForClearing;
 
   static String? _none() => null;
 
@@ -28,11 +35,25 @@ class DeleteAccount {
     final userId = _currentUserId();
     await _repository.deleteAccount();
 
-    final localUserData = _localUserData;
-    if (userId == null || localUserData == null) return;
+    if (userId == null) return;
     // Noch derselbe Nutzer angemeldet: nicht gelöscht (z. B. erneute
     // Anmeldung abgebrochen) - lokale Daten bleiben.
     if (_currentUserId() == userId) return;
+
+    final markCache = _markFirestoreCacheForClearing;
+    if (markCache != null) {
+      try {
+        await markCache();
+      } catch (e, stackTrace) {
+        logger.e(
+            '[DeleteAccount] Firestore-Cache nicht vorgemerkt '
+            '(${errorLabel(e)})',
+            stackTrace: stackTrace);
+      }
+    }
+
+    final localUserData = _localUserData;
+    if (localUserData == null) return;
     try {
       await localUserData.removeUserData(userId);
     } catch (e, stackTrace) {

@@ -348,7 +348,9 @@ void main() {
         findsOneWidget);
     expect(find.textContaining('ApiException'), findsNothing);
     final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
-    expect(snackBar.backgroundColor, Colors.red);
+    // Fehler-Snackbar mit Theme-Farben (#591).
+    expect(snackBar.backgroundColor,
+        Theme.of(tester.element(find.byType(SnackBar))).colorScheme.error);
     expect(reported(logs, 'Urlaubsauswertung'), hasLength(1));
     expect(tester.takeException(), isNull);
   });

@@ -1381,6 +1381,58 @@ final class LocalUserDataRepositoryProvider extends $FunctionalProvider<
 String _$localUserDataRepositoryHash() =>
     r'ff035e59ddc382583241e9869f9e52c9d269368e';
 
+/// Leert den lokalen Firestore-Cache beim nächsten Start nach dem Löschen
+/// des Kontos (#589). Der Start selbst nutzt die Klasse direkt in `main.dart`.
+
+@ProviderFor(firestoreCacheReset)
+const firestoreCacheResetProvider = FirestoreCacheResetProvider._();
+
+/// Leert den lokalen Firestore-Cache beim nächsten Start nach dem Löschen
+/// des Kontos (#589). Der Start selbst nutzt die Klasse direkt in `main.dart`.
+
+final class FirestoreCacheResetProvider extends $FunctionalProvider<
+    FirestoreCacheReset,
+    FirestoreCacheReset,
+    FirestoreCacheReset> with $Provider<FirestoreCacheReset> {
+  /// Leert den lokalen Firestore-Cache beim nächsten Start nach dem Löschen
+  /// des Kontos (#589). Der Start selbst nutzt die Klasse direkt in `main.dart`.
+  const FirestoreCacheResetProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'firestoreCacheResetProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$firestoreCacheResetHash();
+
+  @$internal
+  @override
+  $ProviderElement<FirestoreCacheReset> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FirestoreCacheReset create(Ref ref) {
+    return firestoreCacheReset(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FirestoreCacheReset value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FirestoreCacheReset>(value),
+    );
+  }
+}
+
+String _$firestoreCacheResetHash() =>
+    r'adda8ddebebe88ccbf7daf5db28cbf714ffa23db';
+
 @ProviderFor(deleteAccountUseCase)
 const deleteAccountUseCaseProvider = DeleteAccountUseCaseProvider._();
 
@@ -1421,7 +1473,7 @@ final class DeleteAccountUseCaseProvider
 }
 
 String _$deleteAccountUseCaseHash() =>
-    r'294e7403eed54bf9c66c3f98fff0cfe9f5429638';
+    r'8e6d2f59188cd5b0b45e6752fbee3d593b94ec26';
 
 @ProviderFor(reauthenticateUseCase)
 const reauthenticateUseCaseProvider = ReauthenticateUseCaseProvider._();

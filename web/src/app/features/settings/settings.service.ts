@@ -94,38 +94,34 @@ export class SettingsPageService {
     await this.coreSettings.saveSettings(s);
   }
 
+  // Setter senden nur das geänderte Feld (#597, `SettingsService.updateSettings`): kein `{ ...current, feld }` mehr, das bei
+  // zwei schnellen Änderungen den alten Wert der ersten zurückschrieb.
+
   async setTargetHours(hours: number): Promise<void> {
-    const current = this.settings();
-    await this.coreSettings.saveSettings({ ...current, weeklyTargetHours: hours });
+    await this.coreSettings.updateSettings({ weeklyTargetHours: hours });
   }
 
-  /** Setzt das Bundesland (#279). Nur die explizite Abwahl (`null`) sendet über `clearBundesland` ein `""` ans Backend. */
+  /** Setzt das Bundesland (#279). `null` = Abwahl (ans Backend als `""`). */
   async setBundesland(bundesland: Bundesland | null): Promise<void> {
-    const current = this.settings();
-    if (bundesland === null) await this.coreSettings.saveSettings({ ...current, bundesland: null }, { clearBundesland: true });
-    else                     await this.coreSettings.saveSettings({ ...current, bundesland });
+    await this.coreSettings.updateSettings({ bundesland });
   }
 
   async setVacationDays(days: number): Promise<void> {
-    const current = this.settings();
-    await this.coreSettings.saveSettings({ ...current, vacationDaysPerYear: days });
+    await this.coreSettings.updateSettings({ vacationDaysPerYear: days });
     this.leave.refresh();
   }
 
   async setWorkdays(days: number[]): Promise<void> {
-    const current = this.settings();
-    await this.coreSettings.saveSettings({ ...current, workdays: normalizeWorkdays(days) });
+    await this.coreSettings.updateSettings({ workdays: normalizeWorkdays(days) });
   }
 
   /** Dashboard-Anzeige (#526): wirkt nur auf das Dashboard, löscht keine Daten. */
   async setShowWorkLocationOnDashboard(value: boolean): Promise<void> {
-    const current = this.settings();
-    await this.coreSettings.saveSettings({ ...current, showWorkLocationOnDashboard: value });
+    await this.coreSettings.updateSettings({ showWorkLocationOnDashboard: value });
   }
 
   async setShowHomeOfficeOnDashboard(value: boolean): Promise<void> {
-    const current = this.settings();
-    await this.coreSettings.saveSettings({ ...current, showHomeOfficeOnDashboard: value });
+    await this.coreSettings.updateSettings({ showHomeOfficeOnDashboard: value });
   }
 
   async setOvertime(ms: number): Promise<void> {
