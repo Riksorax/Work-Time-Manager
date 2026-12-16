@@ -31,6 +31,7 @@ public class EndpointAuthTests : IClassFixture<WebApplicationFactory<Program>>
     [InlineData("/api/reports/daily/2026/6/5")]
     [InlineData("/api/reports/weekly/2026/6/5")]
     [InlineData("/api/reports/monthly/2026/6")]
+    [InlineData("/api/reports/monthly/2026/6?date=2026-06-05&profileId=abc")]
     [InlineData("/api/reports/yearly/2026")]
     [InlineData("/api/reports/yearly/2026?profileId=abc")]
     [InlineData("/api/reports/trend/2026/11/14?granularity=week")]
