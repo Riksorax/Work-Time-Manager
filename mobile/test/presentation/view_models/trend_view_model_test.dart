@@ -11,6 +11,8 @@ import 'package:flutter_work_time/core/providers/today_provider.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/domain/entities/trend_report.dart';
 import 'package:flutter_work_time/domain/entities/user_entity.dart';
+import 'package:flutter_work_time/presentation/state/reports_state.dart'
+    show ReportsLoadFailure;
 import 'package:flutter_work_time/presentation/state/trend_state.dart';
 import 'package:flutter_work_time/presentation/view_models/trend_view_model.dart';
 
@@ -245,6 +247,7 @@ void main() {
       vm().ensureLoaded();
       await settle();
       expect(state().status, TrendStatus.error);
+      expect(state().loadFailure, ReportsLoadFailure.failed);
       expect(state().report, isNull);
       expect(reported(events, 'TrendViewModel').map((e) => e.level),
           [Level.error]);
@@ -255,6 +258,18 @@ void main() {
       await vm().reload();
       await settle();
       expect(state().status, TrendStatus.data);
+      expect(state().loadFailure, ReportsLoadFailure.none);
+    });
+
+    test('Log ohne Ausnahmetext, nur mit errorLabel (#599)', () async {
+      await ready();
+      api.handler = (_) async => throw Exception('geheim@example.com');
+      vm().ensureLoaded();
+      await settle();
+      expect(state().loadFailure, ReportsLoadFailure.failed);
+      final logged = reported(events, 'TrendViewModel').single;
+      expect(logged.level, Level.error);
+      expect(logged.message.toString(), isNot(contains('geheim')));
     });
 
     for (final e in transientNetworkErrors.entries) {
@@ -266,7 +281,15 @@ void main() {
         vm().ensureLoaded();
         await settle();
         expect(state().status, TrendStatus.error);
+        expect(state().loadFailure, ReportsLoadFailure.offline);
         expect(reported(events, 'TrendViewModel'), isEmpty);
+
+        // „Erneut versuchen“ mit Netz: Daten, kein Hinweis mehr.
+        api.handler = (c) async => trendJson(c.date, c.granularity.apiValue);
+        await vm().reload();
+        await settle();
+        expect(state().status, TrendStatus.data);
+        expect(state().loadFailure, ReportsLoadFailure.none);
       });
     }
 
