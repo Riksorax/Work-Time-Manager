@@ -8,6 +8,8 @@ import 'package:intl/intl.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 
 import '../../core/providers/providers.dart' as core_providers;
+import 'settings_synced.dart';
+import '../../core/providers/settings_sync_provider.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/utils/network_error.dart';
 import '../../domain/entities/overtime_freshness.dart';
@@ -40,6 +42,13 @@ class ReportsViewModel extends Notifier<ReportsState> {
     // Tageswechsel (#387): bewusst listen statt watch - ein watch würde den
     // Notifier neu bauen (State, gewählter Tag und Monatsdaten gingen verloren).
     ref.listen<DateTime>(todayProvider, _onDayChange);
+
+    // Einstellungen gespeichert (#597): das Backend rechnet mit dem neuen
+    // Soll, also Berichte neu laden (lokale Sofortanzeige und API).
+    ref.listen<int>(settingsRevisionProvider, (_, __) {
+      if (state.isLoading) return;
+      _updateCalculatedReports();
+    });
 
     return ReportsState.initial(ref.read(todayProvider));
   }
@@ -116,6 +125,13 @@ class ReportsViewModel extends Notifier<ReportsState> {
 
   Future<void> _loadReportsFromApi(DateTime day) async {
     try {
+      // Erst laden, wenn eine gerade geänderte Einstellung beim Server liegt
+      // (#597, höchstens 5 s, danach trotzdem).
+      final settingsSaved = settingsSyncWait(ref);
+      if (settingsSaved != null) {
+        await settingsSaved;
+        if (!ref.mounted) return;
+      }
       final api = ref.read(core_providers.apiClientProvider);
       // Aktives Arbeitszeit-Profil mitgeben (siehe #239) — sonst liefert das
       // Backend immer die Werte des Standard-Profils zurück und überschreibt

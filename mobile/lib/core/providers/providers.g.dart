@@ -679,6 +679,60 @@ final class AuthRepositoryProvider
 
 String _$authRepositoryHash() => r'c70898d31a286230167c40d06d08c12c7429da5d';
 
+/// Warteschlange der noch nicht gespeicherten Einstellungs-Änderungen (#597),
+/// eine Instanz je Prozess: das Senden bleibt über Neuaufbauten von
+/// [settingsRepository] (Profil-/Nutzerwechsel) hinweg serialisiert.
+
+@ProviderFor(settingsSyncQueue)
+const settingsSyncQueueProvider = SettingsSyncQueueProvider._();
+
+/// Warteschlange der noch nicht gespeicherten Einstellungs-Änderungen (#597),
+/// eine Instanz je Prozess: das Senden bleibt über Neuaufbauten von
+/// [settingsRepository] (Profil-/Nutzerwechsel) hinweg serialisiert.
+
+final class SettingsSyncQueueProvider extends $FunctionalProvider<
+    SettingsSyncQueue,
+    SettingsSyncQueue,
+    SettingsSyncQueue> with $Provider<SettingsSyncQueue> {
+  /// Warteschlange der noch nicht gespeicherten Einstellungs-Änderungen (#597),
+  /// eine Instanz je Prozess: das Senden bleibt über Neuaufbauten von
+  /// [settingsRepository] (Profil-/Nutzerwechsel) hinweg serialisiert.
+  const SettingsSyncQueueProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'settingsSyncQueueProvider',
+          isAutoDispose: false,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$settingsSyncQueueHash();
+
+  @$internal
+  @override
+  $ProviderElement<SettingsSyncQueue> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SettingsSyncQueue create(Ref ref) {
+    return settingsSyncQueue(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SettingsSyncQueue value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SettingsSyncQueue>(value),
+    );
+  }
+}
+
+String _$settingsSyncQueueHash() => r'f898fd8d8f7a6875c5b1346cd2e6757de5b61ba8';
+
 @ProviderFor(settingsRepository)
 const settingsRepositoryProvider = SettingsRepositoryProvider._();
 
@@ -721,7 +775,7 @@ final class SettingsRepositoryProvider extends $FunctionalProvider<
 }
 
 String _$settingsRepositoryHash() =>
-    r'0a21e2101dcd6ec890a44c8ddd8a31d979f5100a';
+    r'61268ea5e6bfb463ed89062378d84d65323a7d9c';
 
 @ProviderFor(workRepository)
 const workRepositoryProvider = WorkRepositoryProvider._();

@@ -4,7 +4,9 @@ import 'package:flutter_work_time/core/utils/logger.dart';
 import 'package:flutter_work_time/core/utils/network_error.dart';
 
 import '../../core/providers/providers.dart' as core_providers;
+import 'settings_synced.dart';
 import '../../core/providers/subscription_provider.dart';
+import '../../core/providers/settings_sync_provider.dart';
 import '../../core/providers/today_provider.dart';
 import '../../domain/entities/trend_report.dart';
 import '../state/reports_state.dart' show ReportsLoadFailure;
@@ -51,6 +53,10 @@ class TrendViewModel extends Notifier<TrendState> {
         reload();
       }
     });
+    // Einstellungen gespeichert (#597): Soll geändert, neu laden.
+    ref.listen<int>(settingsRevisionProvider, (_, __) {
+      if (state.status != TrendStatus.idle) reload();
+    });
     return TrendState(granularity: _granularity);
   }
 
@@ -88,6 +94,12 @@ class TrendViewModel extends Notifier<TrendState> {
     bool stale() => !ref.mounted || gen != _gen;
     state = TrendState(granularity: granularity, status: TrendStatus.loading);
     try {
+      // Gerade geänderte Einstellungen erst speichern lassen (#597).
+      final settingsSaved = settingsSyncWait(ref);
+      if (settingsSaved != null) {
+        await settingsSaved;
+        if (stale()) return;
+      }
       final api = ref.read(core_providers.apiClientProvider);
       final profileId = ref.read(core_providers.activeWorkProfileIdProvider);
       final today = ref.read(todayProvider);

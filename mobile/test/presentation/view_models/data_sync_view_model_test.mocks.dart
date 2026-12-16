@@ -377,6 +377,28 @@ class MockFirestoreDataSource extends _i1.Mock
       ) as _i4.Future<void>);
 
   @override
+  _i4.Future<Map<String, dynamic>?> patchSettings(
+    String? userId,
+    Map<String, dynamic>? fields, {
+    String? profileId,
+    DateTime? effectiveDate,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #patchSettings,
+          [
+            userId,
+            fields,
+          ],
+          {
+            #profileId: profileId,
+            #effectiveDate: effectiveDate,
+          },
+        ),
+        returnValue: _i4.Future<Map<String, dynamic>?>.value(),
+      ) as _i4.Future<Map<String, dynamic>?>);
+
+  @override
   _i4.Future<_i8.WeeklyReflectionEntity?> getWeeklyReflection(
     String? userId,
     int? year,

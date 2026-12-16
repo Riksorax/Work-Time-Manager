@@ -12,3 +12,16 @@ class SettingsSyncTick extends _$SettingsSyncTick {
 
   void bump() => state++;
 }
+
+/// Ereignis „Einstellungen gespeichert“ (#597): Zähler, der nach jedem vom
+/// Server übernommenen Speichern der Einstellungen (und nach dem Übernehmen
+/// des Serverstands bei einer abgelehnten Änderung) erhöht wird. Berichte,
+/// Urlaubsbilanz, Insights, Trend und Jahresvergleich hören darauf (`listen`,
+/// nie `watch`) und laden neu, weil das Backend mit den Einstellungen rechnet.
+@Riverpod(keepAlive: true)
+class SettingsRevision extends _$SettingsRevision {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}

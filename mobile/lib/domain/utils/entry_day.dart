@@ -54,9 +54,11 @@ DateTime entryDay(WorkEntryEntity entry) =>
     DateTime(entry.date.year, entry.date.month, entry.date.day);
 
 /// `yyyy-MM-dd` des Kalendertags von [entry] (siehe [entryDay]).
-String entryDayKey(WorkEntryEntity entry) {
-  final d = entryDay(entry);
-  return '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
-}
+String entryDayKey(WorkEntryEntity entry) => localDayKey(entryDay(entry));
+
+/// `yyyy-MM-dd` aus den **lokalen** Kalenderfeldern von [d] (Zeitanteil wird
+/// verworfen), z. B. der Bezugstag `effectiveDate` beim Speichern der
+/// Einstellungen (#597).
+String localDayKey(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';

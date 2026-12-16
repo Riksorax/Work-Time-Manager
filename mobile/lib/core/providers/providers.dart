@@ -31,6 +31,7 @@ import '../../data/repositories/local_user_data_repository_impl.dart';
 import '../../data/repositories/local_work_repository_impl.dart';
 import '../../data/repositories/firebase_overtime_repository_impl.dart';
 import '../../data/repositories/settings_repository_impl.dart';
+import '../../data/repositories/settings_sync_queue.dart';
 import '../../data/repositories/weekly_reflection_repository_impl.dart';
 import '../../data/repositories/work_profile_repository_impl.dart';
 import '../../data/repositories/work_location_history.dart';
@@ -159,6 +160,19 @@ AuthRepository authRepository(Ref ref) {
   return AuthRepositoryImpl(ref.watch(firestoreDataSourceProvider));
 }
 
+/// Warteschlange der noch nicht gespeicherten Einstellungs-Änderungen (#597),
+/// eine Instanz je Prozess: das Senden bleibt über Neuaufbauten von
+/// [settingsRepository] (Profil-/Nutzerwechsel) hinweg serialisiert.
+@Riverpod(keepAlive: true)
+SettingsSyncQueue settingsSyncQueue(Ref ref) => SettingsSyncQueue(
+      ref.watch(sharedPreferencesProvider),
+      onSynced: () => ref.read(settingsRevisionProvider.notifier).bump(),
+      onServerStateApplied: () {
+        ref.read(settingsSyncTickProvider.notifier).bump();
+        ref.read(settingsRevisionProvider.notifier).bump();
+      },
+    );
+
 @riverpod
 SettingsRepository settingsRepository(Ref ref) {
   final userId = ref.watch(firebaseAuthProvider).currentUser?.uid;
@@ -168,8 +182,12 @@ SettingsRepository settingsRepository(Ref ref) {
     ref.watch(apiDataSourceProvider),
     userId ?? 'local',
     profileId,
+    ref.watch(settingsSyncQueueProvider),
+    ref.watch(clockProvider),
   );
-  // Beim Login Firestore-Einstellungen in SharedPrefs übernehmen
+  // Beim Start/Login Server-Einstellungen in SharedPrefs übernehmen (Felder
+  // mit ausstehender lokaler Änderung ausgenommen) und danach die
+  // Warteschlange senden (#597).
   if (userId != null) {
     var disposed = false;
     ref.onDispose(() => disposed = true);

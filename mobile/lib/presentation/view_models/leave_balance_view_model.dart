@@ -3,6 +3,8 @@ import 'package:flutter_work_time/core/utils/logger.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 
 import '../../core/providers/providers.dart' as core_providers;
+import 'settings_synced.dart';
+import '../../core/providers/settings_sync_provider.dart';
 import '../../core/providers/today_provider.dart';
 import '../../domain/entities/work_entry_entity.dart';
 import '../../domain/utils/leave_balance_utils.dart';
@@ -51,6 +53,8 @@ class LeaveBalanceViewModel extends Notifier<LeaveBalanceState> {
         reload();
       }
     });
+    // Einstellungen gespeichert (#597): Anspruch kann sich geändert haben.
+    ref.listen<int>(settingsRevisionProvider, (_, __) => reload());
     final year = ref.read(todayProvider).year;
     if (_last?.year != year) _last = null;
     Future.microtask(_load);
@@ -78,6 +82,12 @@ class LeaveBalanceViewModel extends Notifier<LeaveBalanceState> {
       final settings = ref.read(core_providers.settingsRepositoryProvider);
       final LeaveBalance balance;
       if (_isSignedIn()) {
+        // Gerade geänderten Anspruch erst speichern lassen (#597).
+        final settingsSaved = settingsSyncWait(ref);
+        if (settingsSaved != null) {
+          await settingsSaved;
+          if (stale()) return;
+        }
         final api = ref.read(core_providers.apiClientProvider);
         final profileId = ref.read(core_providers.activeWorkProfileIdProvider);
         final json = await api.getYearlyLeave(year, profileId: profileId);

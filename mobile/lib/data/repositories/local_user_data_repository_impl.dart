@@ -29,6 +29,8 @@ class LocalUserDataRepositoryImpl implements LocalUserDataRepository {
     'bundesland_',
     'show_work_location_on_dashboard_',
     'show_home_office_on_dashboard_',
+    // SettingsSyncQueue: noch nicht gespeicherte Änderungen (#597)
+    'pending_settings_',
     // FirebaseOvertimeRepositoryImpl: gemerkter Saldo (#573)
     'last_known_overtime_minutes_',
     'last_known_overtime_updated_',

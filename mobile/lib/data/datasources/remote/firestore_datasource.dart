@@ -50,6 +50,14 @@ abstract class FirestoreDataSource {
   Future<void> saveSettings(String userId, Map<String, dynamic> settings,
       {String? profileId});
 
+  /// Teil-Update (#597): schreibt nur [fields], ohne vorher zu lesen.
+  /// [effectiveDate] ist der lokale Kalendertag der Änderung (Bezugstag für
+  /// die Soll-Historie im Backend). Liefert die Einstellungen nach dem Merge,
+  /// wenn die Quelle sie kennt, sonst `null`.
+  Future<Map<String, dynamic>?> patchSettings(
+      String userId, Map<String, dynamic> fields,
+      {String? profileId, DateTime? effectiveDate});
+
   // Weekly Reflection (siehe #137)
   Future<WeeklyReflectionEntity?> getWeeklyReflection(
       String userId, int year, int week);
@@ -446,6 +454,16 @@ class FirestoreDataSourceImpl implements FirestoreDataSource {
       {String? profileId}) async {
     await _profileScopedDoc(userId, 'settings', 'current', profileId: profileId)
         .set(settings, SetOptions(merge: true));
+  }
+
+  @override
+  Future<Map<String, dynamic>?> patchSettings(
+      String userId, Map<String, dynamic> fields,
+      {String? profileId, DateTime? effectiveDate}) async {
+    // `set(merge)` schreibt ohnehin nur die übergebenen Felder; der Bezugstag
+    // ist nur für das Backend (Soll-Historie) gedacht.
+    await saveSettings(userId, fields, profileId: profileId);
+    return null;
   }
 
   // ============================================================================

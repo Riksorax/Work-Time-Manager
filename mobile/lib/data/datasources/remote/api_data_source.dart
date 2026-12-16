@@ -95,20 +95,28 @@ class ApiDataSource implements FirestoreDataSource {
     // Beenden, #385/#406).
   }
 
-  // ── Settings → immer über die Backend-API (Read-Modify-Write, alle Profile) ─
+  // ── Settings → immer über die Backend-API (Teil-Update, alle Profile) ────
 
   @override
   Future<Map<String, dynamic>?> getSettings(String userId,
           {String? profileId}) =>
       _api.getSettings(profileId: profileId);
 
+  /// Seit #597 ein Teil-Update (`PATCH`) statt Lesen-Ändern-Schreiben
+  /// (GET + PUT): zwei schnelle Änderungen verschiedener Felder können sich
+  /// so nicht mehr überholen.
   @override
   Future<void> saveSettings(String userId, Map<String, dynamic> settings,
       {String? profileId}) async {
-    final current =
-        await _api.getSettings(profileId: profileId) ?? <String, dynamic>{};
-    await _api.putSettings({...current, ...settings}, profileId: profileId);
+    await _api.patchSettings(settings, profileId: profileId);
   }
+
+  @override
+  Future<Map<String, dynamic>?> patchSettings(
+          String userId, Map<String, dynamic> fields,
+          {String? profileId, DateTime? effectiveDate}) =>
+      _api.patchSettings(fields,
+          profileId: profileId, effectiveDate: effectiveDate);
 
   // ── Weekly Reflection → an Firestore-DataSource delegiert (kein Backend-
   //    Endpoint, siehe #137) ─────────────────────────────────────────────────
