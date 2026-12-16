@@ -2,10 +2,11 @@ import { Injectable, Injector, inject, runInInjectionContext } from '@angular/co
 import { Firestore, doc, onSnapshot } from '@angular/fire/firestore';
 import { BehaviorSubject, Observable, combineLatest, switchMap } from 'rxjs';
 import { AuthService } from '../auth/auth';
-import { ApiClient } from './api-client';
+import { ApiClient, SettingsPatchPayload } from './api-client';
 import { WorkProfileService } from './work-profile';
 import { DEFAULT_SETTINGS, UserSettings } from '../../shared/models';
 import { normalizeBundesland } from '../../shared/utils/bundesland.util';
+import { toDateKey } from '../../shared/utils/german-holidays.util';
 import { normalizeVacationDays } from '../../shared/utils/vacation-days.util';
 import { normalizeWorkdays } from '../../shared/utils/workdays.util';
 import { profileIdForApi, profileScopedPath } from '../../shared/utils/work-profile-path.util';
@@ -42,6 +43,16 @@ function mergeSettings(raw: Partial<UserSettings> & { workdaysPerWeek?: number }
   };
 }
 
+/** Body für `PATCH /settings` (#597): nur gesetzte Felder, Abwahl des Bundeslands als `""`, Bezugstag bei Soll-Feldern. */
+function toPatchPayload(patch: Partial<UserSettings>): SettingsPatchPayload {
+  const { bundesland, ...rest } = patch;
+  const body: SettingsPatchPayload = { ...rest };
+  if (bundesland !== undefined) body.bundesland = bundesland ?? '';
+  // Wie TodayService (lokale Felder, nie toISOString), aber frisch: das Signal kann in gedrosselten Tabs nachhinken.
+  if (patch.weeklyTargetHours !== undefined || patch.workdays !== undefined) body.effectiveDate = toDateKey(new Date());
+  return body;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
   private readonly firestore   = inject(Firestore);
@@ -51,6 +62,8 @@ export class SettingsService {
   private readonly workProfile = inject(WorkProfileService);
 
   private readonly _local$ = new BehaviorSubject<UserSettings>(this._localGet());
+  /** Ende der PATCH-Kette (#597): ein Teil-Update zur Zeit, Fehler brechen die Kette nicht. */
+  private _patchTail: Promise<unknown> = Promise.resolve();
 
   getSettings(): Observable<UserSettings> {
     return combineLatest([this.auth.user$, this.workProfile.activeProfileId$]).pipe(
@@ -90,6 +103,25 @@ export class SettingsService {
     // Eingeloggt: Schreibvorgang über die API; getSettings bleibt onSnapshot (Hybrid).
     if (this.auth.uid) await this.api.saveSettings(settings, this.workProfile.activeProfileIdForApi, opts);
     else               this._localSave(settings);
+  }
+
+  /**
+   * Teil-Update (#597): sendet nur die übergebenen Felder. Eingeloggt `PATCH /settings` (kein Lesen-Ändern-Schreiben),
+   * serialisiert: ein PATCH zur Zeit in Aufrufreihenfolge, zwei Änderungen verschiedener Felder überschreiben sich nie.
+   * Profil und `effectiveDate` (nur bei Wochenstunden/Arbeitstagen: heutiger lokaler Kalendertag) gelten zum Aufruf,
+   * nicht zum Senden. `bundesland: null` = Abwahl (`""` ans Backend). Fehler erreichen den Aufrufer, die Kette läuft
+   * weiter. Gast: lokal in den gespeicherten Stand gemergt.
+   */
+  updateSettings(patch: Partial<UserSettings>): Promise<void> {
+    if (!this.auth.uid) {
+      this._localSave({ ...this._localGet(), ...patch });
+      return Promise.resolve();
+    }
+    const profileId = this.workProfile.activeProfileIdForApi;
+    const body = toPatchPayload(patch);
+    const run = this._patchTail.then(() => this.api.patchSettings(body, profileId));
+    this._patchTail = run.catch(() => undefined);
+    return run;
   }
 
   // ── localStorage ─────────────────────────────────────────────────────────

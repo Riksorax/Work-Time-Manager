@@ -47,7 +47,7 @@ core/
 ├── services/
 │   ├── work-entry.ts      Hybrid — eingeloggt: Reads live via Firestore onSnapshot, Writes über ApiClient (Backend-API); ausgeloggt: localStorage. getAllLocalEntries() für DataSync. Optionales `profileId` (#380) bei `saveEntry(entry, profileId?)` / `getTodayEntry(profileId?)`: `undefined` = aktives Profil, sonst festes Profil (anonym ignoriert). `getEntriesForMonthOnce(year, month, profileId?)` (#385): Einmalabruf eines Monats (eingeloggt `ApiClient.getWorkEntriesForMonth`, ausgeloggt localStorage), Fehler werden geworfen. Feld `isHomeOffice` (#277, Free): Lesen fehlend/`null` = `false`; Schreiben `undefined` = unangetastet (API bekommt `null`, `_localSave` behält das vorhandene Flag; Schnelleintrag/Batch setzen es nie), nur `true`/`false` ändert es. Toggle im Edit-Dialog und Dashboard (`DashboardService.setHomeOffice`, ohne `workStart` nur Zustand, kein Tag ohne Zeiten), Kalender-Icon über `homeOfficeDays`; nur bei Typ Arbeit relevant. Feld `workLocations` (#526, Free, Teil 2 von #526): `string[]`, höchstens 5 Orte à 60 Zeichen; Lesen fehlend = `[]`; Schreiben `undefined` = unangetastet (API bekommt `null`, `_localSave` behält die vorhandenen Orte; Schnelleintrag/Batch setzen es nie), `[]` löscht (API `[]`, lokal fehlt das Feld), eine Liste ersetzt. Der Client bereinigt vor dem Senden und vor dem lokalen Speichern wie das Backend (`normalizeWorkLocations`: trimmen, leere und Duplikate ohne Groß-/Kleinschreibung verwerfen, erster bleibt), weil die PUT-Antwort die gesendete Liste enthält. `EditEntryDialogComponent` baut das Ergebnis neu auf: die Orte müssen im Formular und im Ergebnis stehen (nur bei Typ Arbeit bearbeitbar, sonst Original durchreichen). Vorschläge: `suggestWorkLocations(selected, filter)` aus Einträgen, die der Client ohnehin geladen/gespeichert hat (`WorkLocationHistoryService`, zuletzt 40 Tage je Nutzer und Profil in localStorage `work_location_history_v1`; ohne Konto zusätzlich aus localStorage), kein zusätzlicher Lesezugriff. Dashboard: `DashboardService.setWorkLocations` (Muster `setHomeOffice`), Button/Zeile nur bei `showWorkLocation()`, Home-Office-Schalter nur bei `showHomeOffice()`
 │   ├── overtime.ts        Hybrid — eingeloggt komplett über ApiClient (Reads + Writes), sonst localStorage. Optionales `profileId` (#380) bei `getOvertime`/`getLastUpdateDate`/`saveOvertime` (`undefined` = aktives Profil). `saveOvertime(ms, pid, { keepLastUpdated: true })` (#385, Backend ab PR #408) lässt `lastUpdated` unangetastet; das Feld geht nur eingeloggt und nur bei `true` in den Body
-│   ├── settings.ts        Hybrid — wie work-entry.ts (Reads via Firestore onSnapshot, Writes via ApiClient). Feld `bundesland` (#279): Rohwert über `normalizeBundesland`; `""` ans Backend nur über `saveSettings(s, { clearBundesland: true })` (explizite Abwahl), sonst `null` = unangetastet. `getSettingsOnce(profileId?)` (#385): Einmalabruf mit festem Profil (kein Lag-Fenster), `mergeSettings` wie bei `getSettings()`. Felder `showWorkLocationOnDashboard` (Standard aus) und `showHomeOfficeOnDashboard` (Standard an) (#526): wirken nur auf das Dashboard, Bearbeiten-Dialog und Berichte zeigen Ort und Home-Office immer, Ausschalten löscht nichts; Schalter in Einstellungen, Abschnitt „Dashboard-Anzeige“ (Gast lokal, eingeloggt API/Firestore, fehlend/ungültig = Standard); `DataSyncService` migriert sie nicht (Anzeigepräferenz)
+│   ├── settings.ts        Hybrid — wie work-entry.ts (Reads via Firestore onSnapshot, Writes via ApiClient). Änderungen der Einstellungsseite über `updateSettings(patch)` (#597, nur das geänderte Feld per `PATCH`, serialisiert, siehe „Einstellungen speichern (#597)“); `saveSettings(s)` (ganzes Objekt per `PUT`) nutzen nur noch `DataSyncService` und das von keiner Komponente aufgerufene `SettingsPageService.saveSettings`. Feld `bundesland` (#279): Rohwert über `normalizeBundesland`; `""` ans Backend nur bei expliziter Abwahl (`updateSettings({ bundesland: null })` bzw. `saveSettings(s, { clearBundesland: true })`), sonst `null`/fehlend = unangetastet. `getSettingsOnce(profileId?)` (#385): Einmalabruf mit festem Profil (kein Lag-Fenster), `mergeSettings` wie bei `getSettings()`. Felder `showWorkLocationOnDashboard` (Standard aus) und `showHomeOfficeOnDashboard` (Standard an) (#526): wirken nur auf das Dashboard, Bearbeiten-Dialog und Berichte zeigen Ort und Home-Office immer, Ausschalten löscht nichts; Schalter in Einstellungen, Abschnitt „Dashboard-Anzeige“ (Gast lokal, eingeloggt API/Firestore, fehlend/ungültig = Standard); `DataSyncService` migriert sie nicht (Anzeigepräferenz)
 │   ├── api-client.ts      ApiClient — typisierter Client für die .NET-Backend-API (Endpunkte: `server/CLAUDE.md`), Token via authInterceptor
 │   ├── work-profile.ts    WorkProfileService — aktives/zusätzliche Arbeitszeit-Profile (siehe #138/#244), profileId für ApiClient + Firestore-Pfade; Guard-Registry `registerSwitchGuard`/`requestSwitch` für interaktive Wechsel (#380)
 │   ├── profile.ts         ProfileService — isPremium Signal (Firestore-Flag)
@@ -135,6 +135,32 @@ runInInjectionContext(this.injector, () => {
 ```
 
 **Nie `docData` / `collectionData` verwenden** — rxfire-Bug mit DocumentReference. Stattdessen eigene `new Observable(observer => { runInInjectionContext(...) })`.
+
+### Einstellungen speichern (#597)
+
+Vorher sendete jede Aktion der Einstellungsseite `{ ...current, feld }` per `PUT` (`current` aus dem `onSnapshot`-Signal): bei
+zwei schnellen Änderungen trug die zweite den alten Wert der ersten zurück. Jetzt (Teil W1 der Planung `server/thoughts/536-plan.md`):
+- **`ApiClient.patchSettings(patch, profileId?)`** → `PATCH /api/settings?profileId=` (Backend A1, Vertrag in `server/CLAUDE.md`),
+  Body `SettingsPatchPayload` mit genau den gesetzten Feldern. Fehler (400 Problem Details mit `code`) werden als
+  `HttpErrorResponse` geworfen.
+- **`SettingsService.updateSettings(patch)`**: eingeloggt ein PATCH je Aufruf, **serialisiert** (Promise-Kette `_patchTail`: ein
+  PATCH zur Zeit in Aufrufreihenfolge; ein Fehler erreicht den Aufrufer und bricht die Kette nicht). Profil
+  (`activeProfileIdForApi`) und `effectiveDate` werden **beim Aufruf** festgehalten, nicht beim Senden. `effectiveDate` nur bei
+  `weeklyTargetHours`/`workdays`: heutiger lokaler Kalendertag `yyyy-MM-dd` (`toDateKey(new Date())`, gleiche Ableitung wie
+  `TodayService`, aber frisch, weil das Signal in gedrosselten Tabs nachhinken kann; nie `toISOString`). `bundesland: null` = Abwahl
+  → `""`. Gast: wird in den gespeicherten localStorage-Stand gemergt (kein `effectiveDate`), sonst unverändert.
+- **`SettingsPageService`**-Setter senden nur ihr Feld (`setTargetHours`, `setWorkdays`, `setVacationDays`, `setBundesland`,
+  `setShowWorkLocationOnDashboard`, `setShowHomeOfficeOnDashboard`). Fehler gehen wie bisher an die Oberfläche; kein
+  Offline-Speicher im Web (bewusst).
+- **Berichte neu laden:** `ReportsService` (`_apiDaily`/`_apiWeekly`/`_apiMonthly`) hängt zusätzlich am Settings-Snapshot
+  (`_settingsChanged$`, gemeinsamer Stream mit dem Settings-Signal, `distinctUntilChanged` per Wertvergleich). Der Snapshot kommt erst,
+  wenn der PATCH am Server liegt, also laden die Berichte danach mit dem neuen Soll. Geladen wird erst ab dem ersten Snapshot (nicht
+  mit dem Default); ein Fehler im Stream fällt auf die Defaults zurück und blockiert nicht. Trend, Insights und Jahresvergleich laden
+  bei einer Einstellungsänderung noch nicht neu (offen, ggf. mit #536 W3).
+- **Tests:** `api-client.settings-patch.spec.ts`, `settings.patch.spec.ts` (nur das Feld, zwei schnelle Änderungen, Fehler, Profil,
+  Gast), `settings.patch.tz.spec.ts` (`effectiveDate` um Mitternacht, LA/Auckland), `settings.service.spec.ts`,
+  `settings.work-locations.spec.ts`, `reports.service.settings-reload.spec.ts`.
+- **Deploy-Reihenfolge:** API (PR #604) vor Web; eine ältere API kennt `PATCH /settings` nicht (405).
 
 ### Netto-Zeilen der Berichte (#551)
 

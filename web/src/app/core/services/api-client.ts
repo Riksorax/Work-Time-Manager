@@ -20,6 +20,15 @@ import {
 /** PUT-/settings-Body: wie `UserSettings`, `bundesland` zusätzlich `""` (= löschen). */
 export type SettingsPayload = Omit<UserSettings, 'bundesland'> & { bundesland: Bundesland | '' | null };
 
+/**
+ * PATCH-/settings-Body (#597): nur gesetzte Felder werden gemergt, `bundesland: ""` löscht. `effectiveDate` ist der lokale
+ * Bezugstag (`yyyy-MM-dd`) einer Soll-Änderung; das Backend prüft ihn, wertet ihn aber erst mit der Soll-Historie (#536) aus.
+ */
+export type SettingsPatchPayload = Partial<Omit<UserSettings, 'bundesland'>> & {
+  bundesland?: Bundesland | '';
+  effectiveDate?: string;
+};
+
 // ─── Backend-DTO-Formen (JSON, camelCase, ISO-8601-Daten, Zeiten in ms) ──────
 
 interface WorkEntryDto {
@@ -176,6 +185,17 @@ export class ApiClient {
     };
     return firstValueFrom(
       this.http.put<UserSettings>(`${this.base}/settings`, payload, { params: this._params(profileId) })
+        .pipe(map(() => void 0))
+    );
+  }
+
+  /**
+   * Teil-Update (#597): `PATCH /settings` mit genau den übergebenen Feldern, ohne vorheriges Lesen. Fehler (400 als
+   * Problem Details mit `code`) werden als `HttpErrorResponse` geworfen.
+   */
+  patchSettings(patch: SettingsPatchPayload, profileId?: string): Promise<void> {
+    return firstValueFrom(
+      this.http.patch<UserSettings>(`${this.base}/settings`, patch, { params: this._params(profileId) })
         .pipe(map(() => void 0))
     );
   }
