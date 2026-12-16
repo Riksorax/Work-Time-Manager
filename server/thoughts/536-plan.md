@@ -604,3 +604,9 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   (`ledger` an Berichtsfällen, `balanceCases`, `activation`), README, `server/CLAUDE.md`. F4 in den Berichten (`SumPeriod`) ist
   nicht Teil des A2-Branches: er ändert den Paritätsfall `eintrag-ohne-ende`, den Web und Mobile prüfen (Stand im Bericht an die
   Hauptsession).
+- [x] **A3** (`feature/536-balance-api`, Kette auf A2): `OvertimeLedgerDocument` + Mappings, `ServerConfigRepository` (Cache 5 min),
+  `OvertimeBalanceService` (Berechtigung, Umstellung per `CreateAsync`, Rechnung), `GET /api/overtime/balance`, `GET/PUT /api/overtime`
+  nach der Umstellung, Soll-Historie bei PUT/PATCH der Einstellungen, `web/firestore.rules`, Doku. **Abweichung von 1.4:** Die Rules
+  erlauben dem Nutzer, `overtime/ledger` zu **löschen** (nur anlegen/ändern ist gesperrt), weil Mobile ein Zusatzprofil clientseitig
+  samt aller `overtime`-Dokumente in einem Batch löscht (`FirestoreDataSourceImpl.deleteWorkProfile`, auch ausgelieferte Versionen);
+  mit `write` gesperrt schlüge das Löschen eines umgestellten Profils fehl. Löschen entspricht dem dokumentierten Rückweg (0.1).
