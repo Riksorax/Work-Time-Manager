@@ -192,6 +192,32 @@ internal static class FirestoreMappings
             [new Domain.TargetPeriod(activation.StartDate, settings.WeeklyTargetHours, settings.Workdays.Order().ToList())]),
     };
 
+    /// <summary>
+    /// Korrekturen für <c>GET /api/overtime/corrections</c>: absteigend nach <c>date</c>, dann <c>createdAt</c>, dann ID
+    /// (stabil). Einträge mit ungültigem Tag werden wie in <see cref="ToDomain(OvertimeLedgerDocument)"/> übersprungen.
+    /// </summary>
+    public static IReadOnlyList<OvertimeCorrectionDto> ToCorrectionDtos(OvertimeLedgerDocument doc) =>
+        (doc.Corrections ?? new())
+            .Where(kvp => kvp.Value is not null && ParseDay(kvp.Value.Date) is not null)
+            .Select(kvp => ToDto(kvp.Key, kvp.Value))
+            .OrderByDescending(c => c.Date, StringComparer.Ordinal)
+            .ThenByDescending(c => c.CreatedAt)
+            .ThenBy(c => c.Id, StringComparer.Ordinal)
+            .ToList();
+
+    public static OvertimeCorrectionDto ToDto(string id, OvertimeCorrectionData data) =>
+        new(id, data.Date, data.Minutes * MinuteMs, data.Note, data.CreatedAt.ToDateTimeOffset());
+
+    /// <summary>Neue Korrektur (<paramref name="amountMs"/> ganze Minuten, vom Aufrufer geprüft).</summary>
+    public static OvertimeCorrectionData ToCorrectionData(
+        DateOnly date, long amountMs, string? note, DateTimeOffset createdAt) => new()
+    {
+        Date = DayString(date),
+        Minutes = checked((int)(amountMs / MinuteMs)),
+        Note = note,
+        CreatedAt = Timestamp.FromDateTimeOffset(createdAt.ToUniversalTime()),
+    };
+
     /// <summary>Antwort von <c>GET /api/overtime/balance</c> im Modus <c>ledger</c>.</summary>
     public static OvertimeBalanceDto ToDto(Domain.OvertimeBalanceResult result) => new()
     {

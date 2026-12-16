@@ -604,9 +604,28 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   (`ledger` an Berichtsfällen, `balanceCases`, `activation`), README, `server/CLAUDE.md`. F4 in den Berichten (`SumPeriod`) ist
   nicht Teil des A2-Branches: er ändert den Paritätsfall `eintrag-ohne-ende`, den Web und Mobile prüfen (Stand im Bericht an die
   Hauptsession).
+- [x] **A2/F4** (`feature/536-balance-domain-api-f4`, eigener Commit auf A2): F4 in `SumPeriod` und `CalculateDailyStat`;
+  ändert `eintrag-ohne-ende` (Woche, Monat). Web (`report-calculator.ts`) und Mobile (`report_calculator.dart`) müssen die
+  Regel im selben Zug nachziehen, sonst schlagen ihre Paritätstests fehl.
+- [x] **A2/F4 Web/Mobile** (gleicher Branch): `report-calculator.ts` und `report_calculator.dart` zählen offene Einträge
+  und doppelte Abwesenheiten wie `SumPeriod`/`CalculateDailyStat`; Paritätstests auf allen drei Plattformen grün, neue
+  Unit-Tests je Plattform. Sichtbar nur in der lokalen Rechnung (Web: Gast-Tagesbericht; Mobile: Gast/offline/Sofortanzeige,
+  lokaler Jahres-Ersatz, PDF aus diesen Werten).
 - [x] **A3** (`feature/536-balance-api`, Kette auf A2): `OvertimeLedgerDocument` + Mappings, `ServerConfigRepository` (Cache 5 min),
   `OvertimeBalanceService` (Berechtigung, Umstellung per `CreateAsync`, Rechnung), `GET /api/overtime/balance`, `GET/PUT /api/overtime`
   nach der Umstellung, Soll-Historie bei PUT/PATCH der Einstellungen, `web/firestore.rules`, Doku. **Abweichung von 1.4:** Die Rules
   erlauben dem Nutzer, `overtime/ledger` zu **löschen** (nur anlegen/ändern ist gesperrt), weil Mobile ein Zusatzprofil clientseitig
   samt aller `overtime`-Dokumente in einem Batch löscht (`FirestoreDataSourceImpl.deleteWorkProfile`, auch ausgelieferte Versionen);
   mit `write` gesperrt schlüge das Löschen eines umgestellten Profils fehl. Löschen entspricht dem dokumentierten Rückweg (0.1).
+- [x] **A4** (`feature/536-corrections-api`, Kette auf A3): `GET/POST/DELETE /api/overtime/corrections` (`?profileId=`), Prüfung
+  des Bodys (`OvertimeCorrectionRequest`), `targetBalanceMs` als Differenz zum Saldo am Ende von `date` (0 → 200 mit
+  `correction: null`), `before_start`, Grenze 500, 409 `ledger_inactive`, 404 `not_found`. **Ergänzt gegenüber 1.3:** parallele
+  Schreiber über Map-Feld-Update plus `Precondition.LastUpdated` auf das Ledger (neu lesen und rechnen, höchstens 5 Versuche,
+  danach 409 `concurrent_update`); Differenz zu `targetBalanceMs` kaufmännisch auf ganze Minuten; Differenz über 100 000 min →
+  400 `invalid_amount`; Problem-Details mit `code` und `field` (Codes in `server/CLAUDE.md`, „Korrekturbuchungen“).
+- [x] **A5** (`feature/536-reports-balance-api`, Kette auf A4): `OvertimeBalanceService.GetReportBalanceMsAsync` liefert
+  `totalOvertimeMs` des Monatsberichts und `forecast.currentBalanceMs` des Trends: nicht umgestellt unverändert der gespeicherte
+  Saldo (bestehende Tests unverändert grün), umgestellt der neue Saldo am Ende des Bezugstags (F5: aktueller Saldo, unabhängig vom
+  angefragten Monat). Monatsbericht nimmt optional `?date=` (ungültig = 400 `invalid_date`, vor jedem Firestore-Zugriff); **ohne
+  `date` gilt bei umgestelltem Profil heute in Europe/Berlin** (wie `GET /api/overtime`). Trend: Bezugstag aus der Route. Die
+  Berichte stellen nie um. `ReportCalculator` unverändert (F4 läuft getrennt).

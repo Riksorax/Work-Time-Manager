@@ -163,16 +163,18 @@ void main() {
   });
 
   group('5 – Arbeitstage und Durchschnitte', () {
-    test('Woche: Eintrag ohne Ende zählt als Arbeitstag mit 0 h', () {
+    test('Woche: Eintrag ohne Ende zählt nicht, Tag steht mit 0 h (#536 F4)',
+        () {
       final r = calculateWeeklyReport(
         [work(1), work(2, endHour: null)],
         DateTime(2026, 6, 2),
         fullTime,
       );
-      expect(r.workDays, 2);
+      // Vor F4: 2 Arbeitstage, Ø 4 h, −8 h (Soll des offenen Tages).
+      expect(r.workDays, 1);
       expect(r.totalWorked, const Duration(hours: 8));
-      expect(r.avgPerDayMs, const Duration(hours: 4).inMilliseconds);
-      expect(r.overtime, const Duration(hours: -8));
+      expect(r.avgPerDayMs, const Duration(hours: 8).inMilliseconds);
+      expect(r.overtime, Duration.zero);
       expect(r.days.map((d) => d.worked),
           [const Duration(hours: 8), Duration.zero]);
     });
@@ -315,7 +317,27 @@ void main() {
       expect(r.days.single.netWorked, const Duration(hours: 7, minutes: 30));
     });
 
-    test('Eintrag ohne Ende mit Pause: netto negativ, nicht bei 0 gekappt', () {
+    test('Pause länger als die Arbeitszeit: netto negativ, nicht bei 0 gekappt',
+        () {
+      final r = calculateWeeklyReport(
+        [
+          WorkEntryEntity(
+            id: id(6, 3),
+            date: DateTime(2026, 6, 3),
+            workStart: DateTime(2026, 6, 3, 10),
+            workEnd: DateTime(2026, 6, 3, 10, 20),
+            breaks: [brk(6, 3, 10, endMinute: 50)],
+          ),
+        ],
+        DateTime(2026, 6, 3),
+        fullTime,
+      );
+      expect(r.days.single.worked, const Duration(minutes: 20));
+      expect(r.days.single.netWorked, const Duration(minutes: -30));
+    });
+
+    test('Eintrag ohne Ende mit Pause: netto 0, Pause zählt nicht (#536 F4)',
+        () {
       final r = calculateWeeklyReport(
         [
           WorkEntryEntity(
@@ -328,8 +350,10 @@ void main() {
         DateTime(2026, 6, 3),
         fullTime,
       );
+      // Vor F4: netto −30 min.
       expect(r.days.single.worked, Duration.zero);
-      expect(r.days.single.netWorked, const Duration(minutes: -30));
+      expect(r.days.single.netWorked, Duration.zero);
+      expect(r.totalBreaks, Duration.zero);
     });
 
     test('Abwesenheitstag: netto = brutto = Tagessoll', () {
@@ -394,6 +418,91 @@ void main() {
       final net = monthly.totalWorked - monthly.totalBreaks;
       expect(monthly.days.fold(Duration.zero, (s, d) => s + d.netWorked), net);
       expect(monthly.weeks.fold(Duration.zero, (s, w) => s + w.netWorked), net);
+    });
+  });
+
+  group('8 – Offene Einträge und doppelte Abwesenheit (#536 F4)', () {
+    test(
+        'Woche/Monat: Eintrag ohne Ende zählt nicht (kein Soll, keine Pause, '
+        'keine manuellen Überstunden), Tag mit 0', () {
+      final open = work(4,
+          endHour: null, breakMinutes: 45, manual: const Duration(minutes: 20));
+      final week =
+          calculateWeeklyReport([open], DateTime(2026, 6, 4), fullTime);
+      expect(week.days.map((d) => (d.worked, d.netWorked)),
+          [(Duration.zero, Duration.zero)]);
+      expect(week.totalBreaks, Duration.zero);
+      expect(week.workDays, 0);
+      expect(week.overtime, Duration.zero);
+      expect(week.avgPerDayMs, 0);
+
+      final month = calculateMonthlyReport(
+          [open], DateTime(2026, 6), fullTime, Duration.zero);
+      expect(month.days.map((d) => (d.worked, d.netWorked)),
+          [(Duration.zero, Duration.zero)]);
+      expect(month.weeks.map((w) => (w.totalWorked, w.netWorked)),
+          [(Duration.zero, Duration.zero)]);
+      expect(month.totalBreaks, Duration.zero);
+      expect(month.workDays, 0);
+      expect(month.monthlyOvertime, Duration.zero);
+    });
+
+    test('Woche: Arbeitseintrag ohne Start zählt nicht', () {
+      final noStart = WorkEntryEntity(
+        id: id(6, 4),
+        date: DateTime(2026, 6, 4),
+        breaks: [
+          BreakEntity(
+            id: 'b',
+            name: 'Pause',
+            start: DateTime(2026, 6, 4, 12),
+            end: DateTime(2026, 6, 4, 12, 45),
+          ),
+        ],
+        manualOvertime: const Duration(minutes: 20),
+      );
+      final week =
+          calculateWeeklyReport([noStart], DateTime(2026, 6, 4), fullTime);
+      expect(week.totalBreaks, Duration.zero);
+      expect(week.overtime, Duration.zero);
+      expect(week.days.single.netWorked, Duration.zero);
+    });
+
+    test(
+        'Woche/Monat: zwei Abwesenheiten am selben Tag zählen einmal, '
+        'manuelle Überstunden beider zählen', () {
+      final entries = [
+        absence(3, WorkEntryType.vacation, manual: const Duration(minutes: 10)),
+        absence(3, WorkEntryType.sick, manual: const Duration(minutes: 5)),
+      ];
+      final week =
+          calculateWeeklyReport(entries, DateTime(2026, 6, 3), fullTime);
+      expect(week.totalWorked, const Duration(hours: 8));
+      expect(week.days.map((d) => d.worked), [const Duration(hours: 8)]);
+      expect(week.workDays, 1);
+      // Vor F4: 8 h 15 min.
+      expect(week.overtime, const Duration(minutes: 15));
+
+      final month = calculateMonthlyReport(
+          entries, DateTime(2026, 6), fullTime, Duration.zero);
+      expect(month.totalWorked, const Duration(hours: 8));
+      expect(month.weeks.map((w) => w.totalWorked), [const Duration(hours: 8)]);
+      expect(month.monthlyOvertime, const Duration(minutes: 15));
+    });
+
+    test(
+        'Tag: zwei Abwesenheiten einmal, manuelle Überstunden am offenen '
+        'Eintrag zählen nicht', () {
+      final entries = [
+        absence(3, WorkEntryType.vacation, manual: const Duration(minutes: 10)),
+        absence(3, WorkEntryType.sick),
+        work(3,
+            startHour: 9, endHour: null, manual: const Duration(minutes: 30)),
+      ];
+      final stat = calculateDailyStat(entries, DateTime(2026, 6, 3), fullTime);
+      expect(stat.target, const Duration(hours: 8));
+      expect(stat.worked, const Duration(hours: 8));
+      expect(stat.overtime, const Duration(minutes: 10));
     });
   });
 }

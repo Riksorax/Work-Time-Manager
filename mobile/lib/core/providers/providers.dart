@@ -23,7 +23,7 @@ import '../../data/datasources/remote/api_client.dart';
 import '../../data/datasources/remote/api_data_source.dart';
 import '../../data/datasources/remote/firestore_datasource.dart';
 import '../../data/repositories/auth_repository_impl.dart';
-import '../../data/repositories/hybrid_analytics_repository.dart';
+import '../../data/repositories/analytics_repository.dart';
 import '../../data/repositories/hybrid_overtime_repository_impl.dart';
 import '../../data/repositories/hybrid_work_repository_impl.dart';
 import '../../data/repositories/local_overtime_repository_impl.dart';
@@ -235,18 +235,16 @@ WorkRepository workRepository(Ref ref) {
 @Riverpod(keepAlive: true)
 DeviceTimeZone deviceTimeZone(Ref ref) => const DeviceTimeZone();
 
-/// Home-Office und Insights (#537): angemeldet vom Backend, als Gast lokal.
-/// Login- und Profilwechsel bauen eine neue, gebundene Instanz.
+/// Home-Office und Insights (#537) vom Backend. Ohne Anmeldung ohne
+/// `ApiClient` (#598): die Tabs sind dann gesperrt, Aufrufe werfen
+/// `NotSignedInException`. Login- und Profilwechsel bauen eine neue, gebundene
+/// Instanz.
 @riverpod
-HybridAnalyticsRepository analyticsRepository(Ref ref) {
-  final userId = ref.watch(authStateProvider).asData?.value?.id;
-  final signedIn = userId != null;
-  return HybridAnalyticsRepository(
+AnalyticsRepository analyticsRepository(Ref ref) {
+  final signedIn = ref.watch(authStateProvider).asData?.value?.id != null;
+  return AnalyticsRepository(
     // ApiClient nur angemeldet bauen (braucht FirebaseAuth).
     api: signedIn ? ref.watch(apiClientProvider) : null,
-    // Einträge und Einstellungen braucht nur die lokale Rechnung (Gast).
-    workRepository: signedIn ? null : ref.watch(workRepositoryProvider),
-    settingsRepository: signedIn ? null : ref.watch(settingsRepositoryProvider),
     profileId: signedIn ? ref.watch(activeWorkProfileIdProvider) : null,
     timeZone: ref.watch(deviceTimeZoneProvider),
   );

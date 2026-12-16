@@ -9,7 +9,7 @@ import 'package:flutter_work_time/core/providers/providers.dart';
 import 'package:flutter_work_time/core/providers/subscription_provider.dart';
 import 'package:flutter_work_time/core/theme/app_theme.dart';
 import 'package:flutter_work_time/domain/entities/user_entity.dart';
-import 'package:flutter_work_time/domain/utils/insights_utils.dart';
+import 'package:flutter_work_time/domain/entities/insights_report.dart';
 import 'package:flutter_work_time/l10n/app_localizations.dart';
 import 'package:flutter_work_time/presentation/screens/reports_page.dart';
 import 'package:flutter_work_time/presentation/state/insights_state.dart';

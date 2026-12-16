@@ -864,21 +864,27 @@ final class DeviceTimeZoneProvider
 
 String _$deviceTimeZoneHash() => r'fb1375a42d157b63b7f763bafe42e312035bfe3d';
 
-/// Home-Office und Insights (#537): angemeldet vom Backend, als Gast lokal.
-/// Login- und Profilwechsel bauen eine neue, gebundene Instanz.
+/// Home-Office und Insights (#537) vom Backend. Ohne Anmeldung ohne
+/// `ApiClient` (#598): die Tabs sind dann gesperrt, Aufrufe werfen
+/// `NotSignedInException`. Login- und Profilwechsel bauen eine neue, gebundene
+/// Instanz.
 
 @ProviderFor(analyticsRepository)
 const analyticsRepositoryProvider = AnalyticsRepositoryProvider._();
 
-/// Home-Office und Insights (#537): angemeldet vom Backend, als Gast lokal.
-/// Login- und Profilwechsel bauen eine neue, gebundene Instanz.
+/// Home-Office und Insights (#537) vom Backend. Ohne Anmeldung ohne
+/// `ApiClient` (#598): die Tabs sind dann gesperrt, Aufrufe werfen
+/// `NotSignedInException`. Login- und Profilwechsel bauen eine neue, gebundene
+/// Instanz.
 
 final class AnalyticsRepositoryProvider extends $FunctionalProvider<
-    HybridAnalyticsRepository,
-    HybridAnalyticsRepository,
-    HybridAnalyticsRepository> with $Provider<HybridAnalyticsRepository> {
-  /// Home-Office und Insights (#537): angemeldet vom Backend, als Gast lokal.
-  /// Login- und Profilwechsel bauen eine neue, gebundene Instanz.
+    AnalyticsRepository,
+    AnalyticsRepository,
+    AnalyticsRepository> with $Provider<AnalyticsRepository> {
+  /// Home-Office und Insights (#537) vom Backend. Ohne Anmeldung ohne
+  /// `ApiClient` (#598): die Tabs sind dann gesperrt, Aufrufe werfen
+  /// `NotSignedInException`. Login- und Profilwechsel bauen eine neue, gebundene
+  /// Instanz.
   const AnalyticsRepositoryProvider._()
       : super(
           from: null,
@@ -895,26 +901,26 @@ final class AnalyticsRepositoryProvider extends $FunctionalProvider<
 
   @$internal
   @override
-  $ProviderElement<HybridAnalyticsRepository> $createElement(
+  $ProviderElement<AnalyticsRepository> $createElement(
           $ProviderPointer pointer) =>
       $ProviderElement(pointer);
 
   @override
-  HybridAnalyticsRepository create(Ref ref) {
+  AnalyticsRepository create(Ref ref) {
     return analyticsRepository(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(HybridAnalyticsRepository value) {
+  Override overrideWithValue(AnalyticsRepository value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<HybridAnalyticsRepository>(value),
+      providerOverride: $SyncValueProvider<AnalyticsRepository>(value),
     );
   }
 }
 
 String _$analyticsRepositoryHash() =>
-    r'd9acbfd77291d45c585348a579aa35c731a5174a';
+    r'afe8f016133bf1e0ce50772a778554855824f02d';
 
 /// Verlauf der Arbeitsorte je Nutzer und Profil (#526) für die Vorschläge.
 /// Wird aus den Einträgen gespeist, die [workRepository] ohnehin liest oder

@@ -21,7 +21,6 @@ import '../../models/yearly_comparison_model.dart';
 import '../../models/yearly_leave_report_model.dart';
 import '../../../domain/entities/work_entry_entity.dart';
 import '../../../domain/utils/entry_day.dart';
-import '../../../domain/utils/insights_utils.dart';
 import '../../../domain/utils/work_locations.dart';
 import '../../models/work_entry_model.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';

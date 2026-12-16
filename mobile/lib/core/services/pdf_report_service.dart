@@ -5,7 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../domain/entities/yearly_leave_report.dart';
-import '../../domain/utils/home_office_stats.dart';
+import '../utils/home_office_format.dart';
 import '../../domain/utils/iso_week.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -359,7 +359,7 @@ class PdfReportService {
   ///
   /// Genau eines von [homeOfficeDates] (Monatslayout mit Tagesliste) und
   /// [perMonth] (Jahreslayout mit Monatstabelle) ist gesetzt. Die Zählregel
-  /// liegt in `calculateHomeOfficeStats`; der Service formatiert nur.
+  /// liegt im Backend (#537); der Service formatiert nur.
   Future<void> exportHomeOfficeReport({
     required AppLocalizations l10n,
     required String locale,
