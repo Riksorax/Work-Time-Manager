@@ -25,6 +25,7 @@ import 'core/providers/app_lock_provider.dart';
 import 'core/providers/providers.dart';
 import 'core/services/app_lock_store.dart';
 import 'core/services/assistant_query_inbox.dart';
+import 'core/services/firestore_cache_reset.dart';
 import 'core/providers/widget_sync_provider.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/shortcut_service.dart';
@@ -100,6 +101,16 @@ Future<void> main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     ),
   );
+
+  // Firestore-Cache nach dem Löschen des Kontos leeren (#589): direkt nach
+  // Firebase und vor allem anderen, denn `clearPersistence()` geht nur ohne
+  // aktive Firestore-Instanz. Wirft nie; bei Fehler bleibt der Marker für den
+  // nächsten Start stehen.
+  final firestoreCacheReset = FirestoreCacheReset(prefs);
+  if (firestoreCacheReset.isPending) {
+    await startup.measure(
+        'firestore_cache_clear', firestoreCacheReset.clearIfPending);
+  }
 
   // Crash-/Fehler-Tracking (siehe #207): Crashlytics ist nur auf
   // Android/iOS verfügbar, auf Web gibt es keine native Absturzerfassung.
