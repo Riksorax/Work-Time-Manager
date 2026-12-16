@@ -36,6 +36,11 @@ function sumBreakMs(breaks: Break[]): number {
   }, 0);
 }
 
+/** Arbeitseintrag mit Start und Ende; nur solche zählen in Berichten und Saldo (#536 F4, wie das Backend). */
+function isCountedWork(entry: WorkEntry): boolean {
+  return entry.type === WorkEntryType.Work && !!entry.workStart && !!entry.workEnd;
+}
+
 function netWorkMs(entry: WorkEntry): number {
   if (entry.type !== WorkEntryType.Work) return 0;
   if (!entry.workStart || !entry.workEnd) return 0;
@@ -76,13 +81,17 @@ export function calculateDailyStat(
   const target = settings.workdays.includes(isoWeekday(date)) || hasAbsence ? daily : 0;
   let worked = 0;
   let manualMs = 0;
+  let absenceCounted = false;
 
   for (const entry of dayEntries) {
     if (entry.type !== WorkEntryType.Work) {
-      // Urlaub / Krank / Feiertag: Soll gilt als erfüllt
-      worked += target;
-    } else {
+      // Urlaub / Krank / Feiertag: Soll gilt als erfüllt, mehrere am selben Tag einmal (#536 F4)
+      if (!absenceCounted) worked += target;
+      absenceCounted = true;
+    } else if (isCountedWork(entry)) {
       worked += netWorkMs(entry);
+    } else {
+      continue; // ohne Start oder Ende: zählt nicht, auch keine manuellen Überstunden (#536 F4)
     }
     manualMs += (entry.manualOvertimeMinutes ?? 0) * 60000;
   }
@@ -115,24 +124,27 @@ export function calculateWeeklyReport(
 
     let worked: number;
     let breaks = 0;
+    let manual = (entry.manualOvertimeMinutes ?? 0) * 60000;
 
     if (entry.type !== WorkEntryType.Work) {
-      // Urlaub/Krank/Feiertag zählen als voller Arbeitstag
-      worked = daily;
+      // Urlaub/Krank/Feiertag zählen als voller Arbeitstag, mehrere am selben Tag einmal (#536 F4)
+      worked = absenceDaySet.has(key) ? 0 : daily;
       workDaySet.add(key);
       absenceDaySet.add(key);
-    } else {
+    } else if (isCountedWork(entry)) {
       // Bruttozeit (Start bis Ende), Pausen separat erfassen
       breaks = sumBreakMs(entry.breaks);
-      worked = (entry.workStart && entry.workEnd)
-        ? entry.workEnd.getTime() - entry.workStart.getTime()
-        : 0;
-      if (entry.workStart) workDaySet.add(key);
+      worked = entry.workEnd!.getTime() - entry.workStart!.getTime();
+      workDaySet.add(key);
+    } else {
+      // Ohne Start oder Ende zählt der Eintrag nicht (#536 F4); der Tag steht mit 0 in der Liste.
+      worked = 0;
+      manual = 0;
     }
 
     totalWorked += worked;
     totalBreaks += breaks;
-    manualMs   += (entry.manualOvertimeMinutes ?? 0) * 60000;
+    manualMs   += manual;
     dayMap.set(key, (dayMap.get(key) ?? 0) + worked);
     dayBreaks.set(key, (dayBreaks.get(key) ?? 0) + breaks);
   }
@@ -190,23 +202,27 @@ export function calculateMonthlyReport(
 
     let worked: number;
     let breaks = 0;
+    let manual = (entry.manualOvertimeMinutes ?? 0) * 60000;
 
     if (entry.type !== WorkEntryType.Work) {
-      worked = daily;
+      // Mehrere Abwesenheiten am selben Tag zählen einmal (#536 F4)
+      worked = absenceDays.has(key) ? 0 : daily;
       weekWorkDays.get(weekNum)!.add(key);
       absenceDays.add(key);
-    } else {
+    } else if (isCountedWork(entry)) {
       // Bruttozeit (Start bis Ende), Pausen separat erfassen
       breaks = sumBreakMs(entry.breaks);
-      worked = (entry.workStart && entry.workEnd)
-        ? entry.workEnd.getTime() - entry.workStart.getTime()
-        : 0;
-      if (entry.workStart) weekWorkDays.get(weekNum)!.add(key);
+      worked = entry.workEnd!.getTime() - entry.workStart!.getTime();
+      weekWorkDays.get(weekNum)!.add(key);
+    } else {
+      // Ohne Start oder Ende zählt der Eintrag nicht (#536 F4); der Tag steht mit 0 in der Liste.
+      worked = 0;
+      manual = 0;
     }
 
     totalWorked += worked;
     totalBreaks += breaks;
-    manualMs    += (entry.manualOvertimeMinutes ?? 0) * 60000;
+    manualMs    += manual;
     dayMap.set(key,     (dayMap.get(key)     ?? 0) + worked);
     dayBreaks.set(key,  (dayBreaks.get(key)  ?? 0) + breaks);
     weekTotals.set(weekNum, (weekTotals.get(weekNum) ?? 0) + worked);

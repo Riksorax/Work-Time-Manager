@@ -604,6 +604,13 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   (`ledger` an Berichtsfällen, `balanceCases`, `activation`), README, `server/CLAUDE.md`. F4 in den Berichten (`SumPeriod`) ist
   nicht Teil des A2-Branches: er ändert den Paritätsfall `eintrag-ohne-ende`, den Web und Mobile prüfen (Stand im Bericht an die
   Hauptsession).
+- [x] **A2/F4** (`feature/536-balance-domain-api-f4`, eigener Commit auf A2): F4 in `SumPeriod` und `CalculateDailyStat`;
+  ändert `eintrag-ohne-ende` (Woche, Monat). Web (`report-calculator.ts`) und Mobile (`report_calculator.dart`) müssen die
+  Regel im selben Zug nachziehen, sonst schlagen ihre Paritätstests fehl.
+- [x] **A2/F4 Web/Mobile** (gleicher Branch): `report-calculator.ts` und `report_calculator.dart` zählen offene Einträge
+  und doppelte Abwesenheiten wie `SumPeriod`/`CalculateDailyStat`; Paritätstests auf allen drei Plattformen grün, neue
+  Unit-Tests je Plattform. Sichtbar nur in der lokalen Rechnung (Web: Gast-Tagesbericht; Mobile: Gast/offline/Sofortanzeige,
+  lokaler Jahres-Ersatz, PDF aus diesen Werten).
 - [x] **A3** (`feature/536-balance-api`, Kette auf A2): `OvertimeLedgerDocument` + Mappings, `ServerConfigRepository` (Cache 5 min),
   `OvertimeBalanceService` (Berechtigung, Umstellung per `CreateAsync`, Rechnung), `GET /api/overtime/balance`, `GET/PUT /api/overtime`
   nach der Umstellung, Soll-Historie bei PUT/PATCH der Einstellungen, `web/firestore.rules`, Doku. **Abweichung von 1.4:** Die Rules
