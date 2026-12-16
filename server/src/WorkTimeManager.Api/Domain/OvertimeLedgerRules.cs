@@ -26,9 +26,37 @@ public sealed record OvertimeLedgerConfig(bool Enabled, IReadOnlySet<string> Tes
     }
 }
 
+/// <summary>
+/// Geprüfte Eingabe einer Korrekturbuchung (#536, Plan 1.3): genau eins von <paramref name="AmountMs"/> und
+/// <paramref name="TargetBalanceMs"/> ist gesetzt, <paramref name="Note"/> getrimmt oder <c>null</c>.
+/// </summary>
+public sealed record OvertimeCorrectionInput(DateOnly Date, long? AmountMs, long? TargetBalanceMs, string? Note);
+
 /// <summary>Reine Regeln rund um das <c>overtime/ledger</c>-Dokument (#536), ohne Firestore.</summary>
 public static class OvertimeLedgerRules
 {
+    /// <summary>Höchstens so viele Korrekturen je Profil (Plan 1.1; weit unter dem 1-MiB-Dokumentlimit).</summary>
+    public const int MaxCorrections = 500;
+
+    /// <summary>Größter Betrag einer Korrektur und größtes |targetBalanceMs| in Minuten (Plan 1.3).</summary>
+    public const int MaxCorrectionMinutes = 100_000;
+
+    /// <summary>Höchstlänge der Notiz nach dem Trimmen (UTF-16-Zeichen).</summary>
+    public const int MaxNoteLength = 200;
+
+    private const long MinuteMs = 60_000L;
+
+    /// <summary>Ganze Minuten im erlaubten Bereich (Vielfaches von 60 000 ms, |Wert| ≤ 100 000 min).</summary>
+    public static bool IsValidCorrectionMs(long ms) =>
+        ms % MinuteMs == 0 && Math.Abs(ms) <= MaxCorrectionMinutes * MinuteMs;
+
+    /// <summary>
+    /// „Saldo anpassen“ (Entscheidung 2): zu buchender Betrag <c>Ziel − Saldo</c>, kaufmännisch auf ganze Minuten gerundet
+    /// (der Saldo selbst ist nur bei minutengenauen Zeiten ein Vielfaches von 60 000 ms).
+    /// </summary>
+    public static long DifferenceToTarget(long targetBalanceMs, long balanceMs) =>
+        (long)Math.Round((decimal)(targetBalanceMs - balanceMs) / MinuteMs, MidpointRounding.AwayFromZero) * MinuteMs;
+
     /// <summary>
     /// Soll-Historie nach einer Einstellungsänderung (Plan 1.5, F3). Die neuen Werte gelten ab <paramref name="from"/>
     /// (vor dem Stichtag: ab dem Stichtag). Einträge ab diesem Tag fallen weg (die neue Einstellung ist die aktuelle);
