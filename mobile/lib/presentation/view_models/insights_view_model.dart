@@ -14,9 +14,9 @@ final insightsViewModelProvider =
 /// Arbeitszeit-Insights (siehe #134): Wochentags-Analyse, Burnout-Indikator
 /// und Produktivitäts-Heatmap über drei Kalendermonate bis heute.
 ///
-/// Die Werte kommen aus `analyticsRepositoryProvider` (#537): angemeldet vom
-/// Backend (`GET /api/reports/insights/...`, kein Offline-Ersatz), als Gast aus
-/// der lokalen Rechnung. Das ViewModel rechnet nichts.
+/// Die Werte kommen aus `analyticsRepositoryProvider` (#537, #598): nur
+/// angemeldet vom Backend (`GET /api/reports/insights/...`, kein
+/// Offline-Ersatz). Das ViewModel rechnet nichts.
 ///
 /// - Geladen wird erst, wenn die Ansicht sichtbar ist ([ensureLoaded] aus dem
 ///   Widget) bzw. über [loadInsights]; "heute" nur beim Laden aus

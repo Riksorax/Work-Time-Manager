@@ -29,9 +29,8 @@ class HomeOfficeCounts extends Equatable {
   List<Object?> get props => [homeOfficeDays, officeDays, totalDays, ratio];
 }
 
-/// Home-Office-Auswertung eines Kalenderjahres (#537). Angemeldet rechnet das
-/// Backend (`GET /api/reports/home-office/{year}`), als Gast die lokale Regel
-/// `calculateHomeOfficeStats`; die App stellt nur dar.
+/// Home-Office-Auswertung eines Kalenderjahres (#537). Das Backend rechnet
+/// (`GET /api/reports/home-office/{year}`), die App stellt nur dar (#598).
 class HomeOfficeReport extends Equatable {
   final int year;
   final HomeOfficeCounts total;

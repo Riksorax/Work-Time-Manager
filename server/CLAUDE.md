@@ -288,13 +288,13 @@ noch nicht (die Paritätstests ignorieren sie bis #551 Web/Mobile). Deploy-Reihe
 26.11.2026: keine Zahl ändert sich), nicht aus `ReportCalculator`; Web und Mobile stellen danach nur dar. Kalendertag eines
 Eintrags = `EntryDays.Of` (wie Mobile `entryDay`/Web `entryDayKey`: aus der `id` `yyyy-MM-dd`, sonst UTC-Felder von `date`).
 Daten über `GetRangeAsync`, Einstellungen je Profil (`profileId`), kein Premium-Check.
-- `GET /api/reports/home-office/{year}` → `HomeOfficeReportDto` (`HomeOfficeCalculator`, Quelle `calculateHomeOfficeStats`):
+- `GET /api/reports/home-office/{year}` → `HomeOfficeReportDto` (`HomeOfficeCalculator`, Quelle die frühere Mobile-Rechnung `calculateHomeOfficeStats`, seit #598 entfernt):
   gezählt werden Kalendertage mit `type == work` und `workStart` (offene Einträge zählen, leere nicht); Urlaub/Krank/Feiertag
   nie, auch mit Flag. Mehrere Einträge am Tag zählen einmal, Home-Office, wenn irgendeiner das Flag trägt; Wochenenden zählen.
   `homeOfficeRatio` = `homeOfficeDays ÷ totalDays` (Double, ungerundet), `null` ohne Bezugstage; `months` immer 12 (je Monat
   dieselben Felder, Summen = Jahreswerte), `homeOfficeDates` aufsteigend als `yyyy-MM-dd`. Jahr 2000–2100 (wie `/yearly`).
 - `GET /api/reports/insights/{y}/{m}/{d}?tz=Europe/Berlin` → `InsightsReportDto` (`InsightsCalculator`, Quelle
-  `insights_utils.dart` + `InsightsViewModel`). Fenster `from`..`to` = 1. des Monats zwei Monate vor dem Bezugsmonat bis
+  die frühere Mobile-Rechnung `insights_utils.dart`, seit #598 entfernt). Fenster `from`..`to` = 1. des Monats zwei Monate vor dem Bezugsmonat bis
   Monatsletzter des Bezugsmonats (ganze Monate, auch Tage nach dem Bezugstag). `tz` Pflicht, IANA-Name
   (`TryParseTimeZone`: `TimeZoneInfo.TryFindSystemTimeZoneById` + `HasIanaId`, kein `localtime`/`..`), sonst 400; keine
   Server-Uhr/-Zone. Tagessoll `dailyTargetMs` = `DailyTargetMs` (#535). Zeitpunkte werden wie an der Mobile-Lesegrenze
@@ -308,12 +308,11 @@ Daten über `GetRangeAsync`, Einstellungen je Profil (`profileId`), kein Premium
   (`warningThresholdDays`); ohne Einträge oder Arbeitstage 0/0. `startTimeHeatmap`: `work` mit Start (offene mit effektiv 0,
   also −Soll), Stunde des Starts in `tz`, Wert effektiv − Soll, nur Stunden mit ≥ 2 Einträgen, aufsteigend.
 - **Gemeinsame Testfälle:** `testdata/insights-parity/` und `testdata/home-office-parity/` (Backend `AnalyticsParityTests`,
-  Mobile `insights_parity_tz_test.dart`/`home_office_parity_tz_test.dart` mit den **heutigen** Dart-Funktionen; erwartete Werte
-  per `ANALYTICS_PARITY_UPDATE=1`).
+  Mobile `analytics_backend_parity_tz_test.dart`, Lesegrenze der Antworten; erwartete Werte per `ANALYTICS_PARITY_UPDATE=1`).
 - **Clients:** Web (#590) und Mobile (#537 Teil 3) nutzen beide Endpunkte für angemeldete Nutzer (Mobile: Insights-Tab und
   Home-Office-PDF für Monat/Jahr, `tz` = Systemzeitzone des Geräts; Details `mobile/CLAUDE.md`, „Home-Office und Insights vom
-  Backend (#537)“). Mobile prüft zusätzlich in `analytics_backend_parity_tz_test.dart`, dass die erwarteten Antworten über die
-  Lesegrenze dieselben Werte ergeben wie die lokale Gast-Rechnung.
+  Backend (#537)“). Mobile prüft in `analytics_backend_parity_tz_test.dart`, dass die erwarteten Antworten über die
+  Lesegrenze unverändert ankommen (die lokale Gast-Rechnung ist seit #598 entfernt).
 - **Laufzeit:** Die Zeitzonen kommen aus der tzdata des Containers (`aspnet:10.0`, `InvariantGlobalization` stört IANA-Namen
   nicht). Fehlt tzdata im Image, antwortet der Endpunkt für jede Zone mit 400.
 

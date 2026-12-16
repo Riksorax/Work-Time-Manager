@@ -8,8 +8,6 @@ import 'package:flutter_work_time/core/providers/clock_provider.dart';
 import 'package:flutter_work_time/core/providers/providers.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/domain/entities/user_entity.dart';
-import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
-import 'package:flutter_work_time/domain/repositories/settings_repository.dart';
 import 'package:flutter_work_time/presentation/state/reports_state.dart';
 import 'package:flutter_work_time/presentation/view_models/insights_view_model.dart';
 
@@ -18,16 +16,8 @@ import '../../support/fake_repositories.dart';
 import '../../support/offline_fixture.dart' show hostLookupError;
 import '../../support/reported_logs.dart';
 
-/// Insights (#537): angemeldet vom Backend, als Gast lokal; Fehler-, Profil-
+/// Insights (#537, #598): nur angemeldet vom Backend; Fehler-, Profil-
 /// und Ladelauf-Verhalten des ViewModels. Uhr und Zone fest.
-class _Settings extends Fake implements SettingsRepository {
-  @override
-  double getTargetWeeklyHours() => 40;
-
-  @override
-  List<int> getWorkdays() => const [1, 2, 3, 4, 5];
-}
-
 const _user = UserEntity(id: 'u1', email: 'a@b.c');
 
 void main() {
@@ -50,7 +40,6 @@ void main() {
       authStateProvider.overrideWithValue(AsyncValue.data(user)),
       apiClientProvider.overrideWithValue(api),
       workRepositoryProvider.overrideWithValue(work),
-      settingsRepositoryProvider.overrideWithValue(_Settings()),
       activeWorkProfileIdProvider.overrideWith(() => TestProfile(profileId)),
       deviceTimeZoneProvider
           .overrideWithValue(const FixedTimeZone('America/Los_Angeles')),
@@ -197,37 +186,19 @@ void main() {
     });
   });
 
-  group('Gast', () {
-    WorkEntryEntity entry(int month, int day, int startHour) => WorkEntryEntity(
-          id: '2026-${month.toString().padLeft(2, '0')}-'
-              '${day.toString().padLeft(2, '0')}',
-          date: DateTime(2026, month, day),
-          workStart: DateTime(2026, month, day, startHour),
-          workEnd: DateTime(2026, month, day, startHour + 9),
-        );
-
-    test('rechnet lokal über drei Monate, kein API-Aufruf', () async {
-      work.store['2026-11-02'] = entry(11, 2, 8); // Montag
-      work.store['2026-10-05'] = entry(10, 5, 8); // Montag
+  group('ohne Anmeldung (#598)', () {
+    test('keine lokale Rechnung, kein API-Aufruf, kein Fehlerzustand',
+        () async {
       final c = make(user: null);
       await c.read(insightsViewModelProvider.notifier).loadInsights();
 
       expect(api.insightsCalls, isEmpty);
-      expect(work.monthReads.toSet(), {'2026-11', '2026-10', '2026-09'});
+      expect(work.monthReads, isEmpty);
       final s = c.read(insightsViewModelProvider);
-      expect(s.weekdayAverages.single.weekday, 1);
-      expect(s.weekdayAverages.single.averageWorkDuration,
-          const Duration(hours: 9));
-      expect(s.heatmap.single.startHour, 8);
-      expect(s.heatmap.single.averageOvertime, const Duration(hours: 1));
-    });
-
-    test('Lesefehler lokal: loadFailure failed', () async {
-      work.failReads = true;
-      final c = make(user: null);
-      await c.read(insightsViewModelProvider.notifier).loadInsights();
-      expect(c.read(insightsViewModelProvider).loadFailure,
-          ReportsLoadFailure.failed);
+      expect(s.loadFailure, ReportsLoadFailure.none);
+      expect(s.weekdayAverages, isEmpty);
+      expect(s.heatmap, isEmpty);
+      expect(reported(events, 'InsightsViewModel'), isEmpty);
     });
   });
 }
