@@ -6,11 +6,12 @@ Plattformen gegen ihre Rechnung prüfen. Ziel: Backend, Web und Mobile rechnen n
 | Plattform | Test | Eingebunden über |
 |---|---|---|
 | Backend | `server/tests/WorkTimeManager.Api.Tests/ReportParityTests.cs` | Link im Test-`csproj` (`report-parity/*.json` im Ausgabeordner) |
-| Web | `web/src/app/domain/services/report-calculator.parity.tz.spec.ts` | JSON-Import; läuft in CI auch unter `TZ=America/Los_Angeles` und `Pacific/Auckland` |
+| Web | `web/src/app/domain/services/report-calculator.parity.tz.spec.ts`, Saldo: `overtime-balance-calculator.parity.tz.spec.ts` | JSON-Import; läuft in CI auch unter `TZ=America/Los_Angeles` und `Pacific/Auckland` |
 | Mobile | `mobile/test/domain/utils/report_calculator_parity_tz_test.dart` | Datei aus der Repo-Wurzel; Einträge über die echte Lesegrenze |
 
-Den Saldo (`ledger`, `balanceCases`, `activation`) prüft bisher nur das Backend; die Gast-Ports in Web und Mobile folgen
-(#536, Teile W2/M2). Die Berichtstests der Clients lesen nur `cases` und ignorieren die neuen Felder.
+Den Saldo (`ledger`, `balanceCases`, `activation`) prüfen das Backend und der Web-Gast-Port
+(`overtime-balance-calculator.ts`, #536 W2); der Mobile-Port folgt (M2). Die Berichtstests der Clients lesen nur `cases` und
+ignorieren die neuen Felder.
 
 ## Format
 
