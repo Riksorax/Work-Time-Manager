@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_work_time/core/providers/providers.dart';
+import 'package:flutter_work_time/core/theme/app_theme.dart';
 import 'package:flutter_work_time/core/utils/sign_in_errors.dart';
 import 'package:flutter_work_time/domain/entities/settings_entity.dart';
 import 'package:flutter_work_time/domain/usecases/sign_in_with_google.dart';
@@ -67,7 +68,8 @@ void main() {
   final logs = <LogEvent>[];
   captureLogs(logs);
 
-  Future<_SignIn> pump(WidgetTester tester, String locale, Object error) async {
+  Future<_SignIn> pump(WidgetTester tester, String locale, Object error,
+      {ThemeData? theme}) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -81,6 +83,7 @@ void main() {
         signInWithGoogleUseCaseProvider.overrideWithValue(signIn),
       ],
       child: MaterialApp(
+        theme: theme,
         locale: Locale(locale),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -164,6 +167,21 @@ void main() {
           expect(find.byType(AlertDialog), findsNothing);
           expectNoRawText();
           expect(reported(logs, '[LoginPage]'), hasLength(1));
+        });
+      }
+
+      // #591: Fehler-Snackbar mit Theme-Farben, im dunklen Design lesbar.
+      for (final (design, theme) in [
+        ('hell', AppTheme.lightTheme),
+        ('dunkel', AppTheme.darkTheme),
+      ]) {
+        testWidgets('Fehler-Snackbar $design: error/onError', (tester) async {
+          await pump(tester, locale, _unexpected, theme: theme);
+          final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+          expect(snackBar.backgroundColor, theme.colorScheme.error);
+          final text = tester.widget<Text>(find.text(general));
+          expect(text.style?.color, theme.colorScheme.onError);
+          expect(snackBar.duration, const Duration(seconds: 3));
         });
       }
 
