@@ -1013,6 +1013,25 @@
               "endBalanceMs": 1800000
             }
           ]
+        },
+        "balance": {
+          "date": "2026-06-10",
+          "balanceMs": 1800000,
+          "referenceDayMs": 0,
+          "startDate": "2026-06-08",
+          "startBalanceMs": 1800000,
+          "correctionsMs": 0,
+          "openEntryDates": [
+            "2026-06-10"
+          ],
+          "months": [
+            {
+              "month": "2026-06",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": 1800000
+            }
+          ]
         }
       }
     },

@@ -9,6 +9,7 @@ import '../utils/break_name_localizer.dart';
 import '../view_models/dashboard_view_model.dart';
 import '../view_models/settings_view_model.dart';
 import 'common/dashboard_save_feedback.dart';
+import 'common/error_snack_bar.dart';
 
 class EditBreakModal extends ConsumerStatefulWidget {
   final BreakEntity breakEntity;
@@ -105,10 +106,8 @@ class _EditBreakModalState extends ConsumerState<EditBreakModal> {
 
   void _saveChanges() {
     if (_endTime != null && _endTime!.isBefore(_startTime)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(AppLocalizations.of(context).endBeforeStartError),
-        backgroundColor: Colors.red,
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(errorSnackBar(
+          context, AppLocalizations.of(context).endBeforeStartError));
       return;
     }
 

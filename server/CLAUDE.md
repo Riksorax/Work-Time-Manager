@@ -25,6 +25,7 @@ Firestore-Integrationstests übersprungen (`SkippableFact`) — das ist erwartet
 | `Firestore/Documents/` | `[FirestoreData]`-POCOs | Spiegeln das Flutter-kanonische Firestore-Format |
 | `Firestore/FirestoreMappings.cs` | POCO ↔ DTO | **Einziger** Ort für Mapping; days-Map-Keys ohne führende Null (`"5"`) |
 | `Firestore/*Repository.cs` | Firestore-Zugriff | Pfade immer über `ProfileScope.Collection(...)` |
+| `Firestore/OvertimeBalanceService.cs` | Gleitzeit-Saldo (#536): Umstellung, Rechnung, alte Endpunkte, Soll-Historie | Datenzugriff nur über `IOvertimeBalanceStore`/`IOvertimeLedgerConfigSource` (im Test gefälscht) |
 | `Domain/` | `BreakCalculator`, `ReportCalculator`, `HomeOfficeCalculator`, `InsightsCalculator`, `OvertimeBalanceCalculator` | Pure, ohne DI/Firestore; kanonische Rechenlogik für alle Clients |
 | `Endpoints/` | Minimal-API-Gruppen je Ressource | UID nur aus dem Token (`user.GetUid()`), nie aus Route/Body |
 | `Program.cs` | Auth, CORS, Swagger, Mapping | Neue Gruppen unter `api` (erfordert Auth) registrieren |
@@ -38,8 +39,9 @@ Firestore-Integrationstests übersprungen (`SkippableFact`) — das ist erwartet
 | GET | `/api/work-entries/{year}/{month}/{day}` | Einzeleintrag (404 wenn fehlt) |
 | PUT | `/api/work-entries` | Eintrag speichern (merge in days-Map, `isHomeOffice` und `workLocations` nur wenn gesetzt; ungültige Orte = 400, #526) |
 | DELETE | `/api/work-entries/{year}/{month}/{day}` | Tag löschen |
-| GET / PUT | `/api/overtime` | Gleitzeit-Saldo lesen/speichern (`minutes`, PUT optional `keepLastUpdated`, #406) |
-| GET / PUT | `/api/settings` | Einstellungen lesen/speichern |
+| GET / PUT | `/api/overtime` | Gleitzeit-Saldo lesen/speichern (`minutes`, PUT optional `keepLastUpdated`, #406); nach der Umstellung (#536) GET neu gerechnet, PUT angenommen, aber nicht angewendet |
+| GET | `/api/overtime/balance?date=yyyy-MM-dd&tz=<IANA>` | Saldo mit Stand und Verlauf (#536, `OvertimeBalanceDto`, Modus `legacy`/`ledger`); `date` Pflicht (2000–2100), `tz` optional (Standard Europe/Berlin), ungültig = 400 (`code` `invalid_date`/`invalid_tz`); einzige Stelle, die ein Profil umstellt |
+| GET / PUT | `/api/settings` | Einstellungen lesen/speichern (umgestelltes Profil: Soll-Historie, #536) |
 | PATCH | `/api/settings` | Einstellungen teilweise speichern (#597): nur gesetzte Felder werden gemergt, Antwort wie GET; ungültig/leer/unbekanntes Feld = 400 (Problem-Details mit `code`, `field`) |
 | GET | `/api/profile` | Premium-Status |
 | GET | `/api/reports/daily/{year}/{month}/{day}` | Tagesstatistik |
@@ -80,10 +82,46 @@ mindestens ein ISO-Wochentag 1–7 ohne Duplikate (leer = 400, weil Clients und 
 Groß-/Kleinschreibung (wie PUT). Fehler → 400 als Problem-Details mit `code` (`invalid_json`: kein JSON-Objekt/leerer Body,
 `unknown_field`, `invalid_value`: Typ oder Bereich, `empty_patch`: kein Einstellungsfeld gesetzt, auch nur `effectiveDate`) und
 `field` (oder `null`); ein ungültiges Feld verwirft den ganzen Patch (nichts wird geschrieben). Antwort 200: vollständiges
-`SettingsDto` nach dem Merge (wie GET). `effectiveDate` (Bezugstag des Clients) wird geprüft, aber bis zur Soll-Historie (#536,
-Teil A3, Frage F3) weder gespeichert noch ausgewertet. Neue `SettingsDto`-Felder müssen in `SettingsPatchDto` und
+`SettingsDto` nach dem Merge (wie GET). `effectiveDate` (Bezugstag des Clients) wird nicht in `settings/current` gespeichert;
+es bestimmt nur bei einem umgestellten Profil den Tag der Soll-Historie (#536, siehe „Gleitzeit-Saldo im Backend“). Neue `SettingsDto`-Felder müssen in `SettingsPatchDto` und
 `SettingsPatchFields` ergänzt werden (Drift-Test `KnownFields_CoverAllSettingsDtoFieldsPlusEffectiveDate`). `PUT /api/settings`
-bleibt unverändert (ältere Clients). Deploy-Reihenfolge: API vor Clients.
+bleibt für ältere Clients bestehen. Deploy-Reihenfolge: API vor Clients.
+
+**Gleitzeit-Saldo im Backend (#536, Teil A3, Plan `server/thoughts/536-plan.md` Abschnitte 0.1, 1, 2.4, 2.5):**
+`OvertimeBalanceService` entscheidet über die Umstellung und rechnet den Saldo über `OvertimeBalanceCalculator` (Rechenregel siehe
+„Rechenlogik“). **Ohne `server_config/overtime_ledger` ist alles wie vor #536** (Prod-sicher; getestet in
+`OvertimeBalanceServiceTests`, `WithoutServerConfig_*`).
+- **Steuerung** `server_config/overtime_ledger` (`enabled` bool, `testerUids` Liste, `activeFrom` `yyyy-MM-dd`), nur das Backend
+  liest es (`ServerConfigRepository`, Cache 5 min auch für „fehlt“, Lesefehler nicht gemerkt), gepflegt in der Firebase-Konsole.
+  `enabled` zählt nur als Bool `true`; `activeFrom` in anderem Format (auch Timestamp) gilt als nicht gesetzt (Warn-Log).
+  Berechtigt: `enabled` und (UID in `testerUids` → `source: tester`, sonst Bezugstag des Clients ≥ `activeFrom` → `rollout`).
+- **Status:** umgestellt = `…/overtime/ledger` existiert (je Nutzer und Profil). Die Berechtigung wird nur beim Umstellen
+  geprüft; eine spätere Änderung der Steuerung stellt niemanden zurück. Rückweg für ein Profil: `ledger` löschen.
+- **Umstellung** nur in `GET /api/overtime/balance` (nur 1.10-Clients rufen ihn auf): berechtigt und kein Ledger → Startwert nach
+  Plan 2.4 (`Activate` mit dem Bezugstag und `tz`), erster Eintrag der Soll-Historie = Einstellungen in diesem Moment, angelegt per
+  `CreateAsync` (`OvertimeLedgerRepository.TryCreateAsync`). Paralleler Abruf eines zweiten Geräts: `AlreadyExists` → das Backend
+  liest das vorhandene Ledger und rechnet damit. Nicht berechtigt: Modus `legacy` mit `balanceMs = minutes × 60 000` aus
+  `overtime/balance`, `referenceDayMs` 0, `lastUpdated` aus `overtime/balance`, Ledger-Felder leer.
+- **Rechnung** (Modus `ledger`): bei jedem Abruf vollständig, ohne Cache: Ledger, Einstellungen und alle Monatsdokumente vom
+  Stichtag bis zum Bezugstag (`GetRangeAsync`, parallel); Log `Information` mit Monatszahl und Dauer (Messpunkt, Folge-Issue ab
+  36 Monaten, Plan 2.5).
+- **Alte Endpunkte** (Entscheidung 4, F9): `GET /api/overtime` eines umgestellten Profils liefert den neu gerechneten Saldo zum
+  heutigen Tag in Europe/Berlin (`minutes` kaufmännisch gerundet, `lastUpdated` = spätestes `workEnd` der gezählten
+  Arbeitseinträge, sonst `activatedAt`), damit die „lastUpdated ist heute“-Heuristik alter Clients nicht doppelt zählt.
+  `PUT /api/overtime` antwortet 200 in derselben Form und schreibt nichts (Log `Information`). Nicht umgestellt: unverändert.
+- **Soll-Historie** (F3): `PUT /api/settings` und `PATCH /api/settings` eines umgestellten Profils schreiben im selben Batch wie die
+  Einstellungen `ledger.targetHistory` neu, wenn sich Wochenstunden oder Arbeitstage ändern (`OvertimeLedgerRules.ApplyTargetChange`:
+  gilt ab `effectiveDate` bzw. beim PUT ab heute in Europe/Berlin, vor dem Stichtag ab dem Stichtag; Einträge ab diesem Tag fallen
+  weg, gleiche Werte wie davor ergeben keinen Eintrag; Arbeitstage sortiert). Fehlt im PATCH eines der beiden Felder, kommt es aus
+  den gespeicherten Einstellungen (Lesen vor dem Batch, letzter Schreiber gewinnt). PATCH ohne die beiden Felder: unverändert ein
+  Merge ohne Lesen; nicht umgestellt: kein Ledger-Schreiben (nur ein Lesezugriff auf `ledger`).
+- **Rules** (`web/firestore.rules`): `overtime/ledger` für den Nutzer lesbar und löschbar (Mobile löscht ein Zusatzprofil
+  clientseitig mit allen `overtime`-Dokumenten), nie anlegbar oder änderbar; `server_config` ohne Regel (für Clients gesperrt).
+  Geprüft von `Integration/FirestoreRulesTests` (lädt die Regeln selbst in den Emulator, REST mit unsignierten Emulator-Tokens).
+  Rules werden manuell deployt, **vor** dem Anlegen von `server_config/overtime_ledger` (`CONTRIBUTING.md`, „Deployment“).
+- **Tests:** `OvertimeBalanceServiceTests` (Fälschungen `OvertimeBalanceFakes.cs`, feste Uhr), `OvertimeLedgerRulesTests`,
+  `OvertimeLedgerMappingTests` (inkl. Cache), `OvertimeBalanceValidationEndpointTests`, Emulator: `OvertimeBalanceEmulatorTests`,
+  `FirestoreRulesTests`; `EndpointAuthTests`.
 
 **Multi-Profile (`profileId`, siehe #239):** `work-entries`/`overtime`/`settings`/`reports`-Endpunkte akzeptieren optional `?profileId=...` (Query-Parameter). Fehlt er oder ist er `"default"`, wird der bestehende, nicht migrierte Pfad verwendet — vollständig abwärtskompatibel für bestehende Clients ohne den Parameter.
 
@@ -132,7 +170,7 @@ Eintrag). Damit ist die Summe der Monatsüberstunden gleich der Saldo-Änderung 
 `MonthlyOvertimeMs` addiert und der Monat doppelt gezählt. `MonthlyOvertimeMs` bleibt die Summe des Monats.
 
 **Gleitzeit-Saldo (#536, Teil A2, Plan `server/thoughts/536-plan.md` Abschnitt 2):** reine Funktion
-`OvertimeBalanceCalculator` (noch ohne Route, Repository und Service; die folgen in A3). `Calculate(entries, ledger,
+`OvertimeBalanceCalculator` (Route, Repository und Service seit A3, siehe „Gleitzeit-Saldo im Backend“). `Calculate(entries, ledger,
 referenceDate, currentSettings)` rechnet `Saldo(R) = Startwert + Σ Tagesüberstunden(S ≤ d ≤ R) + Σ Korrekturen(S ≤ Datum ≤ R)`
 bei jedem Aufruf vollständig neu (kein fortgeschriebener Wert). Eingaben ohne Firestore: `OvertimeLedger` (Stichtag `S`,
 Startwert in ms, `OvertimeCorrection`s, Soll-Historie `TargetPeriod`s). Tagesüberstunden je Kalendertag (Tag aus der `id`,

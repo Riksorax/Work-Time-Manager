@@ -22,14 +22,14 @@ import { Router } from '@angular/router';
 import { DEFAULT_SETTINGS } from '../../shared/models/index';
 
 describe('SettingsPageService: Dashboard-Anzeige (#526)', () => {
-  let saveSettings: ReturnType<typeof vi.fn>;
+  let updateSettings: ReturnType<typeof vi.fn>;
   let svc: SettingsPageService;
 
   beforeEach(() => {
-    saveSettings = vi.fn().mockResolvedValue(undefined);
+    updateSettings = vi.fn().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       providers: [
-        { provide: SettingsService, useValue: { getSettings: () => of(DEFAULT_SETTINGS), saveSettings } },
+        { provide: SettingsService, useValue: { getSettings: () => of(DEFAULT_SETTINGS), updateSettings } },
         { provide: LeaveBalanceService, useValue: { refresh: vi.fn() } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: ProfileService, useValue: { isPremium: signal(false) } },
@@ -50,12 +50,12 @@ describe('SettingsPageService: Dashboard-Anzeige (#526)', () => {
 
   it('Arbeitsort einschalten ändert nur dieses Feld', async () => {
     await svc.setShowWorkLocationOnDashboard(true);
-    expect(saveSettings).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, showWorkLocationOnDashboard: true });
+    expect(updateSettings).toHaveBeenCalledWith({ showWorkLocationOnDashboard: true });
   });
 
   it('Home-Office ausschalten ändert nur dieses Feld', async () => {
     await svc.setShowHomeOfficeOnDashboard(false);
-    expect(saveSettings).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, showHomeOfficeOnDashboard: false });
+    expect(updateSettings).toHaveBeenCalledWith({ showHomeOfficeOnDashboard: false });
   });
 });
 

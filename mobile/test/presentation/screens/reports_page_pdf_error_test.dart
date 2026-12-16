@@ -159,7 +159,9 @@ void main() {
       expect(find.textContaining(part), findsNothing, reason: part);
     }
     final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
-    expect(snackBar.backgroundColor, Colors.red);
+    // Fehler-Snackbar mit Theme-Farben (#591).
+    expect(snackBar.backgroundColor,
+        Theme.of(tester.element(find.byType(SnackBar))).colorScheme.error);
     for (final e in logs) {
       for (final part in _rawLogParts) {
         expect(e.message.toString(), isNot(contains(part)),

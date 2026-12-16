@@ -4,10 +4,12 @@ import 'package:intl/intl.dart';
 
 import '../../domain/entities/trend_report.dart';
 import '../../l10n/app_localizations.dart';
+import '../state/reports_state.dart' show ReportsLoadFailure;
 import '../state/trend_state.dart';
 import '../utils/duration_hm.dart';
 import '../view_models/trend_view_model.dart';
 import 'charts/trend_charts.dart';
+import 'common/load_failure_notice.dart';
 
 /// Trend-Abschnitt oben im Insights-Tab der Berichte (#531, Premium):
 /// Umschalter 12 Wochen / 12 Monate, Kennzahl „Wochen-Trend“, Arbeitszeit je
@@ -102,25 +104,15 @@ class TrendSection extends ConsumerWidget {
           ),
         ];
       case TrendStatus.error:
+        // Wie die übrigen Berichte (#573, #599): offline „Keine Verbindung“,
+        // sonst die bisherige Meldung; „Erneut versuchen“ lädt neu.
+        final offline = state.loadFailure == ReportsLoadFailure.offline;
         return [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Icon(Icons.error_outline, color: cs.error),
-                  const SizedBox(height: 8),
-                  Text(l10n.trendLoadError, textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        ref.read(trendViewModelProvider.notifier).reload(),
-                    icon: const Icon(Icons.refresh),
-                    label: Text(l10n.retryButton),
-                  ),
-                ],
-              ),
-            ),
+          LoadFailureNotice(
+            key: const ValueKey('trendLoadFailure'),
+            offline: offline,
+            message: offline ? l10n.reportsOfflineText : l10n.trendLoadError,
+            onRetry: () => ref.read(trendViewModelProvider.notifier).reload(),
           ),
         ];
       case TrendStatus.data:
