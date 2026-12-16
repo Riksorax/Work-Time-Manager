@@ -249,7 +249,7 @@ public class TrendCalculatorTests
             Leave(2026, 11, 10, "sick"),
             Leave(2026, 11, 11, "holiday"),
             Work(2026, 11, 12, 8, 16, manualMinutes: 30),
-            Open(2026, 11, 13, 8), // ohne Ende: 0 h, Soll zählt
+            Open(2026, 11, 13, 8), // ohne Ende: zählt nicht, auch kein Soll (#536 F4)
         };
         var reference = new DateOnly(2026, 11, 13);
         var trend = ReportCalculator.CalculateTrend(entries, reference, TrendGranularity.Week, Settings, storedOvertimeMs: 0);
@@ -257,8 +257,8 @@ public class TrendCalculatorTests
 
         var last = trend.Buckets[11];
         Assert.Equal(32 * H, last.WorkedMs);
-        Assert.Equal(40 * H, last.TargetMs);
-        Assert.Equal((long)(-7.5 * H), last.OvertimeMs);
+        Assert.Equal(32 * H, last.TargetMs);
+        Assert.Equal((long)(0.5 * H), last.OvertimeMs);
         Assert.Equal(weekly.OvertimeMs, last.OvertimeMs);
         Assert.Equal(weekly.TotalWorkedMs - weekly.TotalBreaksMs, last.WorkedMs);
     }
