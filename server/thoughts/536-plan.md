@@ -595,3 +595,12 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
 | F8 | Umfang Oberfläche: Korrekturliste mit Löschen in den Einstellungen in 1.10; Verlauf (Monatsenden) erst später? Korrektur immer mit Datum „heute“ und optionaler Notiz? | **Ja / ja / ja.** Endpunkt liefert den Verlauf schon; Anzeige in den Berichten als eigenes Issue. |
 | F9 | Alte App-Versionen lesen nach der Umstellung den neu gerechneten Saldo (`GET /api/overtime`) statt des eingefrorenen Werts? | **Ja**, dann zeigen alle Geräte denselben Saldo; ihr `PUT` bleibt wirkungslos (Entscheidung 4). |
 | F10 | Gast-Modus stellt fest ab 01.01.2027 um (ohne Server-Schalter)? | **Ja**; Gäste haben keinen Server, der Tag liegt nach dem 31.12. und vor dem Rollout. |
+
+---
+
+## Umsetzungsstand
+
+- [x] **A2** (`feature/536-balance-domain-api`): `OvertimeBalanceCalculator` (2.1, 2.4, Soll-Historie 1.5), Paritätsfälle
+  (`ledger` an Berichtsfällen, `balanceCases`, `activation`), README, `server/CLAUDE.md`. F4 in den Berichten (`SumPeriod`) ist
+  nicht Teil des A2-Branches: er ändert den Paritätsfall `eintrag-ohne-ende`, den Web und Mobile prüfen (Stand im Bericht an die
+  Hauptsession).

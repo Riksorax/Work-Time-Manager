@@ -25,7 +25,7 @@ Firestore-Integrationstests übersprungen (`SkippableFact`) — das ist erwartet
 | `Firestore/Documents/` | `[FirestoreData]`-POCOs | Spiegeln das Flutter-kanonische Firestore-Format |
 | `Firestore/FirestoreMappings.cs` | POCO ↔ DTO | **Einziger** Ort für Mapping; days-Map-Keys ohne führende Null (`"5"`) |
 | `Firestore/*Repository.cs` | Firestore-Zugriff | Pfade immer über `ProfileScope.Collection(...)` |
-| `Domain/` | `BreakCalculator`, `ReportCalculator`, `HomeOfficeCalculator`, `InsightsCalculator` | Pure, ohne DI/Firestore; kanonische Rechenlogik für alle Clients |
+| `Domain/` | `BreakCalculator`, `ReportCalculator`, `HomeOfficeCalculator`, `InsightsCalculator`, `OvertimeBalanceCalculator` | Pure, ohne DI/Firestore; kanonische Rechenlogik für alle Clients |
 | `Endpoints/` | Minimal-API-Gruppen je Ressource | UID nur aus dem Token (`user.GetUid()`), nie aus Route/Body |
 | `Program.cs` | Auth, CORS, Swagger, Mapping | Neue Gruppen unter `api` (erfordert Auth) registrieren |
 
@@ -120,6 +120,33 @@ enthielt alle Abwesenheitstage schon vorher. Ohne Arbeitstage (Tagessoll 0) sind
 **Monats-Gesamtüberstunden (#535):** `MonthlyReportDto.TotalOvertimeMs` = gespeicherter Gleitzeit-Saldo
 (`overtime/balance`). Der Saldo ist ein laufender Stand und enthält den laufenden Monat schon; bis #535 wurde
 `MonthlyOvertimeMs` addiert und der Monat doppelt gezählt. `MonthlyOvertimeMs` bleibt die Summe des Monats.
+
+**Gleitzeit-Saldo (#536, Teil A2, Plan `server/thoughts/536-plan.md` Abschnitt 2):** reine Funktion
+`OvertimeBalanceCalculator` (noch ohne Route, Repository und Service; die folgen in A3). `Calculate(entries, ledger,
+referenceDate, currentSettings)` rechnet `Saldo(R) = Startwert + Σ Tagesüberstunden(S ≤ d ≤ R) + Σ Korrekturen(S ≤ Datum ≤ R)`
+bei jedem Aufruf vollständig neu (kein fortgeschriebener Wert). Eingaben ohne Firestore: `OvertimeLedger` (Stichtag `S`,
+Startwert in ms, `OvertimeCorrection`s, Soll-Historie `TargetPeriod`s). Tagesüberstunden je Kalendertag (Tag aus der `id`,
+`EntryDays.Of`, nie aus den Instants):
+- **Gezählt** werden Arbeitseinträge mit Start und Ende. Ohne Ende zählt der Eintrag nicht, auch nicht seine Pausen und manuellen
+  Überstunden (Entscheidung 6); mit Start steht sein Tag in `OpenEntryDates`. Ohne Start zählt er nicht und ist nicht offen.
+- **Abwesenheit** (`vacation`/`sick`/`holiday`): der Tag zählt **einmal** mit Tagessoll als geleistet und als Soll, auch an einem
+  freien Tag und auch bei zwei Abwesenheitseinträgen am selben Tag; manuelle Überstunden jedes Eintrags zählen.
+- **Arbeit** netto (brutto − abgeschlossene Pausen), je Tag nicht gekappt, plus manuelle Überstunden. **Soll** = Tagessoll bei
+  Abwesenheit oder gezählter Arbeit an einem Vertrags-Wochentag, sonst 0; Tage ohne Eintrag kein Soll (Entscheidung 5).
+- **Soll-Historie (F3):** Tagessoll (`DailyTargetMs`, #535) mit dem Eintrag, der am Tag gilt (`SettingsAt`: jüngster mit
+  `From ≤ d`, vor dem ersten der früheste); ohne Historie gelten `currentSettings`. Die Berichte bleiben bei den heutigen
+  Einstellungen.
+- **Korrekturen** zählen von `S` bis `R` einschließlich, nicht im Tagesanteil.
+- Ergebnis `OvertimeBalanceResult`: `BalanceMs`, `ReferenceDayMs` (Tagesanteil von `R`, Basis fürs Live-Rechnen der Clients),
+  `CorrectionsMs`, `OpenEntryDates` (aufsteigend), `Months` (jeder Kalendermonat von `S` bis `R`, auch leere, mit
+  `OvertimeMs`, `CorrectionsMs`, laufendem `EndBalanceMs`), `LastCountedWorkEnd` (spätestes `workEnd` der gezählten Einträge,
+  für `GET /api/overtime` nach der Umstellung). `R < S`: Saldo = Startwert, keine Monate.
+- **Umstellung (2.4):** `Activate(entries, legacyMinutes, legacyLastUpdated, D, tz, settings)` → Stichtag `D`; enthielt der
+  alte Saldo den Tag schon (`lastUpdated` liegt in `tz` auf `D`, `D` hat abgeschlossene Arbeit, jedes `workEnd ≤ lastUpdated`,
+  Regel `dailyAlreadyStored`), wird der Tagesanteil nach der neuen Regel abgezogen, sonst bleibt der alte Wert; kaufmännisch auf
+  ganze Minuten, `StartAdjustmentMinutes = StartMinutes − legacyMinutes`. So ändert sich die Zahl am Umstellungstag nicht.
+- **Parität:** `testdata/report-parity/cases.json` (`ledger` + `expected.balance` an Berichtsfällen, `balanceCases`,
+  `activation`; Format in der README dort), geprüft von `ReportParityTests`, Unit-Tests `OvertimeBalanceCalculatorTests`.
 
 **Trend (#531):** `GET /api/reports/trend/{y}/{m}/{d}?granularity=week|month` → `TrendReportDto`
 (`ReportCalculator.CalculateTrend`). Das Datum ist der Bezugstag des Clients (keine Server-Uhr).
