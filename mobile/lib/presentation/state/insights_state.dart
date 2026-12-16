@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../domain/utils/insights_utils.dart';
+import '../../domain/entities/insights_report.dart';
 import 'reports_state.dart' show ReportsLoadFailure;
 
 /// Zustand für die Arbeitszeit-Insights (siehe #134): Wochentags-Analyse,

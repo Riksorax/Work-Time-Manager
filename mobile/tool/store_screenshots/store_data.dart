@@ -6,7 +6,8 @@
 // In-Memory-Repository, die Backend-Antworten (Trend, Jahreswerte,
 // Jahresvergleich, Urlaubsbilanz, Insights) über [StoreApi], das sie mit der
 // kanonischen Berichtsrechnung der App (`report_calculator.dart`, Port des
-// Backends) aus denselben Einträgen bildet. Keine echten Nutzerdaten.
+// Backends) aus denselben Einträgen bildet; die Insights sind feste Werte
+// (#598). Keine echten Nutzerdaten.
 
 import 'dart:math';
 
@@ -22,7 +23,6 @@ import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/entities/yearly_comparison.dart';
 import 'package:flutter_work_time/domain/utils/entry_day.dart';
 import 'package:flutter_work_time/domain/utils/german_holidays.dart';
-import 'package:flutter_work_time/domain/utils/insights_utils.dart';
 import 'package:flutter_work_time/domain/utils/iso_week.dart';
 import 'package:flutter_work_time/domain/utils/report_calculator.dart';
 
@@ -453,22 +453,60 @@ class StoreApi extends Fake implements ApiClient {
 
   // ── Insights (#537) ────────────────────────────────────────────────────
 
-  /// Wie das Backend: dieselben Regeln wie die lokale Rechnung der App
-  /// (`calculateInsightsReport`, belegt über `insights_parity_tz_test`).
+  /// Feste Werte (#598): die App rechnet Insights nicht mehr selbst. Sie
+  /// stammen 1:1 aus der früheren lokalen Rechnung (`calculateInsightsReport`,
+  /// paritätsgeprüft gegen das Backend) über genau diesen Datensatz zum Stichtag
+  /// [storeToday] (Fenster 01.09.–30.11.2026, 40 h Mo–Fr); de und en ergeben
+  /// dieselben Zahlen. Damit bleiben die Store-Bilder unverändert. Ändern sich
+  /// Datensatz oder Stichtag, die Werte über das Backend neu bestimmen.
   @override
   Future<InsightsReport> getInsightsReport(DateTime date, String timeZone,
       {String? profileId}) async {
     final window = insightsWindow(date);
-    return calculateInsightsReport(
-      entries: [
-        for (final e in _done)
-          if (!entryDay(e).isBefore(window.from) &&
-              !entryDay(e).isAfter(window.to))
-            e,
+    return InsightsReport(
+      from: window.from,
+      to: window.to,
+      dailyTarget: const Duration(hours: 8),
+      weekdayAverages: const [
+        WeekdayAverage(
+            weekday: 1,
+            averageWorkDuration: Duration(microseconds: 29466666666),
+            deviationFromOverallAverage: Duration(microseconds: 613333333),
+            sampleCount: 9),
+        WeekdayAverage(
+            weekday: 2,
+            averageWorkDuration: Duration(microseconds: 28900000000),
+            deviationFromOverallAverage: Duration(microseconds: 46666667),
+            sampleCount: 9),
+        WeekdayAverage(
+            weekday: 3,
+            averageWorkDuration: Duration(microseconds: 29900000000),
+            deviationFromOverallAverage: Duration(microseconds: 1046666667),
+            sampleCount: 9),
+        WeekdayAverage(
+            weekday: 4,
+            averageWorkDuration: Duration(microseconds: 28433333333),
+            deviationFromOverallAverage: Duration(microseconds: -420000000),
+            sampleCount: 9),
+        WeekdayAverage(
+            weekday: 5,
+            averageWorkDuration: Duration(microseconds: 27566666666),
+            deviationFromOverallAverage: Duration(microseconds: -1286666667),
+            sampleCount: 9),
       ],
-      today: date,
-      workdays: storeSettings.workdays,
-      targetWeeklyHours: storeSettings.weeklyTargetHours,
+      burnoutStatus: const BurnoutStatus(
+          currentStreak: 2, longestStreak: 9, isWarning: false),
+      warningThresholdDays: 5,
+      heatmap: const [
+        StartTimeBucket(
+            startHour: 7,
+            averageOvertime: Duration(microseconds: -196551724),
+            sampleCount: 29),
+        StartTimeBucket(
+            startHour: 8,
+            averageOvertime: Duration(microseconds: 506250000),
+            sampleCount: 16),
+      ],
     );
   }
 }

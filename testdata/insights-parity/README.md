@@ -1,13 +1,13 @@
 # Gemeinsame Insights-Testfälle (#537)
 
 `cases.json` belegt, dass `GET /api/reports/insights/{y}/{m}/{d}` (Backend, `InsightsCalculator`) genau so rechnet wie die
-heutige Mobile-Rechnung (`insights_utils.dart` über `InsightsViewModel`). Die Home-Office-Fälle liegen in
+frühere Mobile-Rechnung (`insights_utils.dart` über `InsightsViewModel`, seit #598 entfernt). Die Home-Office-Fälle liegen in
 `../home-office-parity/`.
 
 | Plattform | Test | Eingebunden über |
 |---|---|---|
 | Backend | `server/tests/WorkTimeManager.Api.Tests/AnalyticsParityTests.cs` (`InsightsParityTests`) | Link im Test-`csproj` |
-| Mobile | `mobile/test/domain/utils/insights_parity_tz_test.dart` | liest die Datei aus der Repo-Wurzel |
+| Mobile | `mobile/test/data/repositories/analytics_backend_parity_tz_test.dart` | liest die Datei aus der Repo-Wurzel |
 
 ## Format
 
@@ -27,12 +27,10 @@ heutige Mobile-Rechnung (`insights_utils.dart` über `InsightsViewModel`). Die H
 }
 ```
 
-- Das Backend bekommt die Einträge wie aus `GetRangeAsync` (nach `date` auf das Fenster gefiltert), Mobile liest sie über
-  die echte Lesegrenze (`ApiClient` → `WorkRepositoryImpl`) und rechnet mit dem echten `InsightsViewModel` (Monatsfenster,
-  Tagessoll aus den Einstellungen).
-- **Zeitzone:** Wochentage und Serie hängen nicht von der Zone ab und werden in jeder Zone verglichen. Die Startstunde
-  der Heatmap hängt von der Zone ab: Mobile vergleicht die Heatmap nur, wenn `TZ` des Testprozesses gleich `timeZone`
-  des Falls ist (CI: `Europe/Berlin` und `America/Los_Angeles`; `UTC` lokal mit `TZ=UTC`).
+- Das Backend bekommt die Einträge wie aus `GetRangeAsync` (nach `date` auf das Fenster gefiltert). Mobile rechnet seit
+  #598 nicht mehr selbst: es schickt `expected` durch die echte Lesegrenze (`ApiClient`, `AnalyticsRepository`) und prüft,
+  dass jede Zahl unverändert ankommt und `tz` = `timeZone` gesendet wird.
+- **Zeitzone:** Die Startstunde der Heatmap hängt von `timeZone` ab und wird im Backend gerechnet.
 
 ## Fall ergänzen
 
@@ -44,6 +42,5 @@ heutige Mobile-Rechnung (`insights_utils.dart` über `InsightsViewModel`). Die H
    ANALYTICS_PARITY_UPDATE=1 dotnet test WorkTimeManager.slnx --filter "FullyQualifiedName~InsightsParity|FullyQualifiedName~HomeOfficeParity"
    ```
 
-3. Werte von Hand prüfen, dann den Mobile-Test laufen lassen (`flutter test test/domain/utils/insights_parity_tz_test.dart`,
-   zusätzlich mit `TZ=Europe/Berlin` und `TZ=America/Los_Angeles`). Weicht Mobile ab, ist das ein Befund, kein Grund, die
-   Datei anzupassen.
+3. Werte von Hand prüfen, dann den Mobile-Test laufen lassen
+   (`flutter test test/data/repositories/analytics_backend_parity_tz_test.dart`).

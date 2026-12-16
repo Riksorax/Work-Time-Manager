@@ -1,6 +1,5 @@
 import '../../domain/entities/insights_report.dart';
 import '../../domain/utils/entry_day.dart';
-import '../../domain/utils/insights_utils.dart';
 
 /// Schwelle der Serien-Warnung, falls die Antwort sie nicht nennt (#134).
 const int defaultInsightsWarningThresholdDays = 5;

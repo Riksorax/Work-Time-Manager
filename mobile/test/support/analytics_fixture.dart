@@ -8,7 +8,6 @@ import 'package:flutter_work_time/data/models/trend_report_model.dart';
 import 'package:flutter_work_time/domain/entities/trend_report.dart';
 import 'package:flutter_work_time/domain/entities/home_office_report.dart';
 import 'package:flutter_work_time/domain/entities/insights_report.dart';
-import 'package:flutter_work_time/domain/utils/insights_utils.dart';
 
 import 'trend_fixture.dart';
 

@@ -1118,9 +1118,8 @@ Future<void> _exportYearlyReportPdf({
 }
 
 /// Exportiert die Home-Office-Auswertung eines Monats als PDF (siehe #282).
-/// Die Werte kommen aus `analyticsRepositoryProvider` (#537): angemeldet vom
-/// Backend (`months[]` und `homeOfficeDates` des Monats), als Gast aus den
-/// Einträgen des Monats (`calculateHomeOfficeStats`).
+/// Die Werte kommen aus `analyticsRepositoryProvider` (#537, #598) vom
+/// Backend (`months[]` und `homeOfficeDates` des Monats).
 Future<void> _exportHomeOfficeMonthPdf({
   required BuildContext context,
   required WidgetRef ref,
@@ -1151,7 +1150,7 @@ Future<void> _exportHomeOfficeMonthPdf({
 }
 
 /// Exportiert die Home-Office-Auswertung eines Jahres als PDF (siehe #282).
-/// Angemeldet ein Aufruf ans Backend (#537), als Gast 12 Monatsabfragen.
+/// Ein Aufruf ans Backend (#537).
 Future<void> _exportHomeOfficeYearPdf({
   required BuildContext context,
   required WidgetRef ref,
