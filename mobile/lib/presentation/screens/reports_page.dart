@@ -43,6 +43,7 @@ import '../view_models/reports_view_model.dart';
 import '../view_models/settings_view_model.dart';
 import '../view_models/yearly_report_view_model.dart';
 import '../view_models/auth_view_model.dart';
+import '../widgets/common/error_snack_bar.dart';
 import '../widgets/common/load_failure_notice.dart';
 import '../widgets/common/loading_indicator.dart';
 import '../widgets/common/overtime_freshness_hint.dart';
@@ -1000,11 +1001,8 @@ void _showPdfExportError(ScaffoldMessengerState messenger,
   logUserFacingError('[PDF-Export] $what fehlgeschlagen', error, stackTrace);
   if (!show) return;
   messenger.showSnackBar(
-    SnackBar(
-      content:
-          Text(userErrorMessage(l10n, error, general: l10n.pdfExportFailed)),
-      backgroundColor: Colors.red,
-    ),
+    errorSnackBar(messenger.context,
+        userErrorMessage(l10n, error, general: l10n.pdfExportFailed)),
   );
 }
 

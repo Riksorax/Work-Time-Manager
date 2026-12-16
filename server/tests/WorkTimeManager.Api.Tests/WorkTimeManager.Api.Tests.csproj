@@ -32,6 +32,11 @@
     <None Include="..\..\..\testdata\home-office-parity\*.json" LinkBase="home-office-parity" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Firestore Security Rules (#536): Rules-Test gegen den Emulator, verlinkt, nicht kopiert. -->
+  <ItemGroup>
+    <None Include="..\..\..\web\firestore.rules" Link="firestore.rules" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\WorkTimeManager.Api\WorkTimeManager.Api.csproj" />
   </ItemGroup>

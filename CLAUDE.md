@@ -36,6 +36,8 @@ Workflows, Trigger und Secrets: `.github/workflows/` und `CONTRIBUTING.md`, „D
 | Arbeitseintrag | `users/{uid}/work_entries/{yyyy-MM}` | `days: { "5": { date, workStart, workEnd, breaks, isHomeOffice, workLocations, ... } }` |
 | Pause (in Eintrag) | (eingebettet in days-Map) | `{ name, start, end }` — Flutter ignoriert `id`/`isAutomatic` |
 | Gleitzeit | `users/{uid}/overtime/balance` | `minutes` (int), `lastUpdated` (Timestamp) |
+| Gleitzeit-Ledger (#536) | `users/{uid}/overtime/ledger` | `version`, `startDate` (`yyyy-MM-dd`), `startMinutes` (int), `activatedAt`, `legacyMinutes`, `legacyLastUpdated`, `startAdjustmentMinutes`, `source` (`tester`/`rollout`), `corrections` (Map ID → `{ date, minutes, note, createdAt }`), `targetHistory` (`[{ from, weeklyTargetHours, workdays }]`) — schreibt nur das Backend (Rules: Client lesen/löschen, nie anlegen/ändern); existiert es, ist das Profil umgestellt und `balance` eingefroren. Details `server/CLAUDE.md` |
+| Saldo-Steuerung (#536) | `server_config/overtime_ledger` | `enabled` (bool), `testerUids` (string[]), `activeFrom` (string `yyyy-MM-dd`) — nur das Backend liest es, für Clients gesperrt; nur in der Firebase-Konsole pflegen, erst nach dem Rules-Deploy anlegen (`CONTRIBUTING.md`, „Deployment“) |
 | Einstellungen | `users/{uid}/settings/current` | nur Web — Flutter nutzt SharedPreferences |
 | Profil/Premium | `users/{uid}` | `isPremium` (bool) |
 | App-Konfiguration | `app_config/version` | `min_version` (string, z. B. `"1.8.4"`), `force_update` (bool), `update_message` (string) — Update-Prüfung der App, lesbar für alle; nur in der Firebase-Konsole pflegen, `min_version` nie höher als die Version in der Produktion |

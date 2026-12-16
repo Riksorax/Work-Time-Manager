@@ -40,15 +40,24 @@ Einzelheiten zu einem Feature (Vertrag, Kriterien) stehen im jeweiligen Issue, n
 
 ## Berichte und Auswertungen
 
-- **Es gibt keine Historie des Gleitzeit-Saldos.** Gespeichert ist nur der aktuelle Stand (`overtime/balance`), der auch von
-  Hand korrigiert wird. Auswertungen zeigen deshalb Überstunden eines Zeitraums, nie einen rekonstruierten historischen Saldo.
+- **Gleitzeit-Saldo: neu gerechnet statt fortgeschrieben (#536, F1–F10).** Für ein umgestelltes Profil (`overtime/ledger`
+  existiert) rechnet das Backend den Saldo bei jedem Abruf: Startwert + Überstunden aller Einträge ab dem Stichtag +
+  Korrekturbuchungen. Daraus ergibt sich auch der Verlauf (Monatsenden ab dem Stichtag, `GET /api/overtime/balance`); vor dem
+  Stichtag gibt es weiter keine Historie. Offene Einträge zählen nicht, bis sie beendet sind; Wochenstunden und Arbeitstage
+  wirken über die Soll-Historie nur ab dem Tag der Änderung (die Berichte bleiben bei den heutigen Einstellungen). Umgestellt
+  wird je Nutzer und Profil, gesteuert über `server_config/overtime_ledger` (Tester ab Dezember, alle ab `activeFrom`); nicht
+  umgestellte Profile behalten den gespeicherten Stand (`overtime/balance`), den die Clients fortschreiben. Alte App-Versionen
+  lesen nach der Umstellung den neu gerechneten Saldo, ihr Schreiben wird angenommen und nicht angewendet. Gäste rechnen lokal
+  mit derselben Regel.
 - Das Soll entsteht nur für Tage mit Eintrag an einem Vertrags-Wochentag; das Backend kennt keine Feiertagslogik. Neue
   Auswertungen übernehmen diese Regel, statt eine zweite einzuführen. **Ausnahme Abwesenheit (#535):** Ein Eintrag Urlaub,
   Krank oder Feiertag gilt an jedem Tag, auch an einem freien, mit dem Tagessoll als geleistet und als Soll; er erzeugt nie
   Über- oder Minusstunden (manuelle Überstunden am Eintrag zählen weiter). Ein Tag zählt höchstens einmal.
-- **Monats-Gesamtüberstunden = gespeicherter Gleitzeit-Saldo (#535).** Der Saldo enthält den laufenden Monat schon; die
-  Monatsüberstunden werden nicht dazugerechnet.
-- Frühere Einstellungen (Wochenstunden, Arbeitstage, Urlaubsanspruch) sind nicht gespeichert. Auswertungen über vergangene
+- **Monats-Gesamtüberstunden = aktueller Gleitzeit-Saldo (#535, #536 F5).** Der Saldo enthält den laufenden Monat schon; die
+  Monatsüberstunden werden nicht dazugerechnet. Nicht umgestellt ist das der gespeicherte Stand, umgestellt der neu gerechnete
+  Saldo zum Bezugstag (nicht der Stand am Monatsende; der wäre jetzt möglich und bleibt ein eigenes Issue).
+- Frühere Einstellungen (Wochenstunden, Arbeitstage, Urlaubsanspruch) sind nicht gespeichert (einzige Ausnahme: die
+  Soll-Historie im `overtime/ledger`, die nur der Gleitzeit-Saldo nutzt, #536). Auswertungen über vergangene
   Zeiträume rechnen mit den heutigen Einstellungen und sagen das, wo es das Ergebnis beeinflusst (z. B. Resturlaub nur für das
   laufende Jahr).
 - Wochen sind ISO-Wochen; Schlüssel `yyyy-Www` mit ISO-Wochenjahr.

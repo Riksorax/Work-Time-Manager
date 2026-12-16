@@ -12,6 +12,9 @@ namespace WorkTimeManager.Api.Tests;
 /// gegen <see cref="ReportCalculator"/>. Dieselbe Datei prüft das Web (<c>report-calculator.parity.tz.spec.ts</c>).
 /// Die erwarteten Werte stammen aus dem Backend: <c>REPORT_PARITY_UPDATE=1</c> schreibt sie neu (siehe README im Ordner).
 /// <c>totalOvertimeMs</c> des Monatsberichts ist seit #535 (Teil 1b) Teil der erwarteten Werte (= gespeicherter Saldo).
+/// Seit #536 (Teil A2) zusätzlich der Gleitzeit-Saldo (<see cref="OvertimeBalanceCalculator"/>): Fälle mit <c>ledger</c> in
+/// <c>cases</c> (<c>expected.balance</c>), reine Saldo-Fälle in <c>balanceCases</c> und die Umstellungsregel in
+/// <c>activation</c>.
 /// </summary>
 public class ReportParityTests
 {
@@ -25,12 +28,34 @@ public class ReportParityTests
         return data;
     }
 
+    public static TheoryData<string> BalanceCaseNames()
+    {
+        var data = new TheoryData<string>();
+        foreach (var c in LoadSection(CasesPath, "balanceCases")) data.Add(c["name"]!.GetValue<string>());
+        return data;
+    }
+
+    public static TheoryData<string> ActivationCaseNames()
+    {
+        var data = new TheoryData<string>();
+        foreach (var c in LoadSection(CasesPath, "activation")) data.Add(c["name"]!.GetValue<string>());
+        return data;
+    }
+
     [Fact]
     public void Cases_AreLoaded_AndNamesUnique()
     {
         var names = LoadCases(CasesPath).Select(c => c["name"]!.GetValue<string>()).ToList();
         Assert.True(names.Count >= 15, $"Nur {names.Count} Fälle geladen aus {CasesPath}.");
         Assert.Equal(names.Count, names.Distinct().Count());
+
+        var balance = LoadSection(CasesPath, "balanceCases").Select(c => c["name"]!.GetValue<string>()).ToList();
+        var activation = LoadSection(CasesPath, "activation").Select(c => c["name"]!.GetValue<string>()).ToList();
+        Assert.True(balance.Count >= 10, $"Nur {balance.Count} Saldo-Fälle.");
+        Assert.True(activation.Count >= 5, $"Nur {activation.Count} Umstellungs-Fälle.");
+        var all = names.Concat(balance).Concat(activation).ToList();
+        Assert.Equal(all.Count, all.Distinct().Count());
+        Assert.True(LoadCases(CasesPath).Count(c => c["ledger"] is not null) >= 5, "Zu wenige Berichtsfälle mit ledger.");
     }
 
     [Theory]
@@ -51,6 +76,47 @@ public class ReportParityTests
             Assert.True(JsonNode.DeepEquals(expected[report], actual[report]),
                 $"Fall '{name}', {report}:\n erwartet {exp}\n berechnet {act}");
         }
+
+        // Saldo nur bei Fällen mit ledger (#536); ohne ledger darf es keinen erwarteten Saldo geben.
+        AssertSame(name, "balance", expected["balance"], actual["balance"]);
+    }
+
+    [Theory]
+    [MemberData(nameof(BalanceCaseNames))]
+    public void BalanceCase_MatchesOvertimeBalanceCalculator(string name)
+    {
+        if (Environment.GetEnvironmentVariable("REPORT_PARITY_UPDATE") == "1") UpdateSourceFile();
+
+        var testCase = LoadSection(CasesPath, "balanceCases").Single(c => c["name"]!.GetValue<string>() == name);
+        Assert.NotNull(testCase["ledger"]);
+        AssertSame(name, "balance", testCase["expected"]?["balance"], ComputeBalanceOnly(testCase)["balance"]);
+    }
+
+    [Theory]
+    [MemberData(nameof(ActivationCaseNames))]
+    public void ActivationCase_MatchesActivationRule(string name)
+    {
+        if (Environment.GetEnvironmentVariable("REPORT_PARITY_UPDATE") == "1") UpdateSourceFile();
+
+        var testCase = LoadSection(CasesPath, "activation").Single(c => c["name"]!.GetValue<string>() == name);
+        var actual = ComputeActivation(testCase);
+        AssertSame(name, "activation", testCase["expected"], actual);
+
+        // R1: Ist der Tag im alten Saldo enthalten, ändert die Umstellung die Zahl nicht (bis auf die Minutenrundung).
+        if (actual["referenceDayIncluded"]!.GetValue<bool>())
+        {
+            var legacyMs = (testCase["legacyMinutes"]?.GetValue<long>() ?? 0) * 60_000;
+            Assert.InRange(actual["balanceMs"]!.GetValue<long>(), legacyMs - 30_000, legacyMs + 30_000);
+        }
+    }
+
+    private static void AssertSame(string name, string part, JsonNode? expected, JsonNode? actual)
+    {
+        if (expected is null && actual is null) return;
+        if (expected is null)
+            throw new Xunit.Sdk.XunitException($"Fall '{name}' hat kein erwartetes '{part}' (REPORT_PARITY_UPDATE=1).");
+        Assert.True(JsonNode.DeepEquals(expected, actual),
+            $"Fall '{name}', {part}:\n erwartet {expected.ToJsonString()}\n berechnet {actual?.ToJsonString() ?? "null"}");
     }
 
     /// <summary>Rechnet die drei Berichte eines Falls wie die Endpunkte (Monatseinträge für Tag/Monat, alle für die Woche).</summary>
@@ -68,17 +134,113 @@ public class ReportParityTests
         var monthly = JsonSerializer.SerializeToNode(
             ReportCalculator.CalculateMonthlyReport(monthEntries, refDate, settings, stored), Json)!.AsObject();
 
-        // Über Text normalisieren, damit Zahlen genauso vorliegen wie nach dem Einlesen der Datei.
-        return JsonNode.Parse(new JsonObject
+        var result = new JsonObject
         {
             ["daily"] = JsonSerializer.SerializeToNode(daily, Json),
             ["weekly"] = JsonSerializer.SerializeToNode(weekly, Json),
             ["monthly"] = monthly,
+        };
+        if (testCase["ledger"] is not null) result["balance"] = ComputeBalance(testCase, settings, entries, refDate);
+
+        // Über Text normalisieren, damit Zahlen genauso vorliegen wie nach dem Einlesen der Datei.
+        return JsonNode.Parse(result.ToJsonString())!.AsObject();
+    }
+
+    /// <summary>Nur der Saldo (Abschnitt <c>balanceCases</c>, #536).</summary>
+    private static JsonObject ComputeBalanceOnly(JsonNode testCase)
+    {
+        var settings = testCase["settings"].Deserialize<SettingsDto>(Json)!;
+        var entries = testCase["entries"].Deserialize<List<WorkEntryDto>>(Json)!;
+        var refDate = ParseDay(testCase["referenceDate"]);
+        return JsonNode.Parse(new JsonObject
+        {
+            ["balance"] = ComputeBalance(testCase, settings, entries, refDate),
         }.ToJsonString())!.AsObject();
     }
 
-    private static List<JsonNode> LoadCases(string path) =>
-        JsonNode.Parse(File.ReadAllText(path))!["cases"]!.AsArray().Select(c => c!).ToList();
+    /// <summary>
+    /// Saldo wie der Endpunkt: alle Einträge des Falls, <c>ledger</c> im Format von <c>overtime/ledger</c>
+    /// (Minuten), Einstellungen des Falls nur ohne Soll-Historie. Ausgabe = <c>OvertimeBalanceDto</c> ohne
+    /// <c>mode</c>/<c>lastUpdated</c> (Plan 1.3), Kalendertage als <c>yyyy-MM-dd</c>.
+    /// </summary>
+    private static JsonObject ComputeBalance(
+        JsonNode testCase, SettingsDto settings, IReadOnlyList<WorkEntryDto> entries, DateOnly refDate)
+    {
+        var r = OvertimeBalanceCalculator.Calculate(entries, ParseLedger(testCase["ledger"]!), refDate, settings);
+        return new JsonObject
+        {
+            ["date"] = Day(r.Date),
+            ["balanceMs"] = r.BalanceMs,
+            ["referenceDayMs"] = r.ReferenceDayMs,
+            ["startDate"] = Day(r.StartDate),
+            ["startBalanceMs"] = r.StartBalanceMs,
+            ["correctionsMs"] = r.CorrectionsMs,
+            ["openEntryDates"] = new JsonArray(r.OpenEntryDates.Select(d => (JsonNode)Day(d)!).ToArray()),
+            ["months"] = new JsonArray(r.Months.Select(m => (JsonNode)new JsonObject
+            {
+                ["month"] = m.Month,
+                ["overtimeMs"] = m.OvertimeMs,
+                ["correctionsMs"] = m.CorrectionsMs,
+                ["endBalanceMs"] = m.EndBalanceMs,
+            }).ToArray()),
+        };
+    }
+
+    /// <summary>
+    /// Umstellungsregel 2.4 (Abschnitt <c>activation</c>): Startwert und der Saldo am Umstellungstag mit diesem Startwert
+    /// (<c>balanceMs</c>, ohne Korrekturen und Soll-Historie).
+    /// </summary>
+    private static JsonObject ComputeActivation(JsonNode testCase)
+    {
+        var settings = testCase["settings"].Deserialize<SettingsDto>(Json)!;
+        var entries = testCase["entries"].Deserialize<List<WorkEntryDto>>(Json)!;
+        var day = ParseDay(testCase["activationDate"]);
+        var tz = TimeZoneInfo.FindSystemTimeZoneById(testCase["tz"]!.GetValue<string>());
+        var legacyMinutes = testCase["legacyMinutes"]?.GetValue<int>();
+        var lastUpdated = testCase["legacyLastUpdated"] is { } l
+            ? DateTimeOffset.Parse(l.GetValue<string>(), CultureInfo.InvariantCulture)
+            : (DateTimeOffset?)null;
+
+        var a = OvertimeBalanceCalculator.Activate(entries, legacyMinutes, lastUpdated, day, tz, settings);
+        var ledger = new OvertimeLedger(a.StartDate, a.StartMinutes * 60_000L, [], []);
+        var balance = OvertimeBalanceCalculator.Calculate(entries, ledger, day, settings);
+        return JsonNode.Parse(new JsonObject
+        {
+            ["startDate"] = Day(a.StartDate),
+            ["startMinutes"] = a.StartMinutes,
+            ["startAdjustmentMinutes"] = a.StartAdjustmentMinutes,
+            ["referenceDayIncluded"] = a.ReferenceDayIncluded,
+            ["balanceMs"] = balance.BalanceMs,
+        }.ToJsonString())!.AsObject();
+    }
+
+    private static OvertimeLedger ParseLedger(JsonNode ledger) => new(
+        ParseDay(ledger["startDate"]),
+        ledger["startMinutes"]!.GetValue<long>() * 60_000L,
+        (ledger["corrections"]?.AsArray() ?? [])
+            .Select(c => new OvertimeCorrection(
+                c!["id"]!.GetValue<string>(),
+                ParseDay(c["date"]),
+                c["minutes"]!.GetValue<long>() * 60_000L,
+                c["note"]?.GetValue<string>()))
+            .ToList(),
+        (ledger["targetHistory"]?.AsArray() ?? [])
+            .Select(t => new TargetPeriod(
+                ParseDay(t!["from"]),
+                t["weeklyTargetHours"]!.GetValue<double>(),
+                t["workdays"]!.AsArray().Select(d => d!.GetValue<int>()).ToList()))
+            .ToList());
+
+    private static DateOnly ParseDay(JsonNode? node) =>
+        DateOnly.ParseExact(node!.GetValue<string>(), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string Day(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static List<JsonNode> LoadCases(string path) => LoadSection(path, "cases");
+
+    /// <summary>Abschnitt der Datei; fehlt er (ältere Datei), ist er leer.</summary>
+    private static List<JsonNode> LoadSection(string path, string section) =>
+        JsonNode.Parse(File.ReadAllText(path))![section]?.AsArray().Select(c => c!).ToList() ?? [];
 
     private static readonly object UpdateLock = new();
     private static bool _updated;
@@ -96,6 +258,16 @@ public class ReportParityTests
             {
                 c!.AsObject().Remove("expected");
                 c.AsObject().Add("expected", Compute(c));
+            }
+            foreach (var c in root["balanceCases"]?.AsArray() ?? [])
+            {
+                c!.AsObject().Remove("expected");
+                c.AsObject().Add("expected", ComputeBalanceOnly(c));
+            }
+            foreach (var c in root["activation"]?.AsArray() ?? [])
+            {
+                c!.AsObject().Remove("expected");
+                c.AsObject().Add("expected", ComputeActivation(c));
             }
             var text = root.ToJsonString(new JsonSerializerOptions
             {
