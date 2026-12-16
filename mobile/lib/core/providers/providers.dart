@@ -12,6 +12,7 @@ import '../../core/services/pdf_report_service.dart';
 import '../../core/services/assistant_query_inbox.dart';
 import '../../core/services/timer_action_inbox.dart';
 import '../../core/services/version_service.dart';
+import '../../core/services/firestore_cache_reset.dart';
 import 'settings_sync_provider.dart';
 import 'clock_provider.dart';
 import '../../core/services/notification_service.dart';
@@ -391,6 +392,13 @@ LocalUserDataRepository localUserDataRepository(Ref ref) {
   return LocalUserDataRepositoryImpl(ref.watch(sharedPreferencesProvider));
 }
 
+/// Leert den lokalen Firestore-Cache beim nächsten Start nach dem Löschen
+/// des Kontos (#589). Der Start selbst nutzt die Klasse direkt in `main.dart`.
+@riverpod
+FirestoreCacheReset firestoreCacheReset(Ref ref) {
+  return FirestoreCacheReset(ref.watch(sharedPreferencesProvider));
+}
+
 @riverpod
 DeleteAccount deleteAccountUseCase(Ref ref) {
   // Der angemeldete Nutzer wird erst beim Aufruf gelesen: vor dem Löschen
@@ -399,6 +407,8 @@ DeleteAccount deleteAccountUseCase(Ref ref) {
     ref.watch(authRepositoryProvider),
     localUserData: ref.watch(localUserDataRepositoryProvider),
     currentUserId: () => ref.read(firebaseAuthProvider).currentUser?.uid,
+    markFirestoreCacheForClearing:
+        ref.watch(firestoreCacheResetProvider).markPending,
   );
 }
 
