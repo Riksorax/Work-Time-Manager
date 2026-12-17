@@ -636,6 +636,14 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   Gast-Einstellungen), Berichte und Trend laden bei geänderten Einträgen neu, Monatsbericht mit `date`, `web/CLAUDE.md`.
   „Saldo anpassen“ ist im Ledger in Dashboard und Einstellungen gesperrt, bis W4 die Korrektur-UI bringt. Ist der Konto-Modus bei
   der Anmeldung unbekannt, geht der Gast-Saldo weiter per Legacy-PUT (das Backend ignoriert ihn bei umgestellten Profilen).
+- [x] **M3** (`feature/536-balance-mobile`): `ApiClient.getOvertimeBalance` (404/405 → alter Weg, legacy), `OvertimeRepository`
+  mit `loadBalance`/`knownMode` in Hybrid, Firebase, Local und `ApiDataSource`; Dashboard Ledger-Weg (Basis =
+  `balanceMs − referenceDayMs` am angezeigten Tag, kein Saldo-Write, nach Aktionen mit Ende Saldo neu laden, Tageswechsel mit
+  laufendem Timer lädt nur die Basis); `CloseOpenWorkEntry` ohne Saldo-Delta im Ledger; Einstellungen: „Saldo anpassen“ im
+  Ledger aus (bis M4); `DataSyncService` (R6: kein Saldo-Push im Ledger, Sperre `OvertimeBalanceGate` während Login und
+  Übernahme); gemerkter Stand `last_known_balance_*`; Gast-Ledger `local_overtime_ledger` ab 2027-01-01 inkl. Soll-Historie;
+  Monatsbericht sendet `date`; Startmarke `dash_balance`. **Offen:** Offline-Hinweis nennt das Datum des gemerkten Stands noch
+  nicht (`fetchedAt` wird gespeichert); Berichte laden bei Eintragsänderungen nicht neu.
 - [x] **W4** (`feature/536-corrections-web`): `ApiClient` `getOvertimeCorrections`/`addOvertimeCorrection`/`deleteOvertimeCorrection`,
   `OvertimeService` `getCorrections`/`addCorrection`/`deleteCorrection` (eingeloggt API, Fehler als `OvertimeCorrectionError` nach
   `code`; Gast im Ledger lokal im Gast-Ledger mit den Prüfungen und der Differenzregel des Backends, Port `differenceToTarget`).

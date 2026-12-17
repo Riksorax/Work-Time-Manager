@@ -5,6 +5,8 @@ import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
 import 'package:flutter_work_time/core/utils/sign_in_errors.dart';
 
+import '../../core/providers/providers.dart' show overtimeBalanceGateProvider;
+
 import '../../l10n/app_localizations.dart';
 import '../utils/user_error_message.dart';
 import '../view_models/auth_view_model.dart';
@@ -132,6 +134,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               );
                             }
 
+                            // Saldo-Abruf bis nach der Datenübernahme anhalten
+                            // (#536, R6): sonst stellt das Backend um, bevor
+                            // der Gast-Saldo im Startwert steckt.
+                            final releaseBalance =
+                                ref.read(overtimeBalanceGateProvider).hold();
                             try {
                               // Rufe den Use Case über den Provider auf.
                               await ref.read(signInWithGoogleProvider)();
@@ -263,6 +270,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   ),
                                 );
                               }
+                            } finally {
+                              releaseBalance();
                             }
                           },
                         ),

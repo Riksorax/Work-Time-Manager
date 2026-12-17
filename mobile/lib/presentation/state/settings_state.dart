@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../domain/entities/overtime_balance.dart';
 import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/entities/settings_entity.dart';
 
@@ -13,13 +14,21 @@ class SettingsState extends Equatable {
 
   /// Herkunft des Saldos (#573): `cached` = zuletzt bekannter Stand ohne Netz.
   final OvertimeFreshness overtimeFreshness;
+
+  /// Saldo-Modus des angezeigten Profils (#536). Im Modus `ledger` wendet
+  /// das Backend einen gesetzten Saldo nicht an; „Saldo anpassen“ ist dann
+  /// bis zur Korrekturbuchung (M4) aus, statt still nichts zu speichern.
+  final OvertimeMode overtimeMode;
   final bool isLoading;
+
+  bool get overtimeAdjustable => overtimeMode != OvertimeMode.ledger;
 
   const SettingsState({
     required this.settings,
     required this.overtimeBalance,
     this.lastOvertimeUpdate,
     this.overtimeFreshness = OvertimeFreshness.current,
+    this.overtimeMode = OvertimeMode.legacy,
     this.isLoading = false,
   });
 
@@ -37,6 +46,7 @@ class SettingsState extends Equatable {
     Duration? overtimeBalance,
     DateTime? lastOvertimeUpdate,
     OvertimeFreshness? overtimeFreshness,
+    OvertimeMode? overtimeMode,
     bool? isLoading,
   }) {
     return SettingsState(
@@ -44,6 +54,7 @@ class SettingsState extends Equatable {
       overtimeBalance: overtimeBalance ?? this.overtimeBalance,
       lastOvertimeUpdate: lastOvertimeUpdate ?? this.lastOvertimeUpdate,
       overtimeFreshness: overtimeFreshness ?? this.overtimeFreshness,
+      overtimeMode: overtimeMode ?? this.overtimeMode,
       isLoading: isLoading ?? this.isLoading,
     );
   }
@@ -54,6 +65,7 @@ class SettingsState extends Equatable {
         overtimeBalance,
         lastOvertimeUpdate,
         overtimeFreshness,
+        overtimeMode,
         isLoading
       ];
 }

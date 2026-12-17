@@ -3,12 +3,13 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i4;
+import 'dart:async' as _i5;
 
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart' as _i2;
 import 'package:flutter_work_time/domain/entities/overtime_freshness.dart'
-    as _i3;
+    as _i4;
 import 'package:flutter_work_time/domain/repositories/overtime_repository.dart'
-    as _i2;
+    as _i3;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -36,20 +37,31 @@ class _FakeDuration_0 extends _i1.SmartFake implements Duration {
         );
 }
 
+class _FakeOvertimeBalance_1 extends _i1.SmartFake
+    implements _i2.OvertimeBalance {
+  _FakeOvertimeBalance_1(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
 /// A class which mocks [OvertimeRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockOvertimeRepository extends _i1.Mock
-    implements _i2.OvertimeRepository {
+    implements _i3.OvertimeRepository {
   MockOvertimeRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.OvertimeFreshness get overtimeFreshness => (super.noSuchMethod(
+  _i4.OvertimeFreshness get overtimeFreshness => (super.noSuchMethod(
         Invocation.getter(#overtimeFreshness),
-        returnValue: _i3.OvertimeFreshness.current,
-      ) as _i3.OvertimeFreshness);
+        returnValue: _i4.OvertimeFreshness.current,
+      ) as _i4.OvertimeFreshness);
 
   @override
   Duration getOvertime() => (super.noSuchMethod(
@@ -67,7 +79,7 @@ class MockOvertimeRepository extends _i1.Mock
       ) as Duration);
 
   @override
-  _i4.Future<void> saveOvertime(
+  _i5.Future<void> saveOvertime(
     Duration? overtime, {
     bool? keepLastUpdated = false,
   }) =>
@@ -77,41 +89,58 @@ class MockOvertimeRepository extends _i1.Mock
           [overtime],
           {#keepLastUpdated: keepLastUpdated},
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i5.Future<void>.value(),
+        returnValueForMissingStub: _i5.Future<void>.value(),
+      ) as _i5.Future<void>);
 
   @override
-  _i4.Future<void> saveLastUpdateDate(DateTime? date) => (super.noSuchMethod(
+  _i5.Future<void> saveLastUpdateDate(DateTime? date) => (super.noSuchMethod(
         Invocation.method(
           #saveLastUpdateDate,
           [date],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i5.Future<void>.value(),
+        returnValueForMissingStub: _i5.Future<void>.value(),
+      ) as _i5.Future<void>);
 
   @override
-  _i4.Future<Duration> ensureOvertimeLoaded() => (super.noSuchMethod(
+  _i5.Future<Duration> ensureOvertimeLoaded() => (super.noSuchMethod(
         Invocation.method(
           #ensureOvertimeLoaded,
           [],
         ),
-        returnValue: _i4.Future<Duration>.value(_FakeDuration_0(
+        returnValue: _i5.Future<Duration>.value(_FakeDuration_0(
           this,
           Invocation.method(
             #ensureOvertimeLoaded,
             [],
           ),
         )),
-      ) as _i4.Future<Duration>);
+      ) as _i5.Future<Duration>);
 
   @override
-  _i4.Future<DateTime?> ensureLastUpdateLoaded() => (super.noSuchMethod(
+  _i5.Future<DateTime?> ensureLastUpdateLoaded() => (super.noSuchMethod(
         Invocation.method(
           #ensureLastUpdateLoaded,
           [],
         ),
-        returnValue: _i4.Future<DateTime?>.value(),
-      ) as _i4.Future<DateTime?>);
+        returnValue: _i5.Future<DateTime?>.value(),
+      ) as _i5.Future<DateTime?>);
+
+  @override
+  _i5.Future<_i2.OvertimeBalance> loadBalance(DateTime? date) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #loadBalance,
+          [date],
+        ),
+        returnValue:
+            _i5.Future<_i2.OvertimeBalance>.value(_FakeOvertimeBalance_1(
+          this,
+          Invocation.method(
+            #loadBalance,
+            [date],
+          ),
+        )),
+      ) as _i5.Future<_i2.OvertimeBalance>);
 }

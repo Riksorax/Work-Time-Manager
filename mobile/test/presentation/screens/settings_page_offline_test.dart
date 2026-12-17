@@ -8,6 +8,7 @@ import 'package:flutter_work_time/core/providers/providers.dart';
 import 'package:flutter_work_time/core/providers/subscription_provider.dart';
 import 'package:flutter_work_time/core/theme/app_theme.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
 import 'package:flutter_work_time/domain/entities/user_entity.dart';
 import 'package:flutter_work_time/domain/entities/work_profile_entity.dart';
 import 'package:flutter_work_time/l10n/app_localizations.dart';
@@ -165,4 +166,54 @@ void main() {
       }
     });
   }
+
+  group('Saldo anpassen (#536)', () {
+    ElevatedButton adjustButton(WidgetTester tester, String text) =>
+        tester.widget<ElevatedButton>(find.ancestor(
+            of: find.text(text), matching: find.byType(ElevatedButton)));
+
+    for (final (locale, text) in [
+      ('de', 'Überstunden / Minusstunden anpassen'),
+      ('en', 'Adjust overtime / deficit hours'),
+    ]) {
+      testWidgets('Modus ledger: Saldo vom Backend, Button aus ($locale)',
+          (tester) async {
+        ds.offline = false;
+        ds.ledger['u1|default'] = (d) => OvertimeBalance(
+            mode: OvertimeMode.ledger,
+            date: d,
+            balance: const Duration(minutes: 150));
+        await pump(tester, locale: locale);
+        expect(find.text('+02:30'), findsOneWidget);
+        expect(adjustButton(tester, text).onPressed, isNull);
+        expect(ds.savedOvertime, isEmpty);
+      });
+
+      testWidgets('Modus legacy: Button aktiv ($locale)', (tester) async {
+        ds.offline = false;
+        ds.minutes['u1|default'] = 150;
+        await pump(tester, locale: locale);
+        expect(find.text('+02:30'), findsOneWidget);
+        expect(adjustButton(tester, text).onPressed, isNotNull);
+      });
+    }
+
+    testWidgets('ohne Netz, gemerkter Ledger-Stand: Button bleibt aus',
+        (tester) async {
+      ds.offline = false;
+      ds.ledger['u1|default'] = (d) => OvertimeBalance(
+          mode: OvertimeMode.ledger,
+          date: d,
+          balance: const Duration(minutes: 150));
+      await signedInOvertimeRepository(ds, prefs)
+          .loadBalance(DateTime(2027, 1, 5));
+      ds.offline = true;
+      await pump(tester);
+      expect(find.text('+02:30'), findsOneWidget);
+      expect(find.text('Offline – Stand vom letzten Abruf'), findsOneWidget);
+      expect(
+          adjustButton(tester, 'Überstunden / Minusstunden anpassen').onPressed,
+          isNull);
+    });
+  });
 }

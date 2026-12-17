@@ -1,3 +1,4 @@
+import '../entities/overtime_balance.dart';
 import '../entities/overtime_freshness.dart';
 
 /// Das Repository für die Verwaltung des Überstundensaldos.
@@ -34,4 +35,19 @@ abstract class OvertimeRepository {
   /// Stellt sicher, dass das letzte Update-Datum aus dem Backend geladen ist.
   /// Entspricht [ensureOvertimeLoaded] für das Update-Datum.
   Future<DateTime?> ensureLastUpdateLoaded() async => getLastUpdateDate();
+
+  /// Saldo mit Modus zum lokalen Kalendertag [date] (#536, Plan 1.3/2.3).
+  ///
+  /// Angemeldet `GET /api/overtime/balance` (stellt ein berechtigtes Profil
+  /// im Backend um; wartet deshalb auf eine laufende Datenübernahme nach der
+  /// Anmeldung, R6). Kennt die API den Endpunkt nicht (404/405), gilt der
+  /// alte Weg als Modus `legacy`. Ohne Netz der zuletzt bekannte Stand
+  /// ([overtimeFreshness] `cached`), sonst wird der Fehler weitergereicht.
+  /// Gast: vor dem Umstellungstag `legacy` aus dem lokalen Saldo, ab dann
+  /// der lokale Ledger (Plan 2.6, F10).
+  Future<OvertimeBalance> loadBalance(DateTime date);
+
+  /// Zuletzt bekannter Saldo-Modus ohne Abruf; `null` = noch unbekannt. Ein
+  /// umgestelltes Profil bleibt umgestellt (Plan 1.2).
+  OvertimeMode? get knownMode;
 }

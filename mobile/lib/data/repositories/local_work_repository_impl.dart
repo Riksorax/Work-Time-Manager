@@ -307,7 +307,11 @@ class LocalWorkRepositoryImpl implements WorkRepository {
   }
 
   /// Gibt alle lokal gespeicherten Arbeitseinträge zurück (für Sync)
-  Future<List<WorkEntryEntity>> getAllLocalEntries() async {
+  Future<List<WorkEntryEntity>> getAllLocalEntries() async =>
+      readAllLocalEntries();
+
+  /// Synchrone Variante von [getAllLocalEntries] (Gast-Saldo, #536).
+  List<WorkEntryEntity> readAllLocalEntries() {
     final monthKeys = _prefs.getStringList(_monthlyKeysKey) ?? [];
     final allEntries = <WorkEntryEntity>[];
 

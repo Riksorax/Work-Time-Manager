@@ -64,7 +64,7 @@ class _OfflineApi extends Fake implements ApiClient {
       throw const ApiException('getWeeklyReport', 503);
   @override
   Future<Map<String, dynamic>> getMonthlyReport(int y, int m,
-          {String? profileId}) =>
+          {String? profileId, DateTime? date}) =>
       throw const ApiException('getMonthlyReport', 503);
 }
 

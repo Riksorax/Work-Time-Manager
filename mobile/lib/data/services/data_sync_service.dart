@@ -1,6 +1,7 @@
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
 
+import '../../domain/entities/overtime_balance.dart';
 import '../../domain/repositories/work_repository.dart';
 import '../../domain/repositories/overtime_repository.dart';
 import '../repositories/local_work_repository_impl.dart';
@@ -70,20 +71,39 @@ class DataSyncService {
 
   /// Synchronisiert die Überstunden-Bilanz zu Firebase
   ///
-  /// Returns: true wenn erfolgreich
+  /// [localOvertime] ist der Gast-Saldo für die Übernahme (#536: mit
+  /// Gast-Ledger der gerechnete Saldo von heute, siehe
+  /// [LocalOvertimeRepositoryImpl.transferOvertime]); ohne Angabe der
+  /// gespeicherte Wert. Ist das Konto bekanntermaßen umgestellt
+  /// ([accountMode] `ledger`), wird kein Saldo übertragen (R6): die
+  /// übernommenen Einträge ab dem Stichtag zählen dort von selbst, ein
+  /// altes `PUT` wendet das Backend nicht an. Ein Konto unbekannten Modus
+  /// bekommt den Saldo wie bisher (ein umgestelltes Profil ignoriert ihn).
+  ///
+  /// Returns: true wenn erfolgreich (`false` auch, wenn wegen `ledger` nichts
+  /// übertragen wurde)
   static Future<bool> syncOvertime({
     required OvertimeRepository localRepository,
     required OvertimeRepository firebaseRepository,
+    Duration? localOvertime,
+    OvertimeMode? accountMode,
   }) async {
     logger.i('[DataSyncService] Starte Sync der Überstunden...');
 
+    if (accountMode == OvertimeMode.ledger) {
+      logger.i('[DataSyncService] Konto rechnet den Saldo im Backend, '
+          'kein Saldo-Übertrag');
+      await _clearLocalOvertime(localRepository);
+      return false;
+    }
+
     try {
       // Hole lokale Überstunden
-      final localOvertime = localRepository.getOvertime();
+      final localOvertimeValue = localOvertime ?? localRepository.getOvertime();
       final localLastUpdate = localRepository.getLastUpdateDate();
 
       logger.i(
-          '[DataSyncService] Lokale Überstunden: ${localOvertime.inMinutes} Min');
+          '[DataSyncService] Lokale Überstunden: ${localOvertimeValue.inMinutes} Min');
 
       // Hole Firebase Überstunden - WICHTIG: Async laden für korrekte Werte!
       Duration firebaseOvertime;
@@ -108,7 +128,8 @@ class DataSyncService {
       // 2. Lokale Daten sind neuer als Firebase
       bool useLocalData = false;
 
-      if (firebaseOvertime == Duration.zero && localOvertime != Duration.zero) {
+      if (firebaseOvertime == Duration.zero &&
+          localOvertimeValue != Duration.zero) {
         // Firebase leer, lokale Daten vorhanden → lokale verwenden
         useLocalData = true;
         logger
@@ -120,31 +141,26 @@ class DataSyncService {
           logger.i(
               '[DataSyncService] Lokale Daten sind neuer, verwende lokale Überstunden');
         }
-      } else if (localOvertime != Duration.zero &&
+      } else if (localOvertimeValue != Duration.zero &&
           firebaseOvertime == Duration.zero) {
         useLocalData = true;
       }
 
       if (useLocalData) {
         // Lokale Daten zu Firebase synchronisieren
-        await firebaseRepository.saveOvertime(localOvertime);
+        await firebaseRepository.saveOvertime(localOvertimeValue);
         if (localLastUpdate != null) {
           await firebaseRepository.saveLastUpdateDate(localLastUpdate);
         }
         logger.i(
-            '[DataSyncService] Überstunden zu Firebase synchronisiert: ${localOvertime.inMinutes} Min');
+            '[DataSyncService] Überstunden zu Firebase synchronisiert: ${localOvertimeValue.inMinutes} Min');
       } else {
         logger.i(
             '[DataSyncService] Firebase Überstunden werden beibehalten: ${firebaseOvertime.inMinutes} Min');
       }
 
       // Lösche lokale Überstunden nach erfolgreicher Sync
-      if (localRepository is LocalOvertimeRepositoryImpl) {
-        await localRepository.saveOvertime(Duration.zero);
-        await localRepository
-            .saveLastUpdateDate(DateTime.fromMillisecondsSinceEpoch(0));
-        logger.i('[DataSyncService] Lokale Überstunden zurückgesetzt');
-      }
+      await _clearLocalOvertime(localRepository);
 
       return true;
     } catch (e) {
@@ -152,6 +168,17 @@ class DataSyncService {
           '[DataSyncService] Fehler beim Sync der Überstunden: ${errorLabel(e)}');
       return false;
     }
+  }
+
+  /// Setzt den Gast-Saldo zurück und entfernt den Gast-Ledger (#536).
+  static Future<void> _clearLocalOvertime(
+      OvertimeRepository localRepository) async {
+    if (localRepository is! LocalOvertimeRepositoryImpl) return;
+    await localRepository.saveOvertime(Duration.zero);
+    await localRepository
+        .saveLastUpdateDate(DateTime.fromMillisecondsSinceEpoch(0));
+    await localRepository.clearLedger();
+    logger.i('[DataSyncService] Lokale Überstunden zurückgesetzt');
   }
 
   /// Führt eine komplette Synchronisation durch
@@ -162,8 +189,16 @@ class DataSyncService {
     required WorkRepository firebaseWorkRepository,
     required OvertimeRepository localOvertimeRepository,
     required OvertimeRepository firebaseOvertimeRepository,
+    OvertimeMode? accountMode,
+    DateTime Function() clock = DateTime.now,
   }) async {
     logger.i('[DataSyncService] ═══ Starte vollständige Synchronisation ═══');
+
+    // Gast-Saldo vor der Übernahme der Einträge lesen (#536): mit Gast-Ledger
+    // wird er aus den lokalen Einträgen gerechnet, die danach gelöscht sind.
+    final localOvertime = localOvertimeRepository is LocalOvertimeRepositoryImpl
+        ? localOvertimeRepository.transferOvertime(clock())
+        : null;
 
     final result = <String, dynamic>{
       'workEntriesSynced': 0,
@@ -187,6 +222,8 @@ class DataSyncService {
       final overtimeSynced = await syncOvertime(
         localRepository: localOvertimeRepository,
         firebaseRepository: firebaseOvertimeRepository,
+        localOvertime: localOvertime,
+        accountMode: accountMode,
       );
       result['overtimeSynced'] = overtimeSynced;
     } catch (e) {
