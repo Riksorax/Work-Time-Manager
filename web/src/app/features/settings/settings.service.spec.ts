@@ -16,6 +16,7 @@ import { WorkProfileService } from '../../core/services/work-profile';
 import { createFakeWorkProfile, FakeWorkProfile } from '../../shared/testing/work-profile-fake';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { DEFAULT_SETTINGS, UserSettings } from '../../shared/models/index';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 describe('SettingsPageService.setVacationDays', () => {
   let updateSettings: ReturnType<typeof vi.fn>;
@@ -31,8 +32,8 @@ describe('SettingsPageService.setVacationDays', () => {
         { provide: LeaveBalanceService, useValue: { refresh } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: ProfileService, useValue: { isPremium: signal(false) } },
-        { provide: OvertimeService, useValue: {
-          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) } },
+        { provide: OvertimeService, useValue: withLegacyBalance({
+          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) }) },
         { provide: ThemeService, useValue: { isDarkMode: signal(false) } },
         { provide: LanguageService, useValue: { locale: signal('de') } },
         { provide: DataSyncService, useValue: { isSyncing: signal(false) } },
@@ -71,8 +72,8 @@ describe('SettingsPageService.setBundesland', () => {
         { provide: LeaveBalanceService, useValue: { refresh: vi.fn() } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: ProfileService, useValue: { isPremium: signal(false) } },
-        { provide: OvertimeService, useValue: {
-          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) } },
+        { provide: OvertimeService, useValue: withLegacyBalance({
+          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) }) },
         { provide: ThemeService, useValue: { isDarkMode: signal(false) } },
         { provide: LanguageService, useValue: { locale: signal('de') } },
         { provide: DataSyncService, useValue: { isSyncing: signal(false) } },
@@ -163,7 +164,7 @@ describe('SettingsPageService Profilbindung des Saldos (#380)', () => {
         { provide: LeaveBalanceService, useValue: { refresh: vi.fn() } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: ProfileService, useValue: { isPremium: signal(false) } },
-        { provide: OvertimeService, useValue: { getOvertime, getLastUpdateDate } },
+        { provide: OvertimeService, useValue: withLegacyBalance({ getOvertime, getLastUpdateDate }) },
         { provide: ThemeService, useValue: { isDarkMode: signal(false) } },
         { provide: LanguageService, useValue: { locale: signal('de') } },
         { provide: DataSyncService, useValue: { isSyncing: signal(false) } },

@@ -41,7 +41,7 @@ describe('DashboardComponent Home-Office-Toggle (#277)', () => {
       providers: [
         provideTranslateService(),
         { provide: DashboardService, useValue: {
-          isLoading: signal(false), holidayToday: signal(null), isLoggedIn: signal(false), isSaving,
+          isLoading: signal(false), holidayToday: signal(null), isLoggedIn: signal(false), balanceMode: signal('legacy'), isSaving,
           netDuration: signal(0), grossDuration: signal(0), dailyOvertime: signal(0), totalOvertime: signal(0),
           isTimerRunning: signal(false), isBreakRunning: signal(false), expectedEndTime: signal(null),
           expectedEndTotalZero: signal(null), showWorkLocation: signal(false), showHomeOffice: signal(true), breaks: signal([]), workEntry, setHomeOffice,

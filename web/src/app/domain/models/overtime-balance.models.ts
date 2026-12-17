@@ -66,3 +66,29 @@ export interface OvertimeActivation {
   /** Der alte Saldo enthielt den Umstellungstag schon. */
   referenceDayIncluded: boolean;
 }
+
+/** Modus des Saldos (#536, Plan 0.1): `legacy` = Clients schreiben den Saldo wie bisher, `ledger` = das Backend rechnet. */
+export type OvertimeMode = 'legacy' | 'ledger';
+
+/**
+ * Antwort von `GET /api/overtime/balance` (Backend `OvertimeBalanceDto`) bzw. der Gast-Rechnung. Kalendertage `yyyy-MM-dd`,
+ * Beträge in ms. Im Modus `legacy` ist `balanceMs` der gespeicherte Saldo, `referenceDayMs` 0 und `lastUpdated` der
+ * gespeicherte Zeitpunkt; im Modus `ledger` ist `balanceMs` der Saldo am Ende von `date`, `referenceDayMs` dessen Tagesanteil
+ * (Basis fürs Live-Rechnen: `balanceMs − referenceDayMs`) und `lastUpdated` `null`.
+ */
+export interface OvertimeBalance {
+  mode: OvertimeMode;
+  /** Bezugstag `yyyy-MM-dd` (Echo der Anfrage). */
+  date: string;
+  balanceMs: number;
+  referenceDayMs: number;
+  /** Nur ledger: Stichtag. */
+  startDate: string | null;
+  /** Nur ledger: Startwert. */
+  startBalanceMs: number | null;
+  correctionsMs: number;
+  openEntryDates: string[];
+  months: OvertimeBalanceMonth[];
+  /** Nur legacy: `lastUpdated` aus `overtime/balance`. */
+  lastUpdated: Date | null;
+}

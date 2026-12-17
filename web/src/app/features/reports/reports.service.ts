@@ -15,6 +15,7 @@ import { DailyStat, MonthlyReport, WeeklyReport } from '../../domain/models/repo
 import { Bundesland, DEFAULT_SETTINGS, WorkEntry, WorkEntryType, UserSettings } from '../../shared/models/index';
 import { addCalendarDays } from '../../shared/utils/iso-week.util';
 import { entryDay } from '../../shared/utils/entry-day.util';
+import { EntriesRevisionService } from './entries-revision';
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
 
@@ -58,6 +59,7 @@ export class ReportsService {
   private readonly router            = inject(Router);
   private readonly leave             = inject(LeaveBalanceService);
   private readonly todayService      = inject(TodayService);
+  private readonly entriesRevision   = inject(EntriesRevisionService);
 
   // ── Auth / Premium ────────────────────────────────────────────────────────────
   readonly isLoggedIn = computed(() => !!this.authService.user());
@@ -109,12 +111,16 @@ export class ReportsService {
 
   // ── Reactive Data ─────────────────────────────────────────────────────────────
 
+  /** Letzter Einträge-Snapshot (Monat + Inhalt), Grundlage für `_noteEntries` (#536); vor `_monthlyEntries` deklariert. */
+  private _lastEntries: { month: string; sig: string } | null = null;
+
   // Monatliche Einträge (täglich-Tab / Monatlich-Tab)
   private readonly _monthlyEntries = toSignal(
     toObservable(this._viewMonth).pipe(
       switchMap(({ year, month }) =>
         this.workEntryService.getEntriesForMonth(year, month).pipe(
           catchError(() => of([] as WorkEntry[])),
+          tap(entries => this._noteEntries(`${year}-${month}`, entries)),
           // isLoading nur für den Erstladevorgang ausschalten — beim Monatswechsel
           // NICHT erneut auf true setzen, sonst wird die gesamte UI (inkl. Kalender,
           // der den Monatszustand hält) zerstört und springt auf den alten Monat zurück.
@@ -141,6 +147,11 @@ export class ReportsService {
     distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
   );
 
+  /**
+   * Auslöser für die API-Berichte bei geänderten Einträgen (#536): der Saldo (`totalOvertimeMs`) und die Summen rechnet das
+   * Backend aus den Einträgen; nach einer Änderung (Snapshot) laden sie neu. Startet mit 0 (kein Warten auf den Snapshot).
+   */
+  private readonly _entriesRevision$ = toObservable(this.entriesRevision.revision);
   /** Bundesland für die Feiertags-Markierung im Kalender (#371); null = nicht gewählt. */
   readonly bundesland = computed<Bundesland | null>(() => this._settings().bundesland ?? null);
 
@@ -151,7 +162,7 @@ export class ReportsService {
   private readonly _apiDaily = toSignal(
     combineLatest([
       toObservable(this._selectedDate), this.authService.user$, this.workProfileService.activeProfileId$,
-      this._settingsChanged$,
+      this._settingsChanged$, this._entriesRevision$,
     ]).pipe(
       switchMap(([date, user]) =>
         user
@@ -167,7 +178,7 @@ export class ReportsService {
   private readonly _apiWeekly = toSignal(
     combineLatest([
       toObservable(this._weekRef), this.authService.user$, toObservable(this.isPremium),
-      this.workProfileService.activeProfileId$, this._settingsChanged$,
+      this.workProfileService.activeProfileId$, this._settingsChanged$, this._entriesRevision$,
     ]).pipe(
       switchMap(([date, user, premium]) =>
         user && premium
@@ -183,12 +194,14 @@ export class ReportsService {
   private readonly _apiMonthly = toSignal(
     combineLatest([
       toObservable(this._monthRef), this.authService.user$, toObservable(this.isPremium),
-      this.workProfileService.activeProfileId$, this._settingsChanged$,
+      this.workProfileService.activeProfileId$, this._settingsChanged$, this._entriesRevision$,
     ]).pipe(
       switchMap(([date, user, premium]) =>
         user && premium
           ? this.apiClient.getMonthlyReport(
               date.getFullYear(), date.getMonth() + 1, this.workProfileService.activeProfileIdForApi,
+              // Bezugstag für den Saldo (#536): lokaler Kalendertag, frisch (das Signal kann in gedrosselten Tabs nachhinken).
+              toDateKey(new Date()),
             ).pipe(catchError(() => of(EMPTY_MONTHLY)))
           : of(EMPTY_MONTHLY)
       ),
@@ -351,6 +364,14 @@ export class ReportsService {
   }
 
   // ── Private ───────────────────────────────────────────────────────────────────
+
+  /** Zählt eine inhaltliche Änderung im Snapshot desselben Monats (ein Monatswechsel ist keine Änderung). */
+  private _noteEntries(month: string, entries: WorkEntry[]): void {
+    const sig = JSON.stringify(entries);
+    const last = this._lastEntries;
+    this._lastEntries = { month, sig };
+    if (last && last.month === month && last.sig !== sig) this.entriesRevision.bump();
+  }
 
   private _reloadCurrentMonth(): void {
     const vm = this._viewMonth();

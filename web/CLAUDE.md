@@ -46,7 +46,7 @@ core/
 │                   — deleteAccount() via Firebase deleteUser(); die Firestore-Daten unter users/{uid} löscht danach die Cloud Function `onUserDeleted` (#511), nicht der Client
 ├── services/
 │   ├── work-entry.ts      Hybrid — eingeloggt: Reads live via Firestore onSnapshot, Writes über ApiClient (Backend-API); ausgeloggt: localStorage. getAllLocalEntries() für DataSync. Optionales `profileId` (#380) bei `saveEntry(entry, profileId?)` / `getTodayEntry(profileId?)`: `undefined` = aktives Profil, sonst festes Profil (anonym ignoriert). `getEntriesForMonthOnce(year, month, profileId?)` (#385): Einmalabruf eines Monats (eingeloggt `ApiClient.getWorkEntriesForMonth`, ausgeloggt localStorage), Fehler werden geworfen. Feld `isHomeOffice` (#277, Free): Lesen fehlend/`null` = `false`; Schreiben `undefined` = unangetastet (API bekommt `null`, `_localSave` behält das vorhandene Flag; Schnelleintrag/Batch setzen es nie), nur `true`/`false` ändert es. Toggle im Edit-Dialog und Dashboard (`DashboardService.setHomeOffice`, ohne `workStart` nur Zustand, kein Tag ohne Zeiten), Kalender-Icon über `homeOfficeDays`; nur bei Typ Arbeit relevant. Feld `workLocations` (#526, Free, Teil 2 von #526): `string[]`, höchstens 5 Orte à 60 Zeichen; Lesen fehlend = `[]`; Schreiben `undefined` = unangetastet (API bekommt `null`, `_localSave` behält die vorhandenen Orte; Schnelleintrag/Batch setzen es nie), `[]` löscht (API `[]`, lokal fehlt das Feld), eine Liste ersetzt. Der Client bereinigt vor dem Senden und vor dem lokalen Speichern wie das Backend (`normalizeWorkLocations`: trimmen, leere und Duplikate ohne Groß-/Kleinschreibung verwerfen, erster bleibt), weil die PUT-Antwort die gesendete Liste enthält. `EditEntryDialogComponent` baut das Ergebnis neu auf: die Orte müssen im Formular und im Ergebnis stehen (nur bei Typ Arbeit bearbeitbar, sonst Original durchreichen). Vorschläge: `suggestWorkLocations(selected, filter)` aus Einträgen, die der Client ohnehin geladen/gespeichert hat (`WorkLocationHistoryService`, zuletzt 40 Tage je Nutzer und Profil in localStorage `work_location_history_v1`; ohne Konto zusätzlich aus localStorage), kein zusätzlicher Lesezugriff. Dashboard: `DashboardService.setWorkLocations` (Muster `setHomeOffice`), Button/Zeile nur bei `showWorkLocation()`, Home-Office-Schalter nur bei `showHomeOffice()`
-│   ├── overtime.ts        Hybrid — eingeloggt komplett über ApiClient (Reads + Writes), sonst localStorage. Optionales `profileId` (#380) bei `getOvertime`/`getLastUpdateDate`/`saveOvertime` (`undefined` = aktives Profil). `saveOvertime(ms, pid, { keepLastUpdated: true })` (#385, Backend ab PR #408) lässt `lastUpdated` unangetastet; das Feld geht nur eingeloggt und nur bei `true` in den Body
+│   ├── overtime.ts        Hybrid — eingeloggt komplett über ApiClient (Reads + Writes), sonst localStorage. Optionales `profileId` (#380) bei `getOvertime`/`getLastUpdateDate`/`saveOvertime` (`undefined` = aktives Profil). `saveOvertime(ms, pid, { keepLastUpdated: true })` (#385, Backend ab PR #408) lässt `lastUpdated` unangetastet; das Feld geht nur eingeloggt und nur bei `true` in den Body. `getBalance(date, profileId?)` (#536, W3): Saldo mit Modus legacy/ledger, siehe „Gleitzeit-Saldo mit Modus (#536, W3)“
 │   ├── settings.ts        Hybrid — wie work-entry.ts (Reads via Firestore onSnapshot, Writes via ApiClient). Änderungen der Einstellungsseite über `updateSettings(patch)` (#597, nur das geänderte Feld per `PATCH`, serialisiert, siehe „Einstellungen speichern (#597)“); `saveSettings(s)` (ganzes Objekt per `PUT`) nutzen nur noch `DataSyncService` und das von keiner Komponente aufgerufene `SettingsPageService.saveSettings`. Feld `bundesland` (#279): Rohwert über `normalizeBundesland`; `""` ans Backend nur bei expliziter Abwahl (`updateSettings({ bundesland: null })` bzw. `saveSettings(s, { clearBundesland: true })`), sonst `null`/fehlend = unangetastet. `getSettingsOnce(profileId?)` (#385): Einmalabruf mit festem Profil (kein Lag-Fenster), `mergeSettings` wie bei `getSettings()`. Felder `showWorkLocationOnDashboard` (Standard aus) und `showHomeOfficeOnDashboard` (Standard an) (#526): wirken nur auf das Dashboard, Bearbeiten-Dialog und Berichte zeigen Ort und Home-Office immer, Ausschalten löscht nichts; Schalter in Einstellungen, Abschnitt „Dashboard-Anzeige“ (Gast lokal, eingeloggt API/Firestore, fehlend/ungültig = Standard); `DataSyncService` migriert sie nicht (Anzeigepräferenz)
 │   ├── api-client.ts      ApiClient — typisierter Client für die .NET-Backend-API (Endpunkte: `server/CLAUDE.md`), Token via authInterceptor
 │   ├── work-profile.ts    WorkProfileService — aktives/zusätzliche Arbeitszeit-Profile (siehe #138/#244), profileId für ApiClient + Firestore-Pfade; Guard-Registry `registerSwitchGuard`/`requestSwitch` für interaktive Wechsel (#380)
@@ -54,7 +54,7 @@ core/
 │   ├── today.ts           TodayService — lokaler Tages-Key (Signal `today`), Midnight-Timer, visibilitychange/focus/pageshow, Cleanup via DestroyRef (#372)
 │   ├── theme.ts           ThemeService — isDarkMode Signal + localStorage-Persistenz
 │   ├── leave-balance.ts   Hybrid — LeaveBalanceService: Jahres-Urlaubsübersicht (eingeloggt `ApiClient.getYearlyLeave`, anonym lokal via `calculateYearlyLeave`), `refresh()` nach Änderungen (#278)
-│   ├── data-sync.ts       DataSyncService — localStorage→Firebase-Migration bei Login (Settings inkl. Bundesland: Cloud gewinnt, nie `""`)
+│   ├── data-sync.ts       DataSyncService — localStorage→Firebase-Migration bei Login (Settings inkl. Bundesland: Cloud gewinnt, nie `""`); hält die Saldo-Sperre (`holdBalance`, #536 R6), überträgt im Ledger keinen Saldo
 │   └── web-premium.ts     WebPremiumService — RC Billing Paywall + Kauf-Wiederherstellung
 
 domain/
@@ -65,11 +65,11 @@ domain/
 │   ├── yearly-comparison.models.ts  YearlyComparison, YearlySummary, YearlyDelta (#530, 1:1 Backend-DTO mit `Ms`-Suffix)
 │   ├── home-office.models.ts  HomeOfficeReport, HomeOfficeMonth (#537, 1:1 Backend-DTO)
 │   ├── insights.models.ts  InsightsReport, WeekdayAverage, OvertimeStreak, StartTimeBucket (#537, 1:1 Backend-DTO mit `Ms`-Suffix)
-│   └── overtime-balance.models.ts  OvertimeLedger, OvertimeCorrection, TargetPeriod, OvertimeBalanceResult, OvertimeActivation (#536, 1:1 zu den Records des Backend-`OvertimeBalanceCalculator`, Tage als `yyyy-MM-dd`)
+│   └── overtime-balance.models.ts  OvertimeLedger, OvertimeCorrection, TargetPeriod, OvertimeBalanceResult, OvertimeActivation, seit W3 `OvertimeBalance`/`OvertimeMode` (Antwort von `GET /api/overtime/balance`) (#536, 1:1 zu den Records des Backend-`OvertimeBalanceCalculator`, Tage als `yyyy-MM-dd`)
 ├── services/
 │   ├── break-calculator.ts   Pure — Pflichtpausen (30min/6h, 45min/9h)
 │   ├── report-calculator.ts  Pure — ISO-8601-Wochennummer, DailyStat, Weekly/MonthlyReport; Parität zum Backend über `testdata/report-parity/` (`report-calculator.parity.tz.spec.ts`, #535, seit #551 inkl. `netWorkedMs`). Seit #536 F4 wie das Backend: Arbeitseinträge ohne Start oder Ende zählen nicht (kein Ist, Soll, keine Pausen, keine manuellen Überstunden, kein Arbeitstag; Tag mit 0 in `days`), mehrere Abwesenheiten am selben Tag zählen einmal (`calculateDailyStat`, Wochen- und Monatsbericht). Sichtbar nur im Gast-Tagesbericht (`ReportsService.dailyStat`); Wochen-/Monatsbericht zeigt das Web nur angemeldet mit Premium aus der API
-│   ├── overtime-balance-calculator.ts  Pure (#536, Teil W2) — Gast-Port des Backend-`OvertimeBalanceCalculator` (kanonisch, 1:1): `calculateOvertimeBalance` (Saldo = Startwert + Tagesüberstunden + Korrekturen ab Stichtag, Monatsverlauf, `openEntryDates`, `lastCountedWorkEnd`), `activateOvertimeLedger` (Startwert bei der Umstellung, Plan 2.4; Kalendertag von `lastUpdated` per `Intl` in der übergebenen IANA-Zone), `dayOvertimeMs`, `settingsAt` (Soll-Historie). Kalendertage als `yyyy-MM-dd`, Tag eines Eintrags über `entryDayKey`, Einträge nie nach `id` zusammengefasst. Noch nicht verdrahtet (Dashboard/`OvertimeService`, Gast-Ablage `localStorage['overtime_ledger']`: W3). Parität über alle Saldo-Fälle aus `cases.json` (`cases` mit `ledger`, `balanceCases`, `activation`) in `overtime-balance-calculator.parity.tz.spec.ts` (Tag über den echten Mapper, Zeitpunkte sekundengenau aus dem DTO, weil der Mapper auf Minuten abschneidet und ein Fall die Minutenrundung mit :30 s prüft); Ergänzungen in `overtime-balance-calculator.spec.ts`
+│   ├── overtime-balance-calculator.ts  Pure (#536, Teil W2) — Gast-Port des Backend-`OvertimeBalanceCalculator` (kanonisch, 1:1): `calculateOvertimeBalance` (Saldo = Startwert + Tagesüberstunden + Korrekturen ab Stichtag, Monatsverlauf, `openEntryDates`, `lastCountedWorkEnd`), `activateOvertimeLedger` (Startwert bei der Umstellung, Plan 2.4; Kalendertag von `lastUpdated` per `Intl` in der übergebenen IANA-Zone), `dayOvertimeMs`, `settingsAt` (Soll-Historie). Kalendertage als `yyyy-MM-dd`, Tag eines Eintrags über `entryDayKey`, Einträge nie nach `id` zusammengefasst. Seit W3 von `OvertimeService` für Gäste genutzt (Ablage `localStorage['overtime_ledger']`, `core/services/guest-overtime-ledger.ts`; Soll-Historie über `overtime-ledger-rules.ts` `applyTargetChange`, Port von Backend `OvertimeLedgerRules`). Parität über alle Saldo-Fälle aus `cases.json` (`cases` mit `ledger`, `balanceCases`, `activation`) in `overtime-balance-calculator.parity.tz.spec.ts` (Tag über den echten Mapper, Zeitpunkte sekundengenau aus dem DTO, weil der Mapper auf Minuten abschneidet und ein Fall die Minutenrundung mit :30 s prüft); Ergänzungen in `overtime-balance-calculator.spec.ts`
 │   └── leave-calculator.ts   Pure — calculateYearlyLeave (Urlaubs-/Kranktage je Jahr, anonyme Nutzer)
 └── utils/
     ├── overtime.utils.ts  Pure — getEffectiveDailyTarget, getWeekEntriesForDate, isSameDay
@@ -158,11 +158,48 @@ zwei schnellen Änderungen trug die zweite den alten Wert der ersten zurück. Je
   (`_settingsChanged$`, gemeinsamer Stream mit dem Settings-Signal, `distinctUntilChanged` per Wertvergleich). Der Snapshot kommt erst,
   wenn der PATCH am Server liegt, also laden die Berichte danach mit dem neuen Soll. Geladen wird erst ab dem ersten Snapshot (nicht
   mit dem Default); ein Fehler im Stream fällt auf die Defaults zurück und blockiert nicht. Trend, Insights und Jahresvergleich laden
-  bei einer Einstellungsänderung noch nicht neu (offen, ggf. mit #536 W3).
+  bei einer Einstellungsänderung noch nicht neu (offen). Seit #536 W3 laden Berichte und Trend bei geänderten Einträgen neu
+  (siehe „Gleitzeit-Saldo mit Modus (#536, W3)“).
 - **Tests:** `api-client.settings-patch.spec.ts`, `settings.patch.spec.ts` (nur das Feld, zwei schnelle Änderungen, Fehler, Profil,
   Gast), `settings.patch.tz.spec.ts` (`effectiveDate` um Mitternacht, LA/Auckland), `settings.service.spec.ts`,
   `settings.work-locations.spec.ts`, `reports.service.settings-reload.spec.ts`.
 - **Deploy-Reihenfolge:** API (PR #604) vor Web; eine ältere API kennt `PATCH /settings` nicht (405).
+
+### Gleitzeit-Saldo mit Modus (#536, W3)
+
+Teil W3 der Planung `server/thoughts/536-plan.md` (Abschnitte 1.3, 2.3, 2.6). Der Saldo kommt vom Backend, das Dashboard rechnet nur
+noch den Live-Anteil des heutigen Tags dazu.
+- **Vertrag:** `ApiClient.getOvertimeBalance(date, tz, profileId?)` → `GET /api/overtime/balance?date=&tz=&profileId=` → `OvertimeBalance`
+  (`domain/models/overtime-balance.models.ts`: `mode`, `date`, `balanceMs`, `referenceDayMs`, `startDate`, `startBalanceMs`, `correctionsMs`,
+  `openEntryDates`, `months`, `lastUpdated`). Unbekannter Modus → legacy, fehlende Listen → `[]`. Im Legacy-Modus ist `balanceMs` = Minuten × 60 000,
+  `referenceDayMs` 0. Dieser Aufruf ist die einzige Stelle, die ein Profil umstellt (Backend). `tz` = Gerätezone (`Intl`).
+- **`OvertimeService.getBalance(date, profileId?)`:** eingeloggt über die API (404/405 einer älteren API → Rückfall auf `getOvertimeMs`/
+  `getOvertimeLastUpdate` als legacy, andere Fehler werden geworfen), Modus je `uid|profil` gemerkt (`getMode`, `knownMode`). Gast: vor dem
+  Stichtag (`GUEST_LEDGER_START`, Token, Standard `2027-01-01`, im Test ersetzbar) legacy aus `overtime_value`; ab dem Stichtag einmalige
+  Umstellung nach Plan 2.4 (`activateOvertimeLedger`), danach `calculateOvertimeBalance` über die lokalen Einträge. Soll-Änderungen eines
+  Gasts schreibt `SettingsService._localSave` in die Soll-Historie (`recordGuestTargetChange`, no-op ohne Ledger). Die alten Methoden
+  (`getOvertime`, `saveOvertime`, ...) bleiben für den Legacy-Weg unverändert.
+- **Dashboard:** `_initInner` lädt `getBalance(bezugstag, pid)`; Bezugstag = heute bei laufendem Eintrag, sonst der Tag des Eintrags
+  (`entryDayKey`). Legacy: unverändert (gespeicherter Wert plus `lastUpdated`-Heuristik, PUT beim Stop). Ledger: Basis =
+  `balanceMs − referenceDayMs` (nur wenn der angezeigte Eintrag am Bezugstag liegt) + Live-Anteil, `balanceMode()` = `'ledger'`.
+  Kein Saldo-Write (Stop, manuelle Zeiten, Pausen, `updateInitialOvertime`); nach einer Aktion mit `workEnd` wird der Saldo neu geladen
+  (`_refreshLedgerBase`, 30-s-Timeout, Fehler oder Überholung behalten den optimistischen Wert). Tageswechsel mit laufendem Timer (#372)
+  lädt die Basis für den neuen Tag nach (`_reloadLedgerBase`); Fortsetzen (#385) und `reloadAfterRetroClose` nutzen dieselbe Formel.
+- **„Saldo anpassen“:** im Ledger im Dashboard (`[disabled]`) und in den Einstellungen (`overtimeAdjustable`) gesperrt, `setOvertime`
+  schreibt nichts. Die Korrektur-UI kommt mit W4.
+- **R6 (Anmeldung):** `LoginComponent` hält über `DataSyncService.holdBalance()` die Saldo-Sperre von vor `signIn` bis nach `syncAll`;
+  `getBalance` wartet darauf, damit das Konto nicht vor der Übernahme umgestellt wird. `syncAll` überträgt den Gast-Saldo nur, wenn
+  der lokale Modus nicht ledger ist (`localTransferMs`), und räumt danach die lokale Ablage (`clearLocal`). Ist der Konto-Modus unbekannt,
+  geht der Saldo weiter per Legacy-PUT (ein umgestelltes Profil ignoriert ihn im Backend).
+- **Berichte und Trend:** `ReportsService` merkt sich den Einträge-Snapshot des angezeigten Monats; ändert er sich inhaltlich, erhöht er
+  `EntriesRevisionService.revision` (`features/reports/entries-revision.ts`), und Tages-, Wochen-, Monatsbericht sowie `TrendViewService`
+  laden neu. Der Monatsbericht sendet `date` = heutiger lokaler Kalendertag (`toDateKey(new Date())`, nie `toISOString`).
+- **E2E:** Das Fake-Backend (`e2e/account.ts`) beantwortet `/overtime/balance` im Modus legacy aus dem `balance`-Dokument.
+- **Tests:** `api-client.overtime-balance.spec.ts`, `overtime.balance.spec.ts` (eingeloggt, Rückfall, Sperre, Gast vor/an/nach dem
+  Stichtag), `overtime-ledger-rules.spec.ts`, `dashboard.ledger.spec.ts` (Formel, Stop ohne PUT, Nachladefehler, Tageswechsel, Fortsetzen,
+  Gegenprobe legacy), `dashboard.ledger.tz.spec.ts` (Bezugstag über den echten Mapper), `open-entry-close.spec.ts`,
+  `data-sync.balance.spec.ts`, `login.spec.ts`, `settings.ledger.spec.ts`, `reports.service.entries-reload.spec.ts`, `trend-view.spec.ts`.
+  Bestehende Mocks bekommen `getBalance` über `shared/testing/overtime-balance-fake.ts` (`withLegacyBalance`, `ledgerBalance`, ohne `vi`).
 
 ### Netto-Zeilen der Berichte (#551)
 
@@ -317,8 +354,8 @@ Das Dashboard lädt bei jedem Wechsel des Arbeitszeit-Profils (Header-Wechsler, 
 - **Trigger** ist `WorkProfileService.activeProfileId$` (`distinctUntilChanged`), **nicht** ein Signal-Effect (`toObservable`
   hinkt dem Signal hinterher). Der Auth-Effect ruft `_init` in `untracked`, sonst abonniert er das Profil-Signal mit.
 - `_loadedProfileId` = Profil der aktuell angezeigten Daten, synchron am Anfang jedes `_init` gesetzt. `_onProfileChange` ist
-  idempotent (gleiches Profil → kein Lauf). Reads laufen mit explizitem Profil (`getTodayEntry(pid)`, `getOvertime(pid)`,
-  `getLastUpdateDate(pid)`), nie „Eintrag A + Saldo B". Ein Profilwechsel ist nie ein stiller Tageswechsel (Ladezustand, Heuristik).
+  idempotent (gleiches Profil → kein Lauf). Reads laufen mit explizitem Profil (`getTodayEntry(pid)`, seit #536 W3 `getBalance(date, pid)` statt
+  `getOvertime(pid)`/`getLastUpdateDate(pid)`), nie „Eintrag A + Saldo B". Ein Profilwechsel ist nie ein stiller Tageswechsel (Ladezustand, Heuristik).
 - **Schreibaktionen** halten Profil und `_initGen` zum Aktionsbeginn fest (`ActionCtx`) und schreiben Eintrag, dann Saldo
   (mit dem vor dem ersten `await` eingefrorenen Wert) explizit in dieses Profil (`saveEntry(entry, pid)`, `saveOvertime(ms, pid)`).
   Nach einer Überholung (Profilwechsel mitten in der Aktion) werden nur Folgeschritte (Timer-Start, Reinit) abgebrochen.
@@ -408,6 +445,7 @@ neuesten offenen Eintrag vor heute (Ursache und Mobile-Vorlage: PR #405). Ohne N
   Saldo best-effort zurückgesetzt (Rollback, sonst zählt ein Wiederholen doppelt). Der Saldo geht eingeloggt mit
   `keepLastUpdated: true`, ausgeloggt wird `saveLastUpdateDate` nie aufgerufen. Ergebnis: `closed | alreadyClosed | invalidEnd |
   invalidEntry | failed | busy`.
+- **Saldo-Modus ledger (#536, W3):** Beenden schreibt nur den Eintrag (kein Saldo, kein Rollback); der Saldo kommt danach vom Backend.
 - **`DashboardService.reloadAfterRetroClose(pid)`:** zieht die Saldo-Basis neu (no-op bei anderem Profil). Läuft im Dashboard ein
   Vortag über Mitternacht, läuft kein `_init` (er würde den Timer verwerfen), es wird nur die Basis erneuert; sonst stiller Reload
   (`dayChange`). Richtung der Abhängigkeit: `OpenEntryService` → `DashboardService`, nie umgekehrt.

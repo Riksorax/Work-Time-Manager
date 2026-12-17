@@ -14,7 +14,7 @@ describe('LoginComponent: Logo (#437)', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: { signInWithGoogle: vi.fn() } },
-        { provide: DataSyncService, useValue: { syncAll: vi.fn() } },
+        { provide: DataSyncService, useValue: { syncAll: vi.fn(), holdBalance: () => () => undefined } },
         { provide: MatSnackBar, useValue: { open: vi.fn() } },
       ],
     }).compileComponents();
@@ -33,5 +33,40 @@ describe('LoginComponent: Logo (#437)', () => {
 
   it('behält den Titel als zugänglichen Namen neben dem Logo', () => {
     expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Work Time Manager');
+  });
+});
+
+describe('LoginComponent: Saldo-Sperre während der Datenübernahme (#536, R6)', () => {
+  function create(signIn: () => Promise<void>) {
+    const log: string[] = [];
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { signInWithGoogle: vi.fn(async () => { log.push('signIn'); await signIn(); }) } },
+        { provide: DataSyncService, useValue: {
+          syncAll: vi.fn(async () => { log.push('sync'); }),
+          holdBalance: () => { log.push('hold'); return () => log.push('release'); },
+        } },
+        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(LoginComponent);
+    return { cmp: fixture.componentInstance, log };
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('hält die Sperre von vor der Anmeldung bis nach der Übernahme', async () => {
+    const { cmp, log } = create(async () => undefined);
+    await cmp.loginWithGoogle();
+    expect(log).toEqual(['hold', 'signIn', 'sync', 'release']);
+  });
+
+  it('gibt die Sperre auch bei abgebrochener Anmeldung frei', async () => {
+    const { cmp, log } = create(async () => { throw Object.assign(new Error('x'), { code: 'auth/popup-closed-by-user' }); });
+    await cmp.loginWithGoogle();
+    expect(log).toEqual(['hold', 'signIn', 'release']);
   });
 });

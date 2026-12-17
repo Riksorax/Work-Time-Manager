@@ -45,7 +45,7 @@
               <span class="stat-label">{{ 'dashboard.overtimeTotalLabel' | translate }}</span>
               <button mat-icon-button
                       class="adjust-btn"
-                      [disabled]="svc.isSaving()"
+                      [disabled]="svc.isSaving() || svc.balanceMode() === 'ledger'"
                       (click)="openAdjustOvertimeDialog()"
                       [attr.aria-label]="'dashboard.adjustOvertimeAria' | translate"
                       [matTooltip]="'dashboard.adjustOvertimeAria' | translate">

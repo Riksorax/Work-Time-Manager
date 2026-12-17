@@ -9,6 +9,7 @@ import { AuthService } from '../../core/auth/auth';
 import { WorkProfileService } from '../../core/services/work-profile';
 import { createFakeWorkProfile } from '../../shared/testing/work-profile-fake';
 import { DEFAULT_SETTINGS, UserSettings, WorkEntry, WorkEntryType } from '../../shared/models/index';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 /**
  * Zonenunabhängig (#407, Block B): der `DashboardService` bildet den Kalendertag des Eintrags über `entryDay`/`entryDayKey`.
@@ -40,12 +41,12 @@ describe('DashboardService: Tag des Eintrags aus der id (#407)', () => {
           emptyEntry: (d: Date) => entry('x', d),
           saveEntry,
         } },
-        { provide: OvertimeService, useValue: {
+        { provide: OvertimeService, useValue: withLegacyBalance({
           getOvertime: vi.fn().mockResolvedValue(opts.storedMs ?? 0),
           getLastUpdateDate: vi.fn().mockResolvedValue(opts.lastUpdate ?? null),
           saveOvertime: vi.fn().mockResolvedValue(undefined),
           saveLastUpdateDate: vi.fn().mockResolvedValue(undefined),
-        } },
+        }) },
         { provide: SettingsService, useValue: {
           getSettings: () => new BehaviorSubject<UserSettings>({ ...DEFAULT_SETTINGS, bundesland: null }).asObservable(),
           saveSettings: vi.fn(),

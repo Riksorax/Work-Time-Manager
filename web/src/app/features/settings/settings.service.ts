@@ -14,6 +14,8 @@ import { LeaveBalanceService } from '../../core/services/leave-balance';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { Bundesland, DEFAULT_SETTINGS, UserSettings } from '../../shared/models/index';
 import { normalizeWorkdays } from '../../shared/utils/workdays.util';
+import { toDateKey } from '../../shared/utils/german-holidays.util';
+import { OvertimeMode } from '../../domain/models/overtime-balance.models';
 
 @Injectable({ providedIn: 'root' })
 export class SettingsPageService {
@@ -50,6 +52,12 @@ export class SettingsPageService {
   private readonly _lastOvertimeUpdate = signal<Date | null>(null);
   readonly overtimeMs         = this._overtimeMs.asReadonly();
   readonly lastOvertimeUpdate = this._lastOvertimeUpdate.asReadonly();
+  /**
+   * Saldo-Modus des angezeigten Profils (#536). Im Modus `ledger` wendet das Backend ein `PUT /api/overtime` nicht an;
+   * „Saldo anpassen" ist dann bis zur Korrekturbuchung (W4) aus, statt still nichts zu speichern.
+   */
+  private readonly _overtimeMode = signal<OvertimeMode>('legacy');
+  readonly overtimeAdjustable = computed(() => this._overtimeMode() !== 'ledger');
   /** Profil, dessen Saldo gerade angezeigt wird (#380): nur dorthin darf `setOvertime` schreiben. */
   private _overtimeProfileId = this.workProfile.activeProfileId();
   private _overtimeGen = 0;
@@ -129,6 +137,7 @@ export class SettingsPageService {
     // Der eingegebene Wert ist die Basis aus Vortagen, nicht der heutige Gesamtstand.
     // Geschrieben wird in das Profil, dessen Saldo der Nutzer sieht (#380), nie blind ins gerade aktive.
     const profileId = this._overtimeProfileId;
+    if (this._overtimeMode() === 'ledger') return;
     await this.dashboardSvc.updateInitialOvertime(ms, profileId);
     if (profileId === this._overtimeProfileId) this._overtimeMs.set(ms);
   }
@@ -167,17 +176,18 @@ export class SettingsPageService {
 
   // ── Private ───────────────────────────────────────────────────────────────
 
-  /** Lädt Saldo + Datum des Profils; eine überholte Antwort (Profil/Login gewechselt) wird verworfen. */
+  /**
+   * Lädt Saldo, Datum und Modus des Profils (#536: `getBalance` zum heutigen lokalen Kalendertag; ledger zeigt `balanceMs`
+   * ohne Live-Anteil, kein Datum). Eine überholte Antwort (Profil/Login gewechselt) wird verworfen.
+   */
   private _loadOvertime(profileId: string): void {
     const gen = ++this._overtimeGen;
-    void Promise.all([
-      this.overtimeSvc.getOvertime(profileId),
-      this.overtimeSvc.getLastUpdateDate(profileId),
-    ]).then(([ms, lastUpdate]) => {
+    void this.overtimeSvc.getBalance(toDateKey(new Date()), profileId).then(balance => {
       if (gen !== this._overtimeGen) return;
       this._overtimeProfileId = profileId;
-      this._overtimeMs.set(ms);
-      this._lastOvertimeUpdate.set(lastUpdate);
-    });
+      this._overtimeMs.set(balance.balanceMs);
+      this._lastOvertimeUpdate.set(balance.lastUpdated);
+      this._overtimeMode.set(balance.mode);
+    }, () => undefined);
   }
 }

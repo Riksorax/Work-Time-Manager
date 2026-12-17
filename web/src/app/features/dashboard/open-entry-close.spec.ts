@@ -44,6 +44,7 @@ function makeEnv(init: { uid: string | null }) {
   let activeProfile = 'B';
   const entries = new Map<string, WorkEntry[]>(); // `${pid}|${y}-${m}`
   const overtime = new Map<string, number>();
+  const modes = new Map<string, 'legacy' | 'ledger'>(); // Saldo-Modus je Profil (#536), Standard legacy
   const settings = new Map<string, UserSettings>();
   const failures: Record<string, Error | undefined> = {};
   let gate: Promise<void> | null = null;
@@ -70,6 +71,8 @@ function makeEnv(init: { uid: string | null }) {
     },
   };
   const overtimeSvc = {
+    // Nicht im Log: die bestehenden Abfolgen (#385) bleiben unverändert.
+    getMode: async (pid?: string) => modes.get(resolve(pid)) ?? 'legacy',
     getOvertime: async (pid?: string) => {
       log.push({ op: 'getOvertime', pid: resolve(pid) });
       maybeFail('getOvertime');
@@ -115,6 +118,7 @@ function makeEnv(init: { uid: string | null }) {
       entries.set(key, (entries.get(key) ?? []).concat(e));
     },
     setOvertime: (pid: string, ms: number) => overtime.set(pid, ms),
+    setMode: (pid: string, mode: 'legacy' | 'ledger') => modes.set(pid, mode),
     getOvertimeValue: (pid: string) => overtime.get(pid),
     setSettings: (pid: string, s: Partial<UserSettings>) => settings.set(pid, { ...DEFAULT_SETTINGS, ...s }),
     stored: (pid: string, y: number, m: number) => entries.get(`${pid}|${y}-${m}`) ?? [],
@@ -188,6 +192,36 @@ describe('OpenEntryCloseService.endEntry (#385)', () => {
       expect(env.ops('saveEntry')).toEqual([]);
       expect(env.ops('saveOvertime')).toEqual([]);
     }
+  });
+
+  describe('Saldo-Modus ledger (#536)', () => {
+    it('schreibt nur den Eintrag: kein Saldo, kein Rück-Delta, kein Saldo-Lesen', async () => {
+      const env = makeEnv({ uid: 'u1' });
+      env.setMode('A', 'ledger');
+      env.setOvertime('A', 100 * 60_000);
+      env.putEntry('A', openEntry());
+      expect(await env.svc.endEntry(CAND, at(2026, 10, 2, 16, 0))).toBe('closed');
+      expect(env.opNames()).toEqual(['getSettings', 'readMonth', 'saveEntry']);
+      expect(env.ops('saveEntry')[0].pid).toBe('A');
+      expect(env.getOvertimeValue('A')).toBe(100 * 60_000);
+    });
+
+    it('Eintrag-Write scheitert: failed, nichts zurückzurollen', async () => {
+      const env = makeEnv({ uid: 'u1' });
+      env.setMode('A', 'ledger');
+      env.putEntry('A', openEntry());
+      env.failures['saveEntry'] = new Error('x');
+      expect(await env.svc.endEntry(CAND, at(2026, 10, 2, 16, 0))).toBe('failed');
+      expect(env.ops('saveOvertime')).toEqual([]);
+    });
+
+    it('Gegenprobe legacy (anderes Profil im ledger): A schreibt weiter den Saldo', async () => {
+      const env = makeEnv({ uid: 'u1' });
+      env.setMode('B', 'ledger');
+      env.putEntry('A', openEntry());
+      expect(await env.svc.endEntry(CAND, at(2026, 10, 2, 16, 0))).toBe('closed');
+      expect(env.ops('saveOvertime').length).toBe(1);
+    });
   });
 
   describe('Saldo', () => {
