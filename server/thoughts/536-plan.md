@@ -644,6 +644,15 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   Übernahme); gemerkter Stand `last_known_balance_*`; Gast-Ledger `local_overtime_ledger` ab 2027-01-01 inkl. Soll-Historie;
   Monatsbericht sendet `date`; Startmarke `dash_balance`. **Offen:** Offline-Hinweis nennt das Datum des gemerkten Stands noch
   nicht (`fetchedAt` wird gespeichert); Berichte laden bei Eintragsänderungen nicht neu.
+- [x] **W4** (`feature/536-corrections-web`): `ApiClient` `getOvertimeCorrections`/`addOvertimeCorrection`/`deleteOvertimeCorrection`,
+  `OvertimeService` `getCorrections`/`addCorrection`/`deleteCorrection` (eingeloggt API, Fehler als `OvertimeCorrectionError` nach
+  `code`; Gast im Ledger lokal im Gast-Ledger mit den Prüfungen und der Differenzregel des Backends, Port `differenceToTarget`).
+  „Saldo anpassen“ im Ledger wieder aktiv (Dashboard und Einstellungen): Dialog mit Zielwert und optionaler Notiz bucht
+  `targetBalanceMs` mit Datum heute, Saldo der Antwort wird übernommen, Differenz 0 → Hinweis „Saldo unverändert“; Fehler am Feld
+  (`invalid_amount`, `invalid_note`), im Dialog (`concurrent_update`, `before_start`, `too_many_corrections`, `invalid_date`), als
+  Snackbar (offline, sonstige), `ledger_inactive` lädt den Saldo neu. Korrekturliste mit Löschen (Bestätigung) in den Einstellungen,
+  legacy unverändert ohne Liste, i18n de/en, `web/CLAUDE.md`, E2E `e2e/overtime-corrections.spec.ts` (Gast im Ledger). Vorschlagswert
+  im Dashboard bei laufendem Eintrag: Saldo ohne Live-Anteil (das Backend zählt den offenen Eintrag nicht).
 - [x] **M4** (`feature/536-corrections-mobile`, auf M3): `ApiClient`/`ApiDataSource` Korrekturen GET/POST/DELETE (`code`/`field`),
   `OvertimeRepository.loadCorrections`/`adjustBalanceTo`/`deleteCorrection` in Hybrid, Firebase (4xx mit `code` →
   `OvertimeCorrectionException`, Saldo der Antwort gemerkt) und Local (Gast-Ledger mit denselben Regeln, `differenceToTarget`);

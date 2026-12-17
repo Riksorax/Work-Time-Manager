@@ -6,6 +6,7 @@ import { WorkProfileService } from './work-profile';
 import { WorkEntryService } from './work-entry';
 import { readLocalSettings } from './settings';
 import {
+  GuestLedgerCorrection,
   GuestLedgerDoc,
   clearGuestLedger,
   guestLedgerInput,
@@ -15,7 +16,20 @@ import {
 import { profileIdForApi } from '../../shared/utils/work-profile-path.util';
 import { toStoredMinutes } from '../../shared/utils/time-precision.util';
 import { toDateKey } from '../../shared/utils/german-holidays.util';
-import { OvertimeBalance, OvertimeMode } from '../../domain/models/overtime-balance.models';
+import {
+  OvertimeBalance,
+  OvertimeCorrectionEntry,
+  OvertimeCorrectionRequest,
+  OvertimeCorrectionResult,
+  OvertimeMode,
+} from '../../domain/models/overtime-balance.models';
+import {
+  MAX_CORRECTIONS,
+  differenceToTarget,
+  isValidCorrectionMs,
+  normalizeCorrectionNote,
+} from '../../domain/services/overtime-ledger-rules';
+import { OvertimeCorrectionError, toCorrectionError } from './overtime-correction-error';
 import { activateOvertimeLedger, calculateOvertimeBalance } from '../../domain/services/overtime-balance-calculator';
 import { WorkEntry } from '../../shared/models';
 
@@ -118,6 +132,96 @@ export class OvertimeService {
         this._release = null;
       }
     };
+  }
+
+  // ─── Korrekturbuchungen (#536, W4) ────────────────────────────────────────
+
+  /**
+   * Korrekturen des Profils, absteigend nach Datum, dann Buchungszeit. Eingeloggt `GET /api/overtime/corrections`, Gast aus dem
+   * Gast-Ledger. Fehler als `OvertimeCorrectionError` (`ledger_inactive`: Profil nicht umgestellt, der gemerkte Modus wird legacy).
+   */
+  async getCorrections(profileId?: string): Promise<OvertimeCorrectionEntry[]> {
+    if (!this.auth.uid) {
+      const doc = readGuestLedger();
+      if (!doc) throw new OvertimeCorrectionError('ledger_inactive');
+      return doc.corrections.map(guestCorrectionEntry).sort(byDateThenCreatedDesc);
+    }
+    return this._apiCorrection(profileId, p => this.api.getOvertimeCorrections(p));
+  }
+
+  /**
+   * Korrektur buchen („Saldo anpassen“ mit `targetBalanceMs`, F8). Eingeloggt `POST /api/overtime/corrections`; der Modus wird
+   * aus dem Saldo der Antwort gemerkt. Gast: Buchung im Gast-Ledger mit denselben Prüfungen und derselben Differenzregel wie
+   * das Backend (Saldo am Ende von `date`, kaufmännisch auf Minuten). `correction` `null` = Differenz 0, nichts gebucht.
+   */
+  async addCorrection(req: OvertimeCorrectionRequest, profileId?: string): Promise<OvertimeCorrectionResult> {
+    if (!this.auth.uid) return this._guestAddCorrection(req);
+    const uid = this.auth.uid;
+    const result = await this._apiCorrection(profileId, p => this.api.addOvertimeCorrection(req, p));
+    this._modes.set(this._modeKey(uid, this._apiProfile(profileId)), result.balance.mode);
+    return result;
+  }
+
+  /** Korrektur löschen. Eingeloggt `DELETE /api/overtime/corrections/{id}`, Gast lokal; unbekannte ID = `not_found`. */
+  async deleteCorrection(id: string, profileId?: string): Promise<void> {
+    if (!this.auth.uid) {
+      const doc = readGuestLedger();
+      if (!doc) throw new OvertimeCorrectionError('ledger_inactive');
+      if (!doc.corrections.some(c => c.id === id)) throw new OvertimeCorrectionError('not_found');
+      writeGuestLedger({ ...doc, corrections: doc.corrections.filter(c => c.id !== id) });
+      return;
+    }
+    await this._apiCorrection(profileId, p => this.api.deleteOvertimeCorrection(id, p));
+  }
+
+  private async _apiCorrection<T>(profileId: string | undefined, call: (apiProfile?: string) => Promise<T>): Promise<T> {
+    const uid = this.auth.uid!;
+    const apiProfile = this._apiProfile(profileId);
+    try {
+      return await call(apiProfile);
+    } catch (e) {
+      const err = toCorrectionError(e);
+      if (err.code === 'ledger_inactive') this._modes.set(this._modeKey(uid, apiProfile), 'legacy');
+      throw err;
+    }
+  }
+
+  /** Gast-Buchung, Prüfreihenfolge wie Backend (`OvertimeCorrectionRequest`, dann `AddCorrectionAsync`). */
+  private _guestAddCorrection(req: OvertimeCorrectionRequest): OvertimeCorrectionResult {
+    const doc = readGuestLedger();
+    if (!doc) throw new OvertimeCorrectionError('ledger_inactive');
+    if (!isCalendarDay(req.date)) throw new OvertimeCorrectionError('invalid_date', 'date');
+    const hasAmount = req.amountMs !== undefined && req.amountMs !== null;
+    const hasTarget = req.targetBalanceMs !== undefined && req.targetBalanceMs !== null;
+    if (hasAmount === hasTarget) throw new OvertimeCorrectionError('invalid_amount', null);
+    if (hasAmount && (!isValidCorrectionMs(req.amountMs!) || req.amountMs === 0)) {
+      throw new OvertimeCorrectionError('invalid_amount', 'amountMs');
+    }
+    if (hasTarget && !isValidCorrectionMs(req.targetBalanceMs!)) {
+      throw new OvertimeCorrectionError('invalid_amount', 'targetBalanceMs');
+    }
+    const note = normalizeCorrectionNote(req.note);
+    if (note === false) throw new OvertimeCorrectionError('invalid_note', 'note');
+    if (req.date < doc.startDate) throw new OvertimeCorrectionError('before_start', 'date');
+    if (doc.corrections.length >= MAX_CORRECTIONS) throw new OvertimeCorrectionError('too_many_corrections', null);
+
+    let amountMs = req.amountMs ?? 0;
+    if (hasTarget) {
+      const before = this._guestLedgerBalance(doc, req.date);
+      amountMs = differenceToTarget(req.targetBalanceMs!, before.balanceMs);
+      if (amountMs === 0) return { correction: null, balance: before };
+      if (!isValidCorrectionMs(amountMs)) throw new OvertimeCorrectionError('invalid_amount', 'targetBalanceMs');
+    }
+    const stored = {
+      id: newCorrectionId(),
+      date: req.date,
+      minutes: amountMs / 60_000,
+      ...(note ? { note } : {}),
+      createdAt: new Date().toISOString(),
+    };
+    const updated = { ...doc, corrections: [...doc.corrections, stored] };
+    writeGuestLedger(updated);
+    return { correction: guestCorrectionEntry(stored), balance: this._guestLedgerBalance(updated, req.date) };
   }
 
   // ─── Datenübernahme (DataSyncService) ─────────────────────────────────────
@@ -258,6 +362,40 @@ export class OvertimeService {
     const raw = localStorage.getItem(LS_LAST_UPDATE);
     return raw ? new Date(raw) : null;
   }
+}
+
+/** Gültiger Kalendertag `yyyy-MM-dd` (2000–2100, mit Round-Trip wie `DateOnly.TryParseExact` im Backend). */
+function isCalendarDay(s: string): boolean {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  if (y < 2000 || y > 2100) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+/** ID wie das Backend (`Guid` ohne Bindestriche, 32 Hex-Zeichen). */
+function newCorrectionId(): string {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID().replace(/-/g, '');
+  const bytes = new Uint8Array(16);
+  c.getRandomValues(bytes);
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function guestCorrectionEntry(c: GuestLedgerCorrection): OvertimeCorrectionEntry {
+  return {
+    id: c.id,
+    date: c.date,
+    amountMs: c.minutes * 60_000,
+    note: c.note?.trim() ? c.note : null,
+    createdAt: c.createdAt ? new Date(c.createdAt) : null,
+  };
+}
+
+/** Absteigend nach `date`, dann `createdAt` (wie `GET /api/overtime/corrections`). */
+function byDateThenCreatedDesc(a: OvertimeCorrectionEntry, b: OvertimeCorrectionEntry): number {
+  if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+  return (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0);
 }
 
 /** Antwort im Modus `legacy` aus gespeichertem Saldo und `lastUpdated` (wie das Backend ohne Umstellung). */

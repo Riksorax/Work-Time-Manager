@@ -10,7 +10,12 @@ import { OvertimeForecast, TrendGranularity, TrendReport } from '../../domain/mo
 import { YearlyComparison } from '../../domain/models/yearly-comparison.models';
 import { HomeOfficeReport } from '../../domain/models/home-office.models';
 import { InsightsReport } from '../../domain/models/insights.models';
-import { OvertimeBalance } from '../../domain/models/overtime-balance.models';
+import {
+  OvertimeBalance,
+  OvertimeCorrectionEntry,
+  OvertimeCorrectionRequest,
+  OvertimeCorrectionResult,
+} from '../../domain/models/overtime-balance.models';
 import { calendarDateFromUtcMidnight, parseEntryId } from '../../shared/utils/entry-day.util';
 import {
   roundToMinute,
@@ -60,6 +65,8 @@ interface OvertimeBalanceDto {
   months?: { month: string; overtimeMs: number; correctionsMs: number; endBalanceMs: number }[] | null;
   lastUpdated?: string | null;
 }
+interface OvertimeCorrectionDto { id: string; date: string; amountMs: number; note?: string | null; createdAt?: string | null; }
+interface OvertimeCorrectionResultDto { correction: OvertimeCorrectionDto | null; balance: OvertimeBalanceDto; }
 interface ProfileDto { uid: string; isPremium: boolean; }
 interface WorkProfileDto { id: string; name: string; }
 interface DailyStatDto { targetMs: number; workedMs: number; overtimeMs: number; }
@@ -96,6 +103,33 @@ interface TrendReportDto {
 function calendarDayFromIso(value: string | null | undefined): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
+/** `OvertimeBalanceDto` → `OvertimeBalance` (#536): unbekannter Modus = legacy, fehlende Listen = `[]`. */
+function mapBalance(dto: OvertimeBalanceDto, date: string): OvertimeBalance {
+  return {
+    mode: dto.mode === 'ledger' ? 'ledger' : 'legacy',
+    date: dto.date ?? date,
+    balanceMs: dto.balanceMs ?? 0,
+    referenceDayMs: dto.referenceDayMs ?? 0,
+    startDate: dto.startDate ?? null,
+    startBalanceMs: dto.startBalanceMs ?? null,
+    correctionsMs: dto.correctionsMs ?? 0,
+    openEntryDates: dto.openEntryDates ?? [],
+    months: dto.months ?? [],
+    lastUpdated: dto.lastUpdated ? new Date(dto.lastUpdated) : null,
+  };
+}
+
+/** `OvertimeCorrectionDto` → `OvertimeCorrectionEntry` (#536, W4): fehlende Notiz = `null`. */
+function mapCorrection(dto: OvertimeCorrectionDto): OvertimeCorrectionEntry {
+  return {
+    id: dto.id,
+    date: dto.date,
+    amountMs: dto.amountMs,
+    note: dto.note ?? null,
+    createdAt: dto.createdAt ? new Date(dto.createdAt) : null,
+  };
 }
 
 function mapForecast(dto: OvertimeForecastDto | null | undefined): OvertimeForecast | null {
@@ -182,18 +216,44 @@ export class ApiClient {
   async getOvertimeBalance(date: string, timeZone: string, profileId?: string): Promise<OvertimeBalance> {
     const params = (this._params(profileId) ?? new HttpParams()).set('date', date).set('tz', timeZone);
     const dto = await firstValueFrom(this.http.get<OvertimeBalanceDto>(`${this.base}/overtime/balance`, { params }));
+    return mapBalance(dto, date);
+  }
+
+  /**
+   * Korrekturbuchungen (#536, W4): `GET /overtime/corrections?profileId=`, absteigend wie vom Backend geliefert. Ein nicht
+   * umgestelltes Profil antwortet 409 `ledger_inactive`; Fehler werden als `HttpErrorResponse` geworfen.
+   */
+  async getOvertimeCorrections(profileId?: string): Promise<OvertimeCorrectionEntry[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<OvertimeCorrectionDto[] | null>(`${this.base}/overtime/corrections`, { params: this._params(profileId) }),
+    );
+    return (dtos ?? []).map(mapCorrection);
+  }
+
+  /**
+   * Korrektur buchen (#536, W4): `POST /overtime/corrections`, Body nur mit gesetzten Feldern (`date`, genau eins von
+   * `amountMs`/`targetBalanceMs`, `note` nur mit Text). 201/200 → `{ correction, balance }` (`correction` `null` bei Differenz 0).
+   * Fehler (Problem-Details mit `code`/`field`) werden als `HttpErrorResponse` geworfen.
+   */
+  async addOvertimeCorrection(req: OvertimeCorrectionRequest, profileId?: string): Promise<OvertimeCorrectionResult> {
+    const body: Record<string, unknown> = { date: req.date };
+    if (req.amountMs !== undefined) body['amountMs'] = req.amountMs;
+    if (req.targetBalanceMs !== undefined) body['targetBalanceMs'] = req.targetBalanceMs;
+    if (req.note) body['note'] = req.note;
+    const dto = await firstValueFrom(
+      this.http.post<OvertimeCorrectionResultDto>(`${this.base}/overtime/corrections`, body, { params: this._params(profileId) }),
+    );
     return {
-      mode: dto.mode === 'ledger' ? 'ledger' : 'legacy',
-      date: dto.date ?? date,
-      balanceMs: dto.balanceMs ?? 0,
-      referenceDayMs: dto.referenceDayMs ?? 0,
-      startDate: dto.startDate ?? null,
-      startBalanceMs: dto.startBalanceMs ?? null,
-      correctionsMs: dto.correctionsMs ?? 0,
-      openEntryDates: dto.openEntryDates ?? [],
-      months: dto.months ?? [],
-      lastUpdated: dto.lastUpdated ? new Date(dto.lastUpdated) : null,
+      correction: dto.correction ? mapCorrection(dto.correction) : null,
+      balance: mapBalance(dto.balance, req.date),
     };
+  }
+
+  /** Korrektur löschen (#536, W4): `DELETE /overtime/corrections/{id}` → 204; 404 `not_found`, 409 `ledger_inactive`. */
+  async deleteOvertimeCorrection(id: string, profileId?: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(
+      `${this.base}/overtime/corrections/${encodeURIComponent(id)}`, { params: this._params(profileId) },
+    ));
   }
 
   // ── Settings ──────────────────────────────────────────────────────────────
