@@ -35,7 +35,7 @@ class _Api extends Fake implements ApiClient {
       _answer('getWeeklyReport');
   @override
   Future<Map<String, dynamic>> getMonthlyReport(int y, int m,
-          {String? profileId}) =>
+          {String? profileId, DateTime? date}) =>
       _answer('getMonthlyReport');
 }
 

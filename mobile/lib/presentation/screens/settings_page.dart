@@ -162,12 +162,16 @@ class SettingsPage extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: ElevatedButton(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) => const AddAdjustmentModal(),
-                  );
-                },
+                // Im Modus ledger (#536) aus, bis die Korrekturbuchung (M4)
+                // kommt: das Backend wendet einen gesetzten Saldo nicht an.
+                onPressed: settingsState.overtimeAdjustable
+                    ? () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => const AddAdjustmentModal(),
+                        );
+                      }
+                    : null,
                 child: Text(l10n.adjustOvertimeButton),
               ),
             ),

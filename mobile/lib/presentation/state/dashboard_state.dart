@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../domain/entities/overtime_balance.dart';
 import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/entities/work_entry_entity.dart';
 
@@ -45,6 +46,11 @@ class DashboardState extends Equatable {
   /// Ladefehler des heutigen Tages (#573).
   final DashboardLoadFailure loadFailure;
 
+  /// Saldo-Modus des geladenen Profils (#536): `legacy` = das Dashboard
+  /// schreibt den Saldo wie bisher, `ledger` = das Backend rechnet, Basis =
+  /// `balance − referenceDay`, kein Saldo-Write.
+  final OvertimeMode balanceMode;
+
   const DashboardState({
     required this.workEntry,
     required this.elapsedTime,
@@ -60,6 +66,7 @@ class DashboardState extends Equatable {
     this.isSaving = false,
     this.overtimeFreshness = OvertimeFreshness.current,
     this.loadFailure = DashboardLoadFailure.none,
+    this.balanceMode = OvertimeMode.legacy,
   });
 
   /// [now] ist die Uhr (Default `DateTime.now()`); das ViewModel reicht
@@ -100,6 +107,7 @@ class DashboardState extends Equatable {
     bool? isSaving,
     OvertimeFreshness? overtimeFreshness,
     DashboardLoadFailure? loadFailure,
+    OvertimeMode? balanceMode,
   }) {
     return DashboardState(
       workEntry: workEntry ?? this.workEntry,
@@ -116,6 +124,7 @@ class DashboardState extends Equatable {
       isSaving: isSaving ?? this.isSaving,
       overtimeFreshness: overtimeFreshness ?? this.overtimeFreshness,
       loadFailure: loadFailure ?? this.loadFailure,
+      balanceMode: balanceMode ?? this.balanceMode,
     );
   }
 
@@ -135,5 +144,6 @@ class DashboardState extends Equatable {
         isSaving,
         overtimeFreshness,
         loadFailure,
+        balanceMode,
       ];
 }

@@ -14,7 +14,9 @@ import '../../../domain/entities/insights_report.dart';
 import '../../../domain/entities/trend_report.dart';
 import '../../../domain/entities/yearly_comparison.dart';
 import '../../../domain/entities/yearly_leave_report.dart';
+import '../../../domain/entities/overtime_balance.dart';
 import '../../models/home_office_report_model.dart';
+import '../../models/overtime_balance_model.dart';
 import '../../models/insights_report_model.dart';
 import '../../models/trend_report_model.dart';
 import '../../models/yearly_comparison_model.dart';
@@ -149,6 +151,34 @@ class ApiClient {
       _fail('saveOvertime', res);
   }
 
+  /// Saldo mit Modus zum Bezugstag [date] (#536):
+  /// `GET /api/overtime/balance?date=yyyy-MM-dd&tz=<IANA>`. [date] ist der
+  /// lokale Kalendertag des Clients (nur seine Kalenderfelder gehen in die
+  /// Anfrage), [timeZone] die Gerätezone (braucht das Backend nur bei der
+  /// Umstellung). Dieser Aufruf ist die einzige Stelle, an der das Backend
+  /// ein berechtigtes Profil umstellt.
+  ///
+  /// 404/405 (älterer API-Stand ohne den Endpunkt) werfen [ApiException]
+  /// ohne Log: der Aufrufer fällt dann auf den alten Weg zurück, das ist kein
+  /// Fehler. Andere Status werden wie üblich geloggt.
+  Future<OvertimeBalance> getOvertimeBalance(DateTime date, String timeZone,
+      {String? profileId}) async {
+    const op = 'getOvertimeBalance';
+    final base = _uri('/overtime/balance', profileId);
+    final uri = base.replace(queryParameters: {
+      ...base.queryParameters,
+      'date': localDayKey(date),
+      'tz': timeZone,
+    });
+    final res = await _http.get(uri, headers: await _headers(op));
+    if (res.statusCode == 404 || res.statusCode == 405) {
+      throw ApiException(op, res.statusCode);
+    }
+    if (res.statusCode != 200) _fail(op, res);
+    return overtimeBalanceFromJson(jsonDecode(res.body) as Map<String, dynamic>,
+        requestedDate: date);
+  }
+
   // ── Settings ────────────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>?> getSettings({String? profileId}) async {
@@ -219,9 +249,24 @@ class ApiClient {
       _getJson(
           '/reports/weekly/$year/$month/$day', 'getWeeklyReport', profileId);
 
+  /// Monatsbericht. [date] ist der Bezugstag des Clients (lokaler
+  /// Kalendertag, #536): bei einem umgestellten Profil ist
+  /// `totalOvertimeMs` der Saldo am Ende dieses Tags; ohne [date] nimmt das
+  /// Backend heute in Europe/Berlin.
   Future<Map<String, dynamic>> getMonthlyReport(int year, int month,
-          {String? profileId}) =>
-      _getJson('/reports/monthly/$year/$month', 'getMonthlyReport', profileId);
+      {String? profileId, DateTime? date}) async {
+    const op = 'getMonthlyReport';
+    final base = _uri('/reports/monthly/$year/$month', profileId);
+    final uri = date == null
+        ? base
+        : base.replace(queryParameters: {
+            ...base.queryParameters,
+            'date': localDayKey(date),
+          });
+    final res = await _http.get(uri, headers: await _headers(op));
+    if (res.statusCode != 200) _fail(op, res);
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
 
   /// Urlaubsbilanz eines Kalenderjahres (`GET /api/reports/yearly/{year}`,
   /// #535): `year`, `vacationDaysPerYear`, `vacationDaysTaken`,

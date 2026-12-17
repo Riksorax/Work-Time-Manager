@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 import 'package:flutter_work_time/domain/entities/weekly_reflection_entity.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
 
 import '../../models/work_entry_model.dart';
 import 'api_client.dart';
@@ -94,6 +95,12 @@ class ApiDataSource implements FirestoreDataSource {
     // außer mit keepLastUpdated: true (PUT-Body, ab #408; Mobile: nachträgliches
     // Beenden, #385/#406).
   }
+
+  @override
+  Future<OvertimeBalance> getOvertimeBalance(
+          String userId, DateTime date, String timeZone,
+          {String? profileId}) =>
+      _api.getOvertimeBalance(date, timeZone, profileId: profileId);
 
   // ── Settings → immer über die Backend-API (Teil-Update, alle Profile) ────
 

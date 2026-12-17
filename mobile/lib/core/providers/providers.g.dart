@@ -977,6 +977,58 @@ final class WorkLocationHistoryProvider extends $FunctionalProvider<
 String _$workLocationHistoryHash() =>
     r'db28968532097b08fc5261b3b803569166634880';
 
+/// Sperre für den Saldo-Abruf während der Datenübernahme nach der Anmeldung
+/// (#536, R6); eine Instanz je Prozess.
+
+@ProviderFor(overtimeBalanceGate)
+const overtimeBalanceGateProvider = OvertimeBalanceGateProvider._();
+
+/// Sperre für den Saldo-Abruf während der Datenübernahme nach der Anmeldung
+/// (#536, R6); eine Instanz je Prozess.
+
+final class OvertimeBalanceGateProvider extends $FunctionalProvider<
+    OvertimeBalanceGate,
+    OvertimeBalanceGate,
+    OvertimeBalanceGate> with $Provider<OvertimeBalanceGate> {
+  /// Sperre für den Saldo-Abruf während der Datenübernahme nach der Anmeldung
+  /// (#536, R6); eine Instanz je Prozess.
+  const OvertimeBalanceGateProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'overtimeBalanceGateProvider',
+          isAutoDispose: false,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$overtimeBalanceGateHash();
+
+  @$internal
+  @override
+  $ProviderElement<OvertimeBalanceGate> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  OvertimeBalanceGate create(Ref ref) {
+    return overtimeBalanceGate(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(OvertimeBalanceGate value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<OvertimeBalanceGate>(value),
+    );
+  }
+}
+
+String _$overtimeBalanceGateHash() =>
+    r'4823fc60d02bb26a89c2839a4e07ea90385bcf91';
+
 @ProviderFor(overtimeRepository)
 const overtimeRepositoryProvider = OvertimeRepositoryProvider._();
 
@@ -1019,7 +1071,7 @@ final class OvertimeRepositoryProvider extends $FunctionalProvider<
 }
 
 String _$overtimeRepositoryHash() =>
-    r'd45cb4f06f4abf81a872edcb28f5d71aa452124b';
+    r'7d820da4ea804b63d60817889c2f54964a748f4b';
 
 /// `null`, wenn kein Nutzer eingeloggt ist - anders als [WorkRepository]/
 /// [OvertimeRepository] ohne Local-Fallback, da Wochen-Reflexionen ein

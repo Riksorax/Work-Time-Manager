@@ -629,3 +629,11 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   angefragten Monat). Monatsbericht nimmt optional `?date=` (ungültig = 400 `invalid_date`, vor jedem Firestore-Zugriff); **ohne
   `date` gilt bei umgestelltem Profil heute in Europe/Berlin** (wie `GET /api/overtime`). Trend: Bezugstag aus der Route. Die
   Berichte stellen nie um. `ReportCalculator` unverändert (F4 läuft getrennt).
+- [x] **M3** (`feature/536-balance-mobile`): `ApiClient.getOvertimeBalance` (404/405 → alter Weg, legacy), `OvertimeRepository`
+  mit `loadBalance`/`knownMode` in Hybrid, Firebase, Local und `ApiDataSource`; Dashboard Ledger-Weg (Basis =
+  `balanceMs − referenceDayMs` am angezeigten Tag, kein Saldo-Write, nach Aktionen mit Ende Saldo neu laden, Tageswechsel mit
+  laufendem Timer lädt nur die Basis); `CloseOpenWorkEntry` ohne Saldo-Delta im Ledger; Einstellungen: „Saldo anpassen“ im
+  Ledger aus (bis M4); `DataSyncService` (R6: kein Saldo-Push im Ledger, Sperre `OvertimeBalanceGate` während Login und
+  Übernahme); gemerkter Stand `last_known_balance_*`; Gast-Ledger `local_overtime_ledger` ab 2027-01-01 inkl. Soll-Historie;
+  Monatsbericht sendet `date`; Startmarke `dash_balance`. **Offen:** Offline-Hinweis nennt das Datum des gemerkten Stands noch
+  nicht (`fetchedAt` wird gespeichert); Berichte laden bei Eintragsänderungen nicht neu.

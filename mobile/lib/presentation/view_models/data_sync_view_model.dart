@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers/clock_provider.dart';
 import '../../core/providers/providers.dart' as core_providers;
 import '../../data/repositories/firebase_overtime_repository_impl.dart';
 import '../../data/repositories/hybrid_overtime_repository_impl.dart';
@@ -67,12 +68,32 @@ class DataSyncViewModel {
       userId: userId,
     );
 
-    final raw = await DataSyncService.syncAll(
-      localWorkRepository: workRepository.localRepository,
-      firebaseWorkRepository: workRepository.firebaseRepository,
-      localOvertimeRepository: overtimeRepository.localRepository,
-      firebaseOvertimeRepository: freshFirebaseOvertimeRepo,
-    );
+    // Saldo-Modus des Kontos (Standard-Profil), ohne Abruf (#536, R6): ein
+    // Abruf würde das Konto vor der Übernahme umstellen. Bekannt aus dem
+    // gemerkten Ledger-Stand oder aus dieser Sitzung.
+    final accountMode = FirebaseOvertimeRepositoryImpl.rememberedMode(
+            _ref.read(core_providers.sharedPreferencesProvider),
+            userId: userId) ??
+        (overtimeRepository.isUsingFirebase
+            ? overtimeRepository.firebaseRepository.knownMode
+            : null);
+
+    // Saldo-Abruf während der Übernahme anhalten (#536, R6).
+    final release =
+        _ref.read(core_providers.overtimeBalanceGateProvider).hold();
+    final Map<String, dynamic> raw;
+    try {
+      raw = await DataSyncService.syncAll(
+        localWorkRepository: workRepository.localRepository,
+        firebaseWorkRepository: workRepository.firebaseRepository,
+        localOvertimeRepository: overtimeRepository.localRepository,
+        firebaseOvertimeRepository: freshFirebaseOvertimeRepo,
+        accountMode: accountMode,
+        clock: _ref.read(clockProvider),
+      );
+    } finally {
+      release();
+    }
 
     return DataSyncResult(
       workEntriesSynced: raw['workEntriesSynced'] as int,
