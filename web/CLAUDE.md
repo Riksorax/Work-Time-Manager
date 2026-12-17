@@ -185,8 +185,8 @@ noch den Live-Anteil des heutigen Tags dazu.
   Kein Saldo-Write (Stop, manuelle Zeiten, Pausen, `updateInitialOvertime`); nach einer Aktion mit `workEnd` wird der Saldo neu geladen
   (`_refreshLedgerBase`, 30-s-Timeout, Fehler oder Überholung behalten den optimistischen Wert). Tageswechsel mit laufendem Timer (#372)
   lädt die Basis für den neuen Tag nach (`_reloadLedgerBase`); Fortsetzen (#385) und `reloadAfterRetroClose` nutzen dieselbe Formel.
-- **„Saldo anpassen“:** im Ledger im Dashboard (`[disabled]`) und in den Einstellungen (`overtimeAdjustable`) gesperrt, `setOvertime`
-  schreibt nichts. Die Korrektur-UI kommt mit W4.
+- **„Saldo anpassen“:** im Ledger eine Korrekturbuchung, siehe „Korrekturbuchungen (#536, W4)“; `setOvertime`/`updateInitialOvertime`
+  schreiben im Ledger weiter nichts.
 - **R6 (Anmeldung):** `LoginComponent` hält über `DataSyncService.holdBalance()` die Saldo-Sperre von vor `signIn` bis nach `syncAll`;
   `getBalance` wartet darauf, damit das Konto nicht vor der Übernahme umgestellt wird. `syncAll` überträgt den Gast-Saldo nur, wenn
   der lokale Modus nicht ledger ist (`localTransferMs`), und räumt danach die lokale Ablage (`clearLocal`). Ist der Konto-Modus unbekannt,
@@ -200,6 +200,41 @@ noch den Live-Anteil des heutigen Tags dazu.
   Gegenprobe legacy), `dashboard.ledger.tz.spec.ts` (Bezugstag über den echten Mapper), `open-entry-close.spec.ts`,
   `data-sync.balance.spec.ts`, `login.spec.ts`, `settings.ledger.spec.ts`, `reports.service.entries-reload.spec.ts`, `trend-view.spec.ts`.
   Bestehende Mocks bekommen `getBalance` über `shared/testing/overtime-balance-fake.ts` (`withLegacyBalance`, `ledgerBalance`, ohne `vi`).
+
+### Korrekturbuchungen (#536, W4)
+
+Teil W4 der Planung `server/thoughts/536-plan.md` (1.3, F8). Im Ledger bucht „Saldo anpassen“ eine Korrektur; legacy bleibt exakt wie vorher.
+- **Vertrag** (`server/CLAUDE.md`, „Korrekturbuchungen“): `ApiClient.getOvertimeCorrections(profileId?)` → `OvertimeCorrectionEntry[]`
+  (`id`, `date` `yyyy-MM-dd`, `amountMs`, `note` oder `null`, `createdAt`), `addOvertimeCorrection(req, profileId?)` (Body nur mit gesetzten
+  Feldern) → `{ correction | null, balance }`, `deleteOvertimeCorrection(id, profileId?)`. Modelle in `overtime-balance.models.ts`.
+- **`OvertimeService`:** `getCorrections`/`addCorrection`/`deleteCorrection(…, profileId?)`. Eingeloggt über die API; jeder Fehler wird zu
+  `OvertimeCorrectionError` (`core/services/overtime-correction-error.ts`, `code` = Problem-Details-`code`, dazu `network` bei Status 0 und
+  `unknown`, `field`); `ledger_inactive` setzt den gemerkten Modus auf legacy, eine Buchung merkt den Modus aus `balance`. **Gast im
+  Ledger** (Gast-Ledger aus W3): Korrekturen in `overtime_ledger.corrections` (Minuten), dieselben Prüfungen und Reihenfolge wie das
+  Backend (`invalid_date`, `invalid_amount`, `invalid_note`, `before_start`, `too_many_corrections`, `not_found`), Zielwert über
+  `differenceToTarget` (Port `OvertimeLedgerRules.DifferenceToTarget`, `domain/services/overtime-ledger-rules.ts`) gegen den lokal gerechneten
+  Saldo am Ende des Tages; ohne Gast-Ledger `ledger_inactive`. Die Rechnung kannte Korrekturen schon (`calculateOvertimeBalance`).
+- **Dialog** (`AdjustOvertimeDialogComponent`, `mode: 'ledger'`, `profileId`): Zielwert (Vorzeichen, Stunden, Minuten) plus Notiz
+  (≤ 200 Zeichen); bucht selbst `targetBalanceMs` mit `date` = heutiger lokaler Kalendertag (`toDateKey(new Date())`), kein Datumsfeld, keine
+  Rechnung im Client. Ergebnis `{ ledger: result }` oder `'ledgerInactive'`. Bleibt bei Fehlern offen: `invalid_amount` und |Zielwert| >
+  100 000 min am Stundenfeld, `invalid_note` am Notizfeld, `concurrent_update`/`before_start`/`too_many_corrections`/`invalid_date` als
+  `role="alert"` im Dialog, offline und sonstige als Snackbar; während der Buchung gesperrt (`disableClose`). „Auf 0 zurücksetzen“ bucht
+  Zielwert 0. Legacy (ohne `mode`): unverändert `{ overtimeMs }`/`'reset'`.
+- **Dashboard:** Icon im Ledger aktiv (nur bei `isSaving` gesperrt); Vorschlagswert `ledgerAdjustBaseMs` (laufender Eintrag: Basis ohne
+  Live-Anteil, sonst der angezeigte Saldo), gebucht wird ins geladene Profil (`loadedProfileId`). `applyLedgerBalance(balance, pid)` übernimmt
+  den Saldo der Antwort (gleicher Bezugstag; sonst Nachladen), `refreshLedgerBalance(pid)` lädt neu; beides nur für das geladene Profil im Ledger.
+- **Einstellungen:** `SettingsPageService.overtimeMode`, `corrections`/`correctionsStatus` (`idle`/`loading`/`error`/`data`, überholte
+  Antworten verworfen), `applyCorrection(result, pid)` (Saldo direkt, Dashboard, Liste neu), `deleteCorrection(id)` (`'deleted'`/`'notFound'`,
+  danach Saldo, Liste und Dashboard neu), `onLedgerInactive()`, `retryCorrections()`. Liste `OvertimeCorrectionsListComponent`
+  (`components/overtime-corrections-list/`, reine Darstellung) nur im Ledger unter dem Button: Datum per `Intl` in der App-Sprache aus dem
+  Kalendertag, Betrag `+h:mm`/`−h:mm`, Notiz, Löschen mit `ConfirmDeleteCorrectionDialogComponent`; leer mit kurzem Text, Fehler mit „Erneut
+  versuchen“. Ein `ledger_inactive` beim Laden der Liste schaltet auf legacy (ohne erneutes Laden). Der Verlauf (Monatsenden) wird nicht angezeigt.
+- **Texte:** `settings.corrections.*` (de/en, Parität in `core/i18n-corrections.spec.ts`).
+- **Tests:** `overtime-ledger-rules.spec.ts`, `api-client.overtime-corrections.spec.ts`, `overtime.corrections.spec.ts` (eingeloggt, Fehler,
+  Gast), `adjust-overtime-dialog.spec.ts`, `overtime-corrections-list.spec.ts`, `settings.ledger.spec.ts`, `settings.corrections.spec.ts`,
+  `dashboard.ledger.spec.ts` (Korrektur), `dashboard.corrections.spec.ts`; Test-Helfer `correctionEntry` in `shared/testing/overtime-balance-fake.ts`.
+  E2E `e2e/overtime-corrections.spec.ts` (Gast im Ledger, Uhr 2027-01-13: buchen, Liste, Dashboard, Differenz 0, löschen, Fehler am Feld mit
+  axe; Gegenprobe legacy). Das Fake-Backend der Konto-Tests (`e2e/account.ts`) kennt die Korrektur-Endpunkte nicht (es meldet weiter legacy).
 
 ### Netto-Zeilen der Berichte (#551)
 

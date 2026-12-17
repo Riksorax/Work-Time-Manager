@@ -21,7 +21,11 @@ import { DashboardService } from './dashboard.service';
 import { DashboardSaveError } from './dashboard-save-error';
 import { EditBreakDialogComponent, EditBreakDialogData, EditBreakDialogResult } from './components/edit-break-dialog/edit-break-dialog';
 import { RestartSessionDialogComponent, RestartSessionDialogResult } from './components/restart-session-dialog/restart-session-dialog';
-import { AdjustOvertimeDialogComponent, AdjustOvertimeDialogResult } from '../settings/components/adjust-overtime-dialog/adjust-overtime-dialog';
+import {
+  AdjustOvertimeDialogComponent,
+  AdjustOvertimeDialogData,
+  AdjustOvertimeDialogResult,
+} from '../settings/components/adjust-overtime-dialog/adjust-overtime-dialog';
 import { TimeInputComponent } from '../../shared/components/time-input/time-input';
 import { Break, WorkEntryType } from '../../shared/models/index';
 import { entryDay } from '../../shared/utils/entry-day.util';
@@ -185,12 +189,30 @@ export class DashboardComponent {
 
   // ─── Actions ─────────────────────────────────────────────────────────────────
 
+  /**
+   * „Überstunden anpassen“. Legacy: alter Dialog und alter Weg. Ledger (#536, W4): der Dialog bucht eine Korrektur
+   * (`targetBalanceMs`, Datum heute) im geladenen Profil; der Saldo der Antwort wird direkt übernommen.
+   */
   openAdjustOvertimeDialog(): void {
-    const ref = this.dialog.open(AdjustOvertimeDialogComponent, {
-      data: { currentOvertimeMs: this.svc.totalOvertime() ?? 0 },
-    });
+    const ledger = this.svc.balanceMode() === 'ledger';
+    const profileId = this.svc.loadedProfileId;
+    const data: AdjustOvertimeDialogData = ledger
+      ? { currentOvertimeMs: this.svc.ledgerAdjustBaseMs() ?? 0, mode: 'ledger', profileId }
+      : { currentOvertimeMs: this.svc.totalOvertime() ?? 0 };
+    const ref = this.dialog.open(AdjustOvertimeDialogComponent, { data });
     ref.afterClosed().subscribe(async (result: AdjustOvertimeDialogResult | undefined) => {
       if (!result) return;
+      if (result === 'ledgerInactive') {
+        await this.svc.reloadAfterRetroClose(profileId);
+        this.snackBar.open(this.translate.instant('settings.corrections.modeChanged'), 'OK', { duration: 5000 });
+        return;
+      }
+      if (typeof result === 'object' && 'ledger' in result) {
+        this.svc.applyLedgerBalance(result.ledger.balance, profileId);
+        const key = result.ledger.correction ? 'settings.corrections.booked' : 'settings.corrections.unchanged';
+        this.snackBar.open(this.translate.instant(key), 'OK', { duration: 2500 });
+        return;
+      }
       const ms = result === 'reset' ? 0 : result.overtimeMs;
       await this.svc.updateInitialOvertime(ms);
     });
