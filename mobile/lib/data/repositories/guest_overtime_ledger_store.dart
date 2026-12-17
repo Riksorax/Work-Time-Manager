@@ -56,7 +56,9 @@ class GuestLedgerDoc {
     this.targetHistory = const [],
   });
 
-  GuestLedgerDoc copyWith({List<TargetPeriod>? targetHistory}) =>
+  GuestLedgerDoc copyWith(
+          {List<TargetPeriod>? targetHistory,
+          List<GuestLedgerCorrection>? corrections}) =>
       GuestLedgerDoc(
         startDate: startDate,
         startMinutes: startMinutes,
@@ -64,7 +66,7 @@ class GuestLedgerDoc {
         legacyMinutes: legacyMinutes,
         legacyLastUpdated: legacyLastUpdated,
         startAdjustmentMinutes: startAdjustmentMinutes,
-        corrections: corrections,
+        corrections: corrections ?? this.corrections,
         targetHistory: targetHistory ?? this.targetHistory,
       );
 

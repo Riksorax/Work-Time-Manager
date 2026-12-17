@@ -3,27 +3,29 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i9;
+import 'dart:async' as _i10;
 
-import 'package:firebase_auth/firebase_auth.dart' as _i10;
+import 'package:firebase_auth/firebase_auth.dart' as _i11;
 import 'package:flutter_work_time/data/datasources/remote/api_client.dart'
-    as _i14;
+    as _i15;
 import 'package:flutter_work_time/data/datasources/remote/firestore_datasource.dart'
-    as _i8;
-import 'package:flutter_work_time/data/models/work_entry_model.dart' as _i11;
+    as _i9;
+import 'package:flutter_work_time/data/models/work_entry_model.dart' as _i12;
 import 'package:flutter_work_time/domain/entities/home_office_report.dart'
-    as _i6;
-import 'package:flutter_work_time/domain/entities/insights_report.dart' as _i7;
+    as _i7;
+import 'package:flutter_work_time/domain/entities/insights_report.dart' as _i8;
 import 'package:flutter_work_time/domain/entities/overtime_balance.dart' as _i2;
-import 'package:flutter_work_time/domain/entities/trend_report.dart' as _i4;
-import 'package:flutter_work_time/domain/entities/weekly_reflection_entity.dart'
-    as _i12;
-import 'package:flutter_work_time/domain/entities/yearly_comparison.dart'
-    as _i5;
-import 'package:flutter_work_time/domain/entities/yearly_leave_report.dart'
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart'
     as _i3;
+import 'package:flutter_work_time/domain/entities/trend_report.dart' as _i5;
+import 'package:flutter_work_time/domain/entities/weekly_reflection_entity.dart'
+    as _i13;
+import 'package:flutter_work_time/domain/entities/yearly_comparison.dart'
+    as _i6;
+import 'package:flutter_work_time/domain/entities/yearly_leave_report.dart'
+    as _i4;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i13;
+import 'package:mockito/src/dummies.dart' as _i14;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -61,9 +63,9 @@ class _FakeOvertimeBalance_1 extends _i1.SmartFake
         );
 }
 
-class _FakeYearlyLeaveReport_2 extends _i1.SmartFake
-    implements _i3.YearlyLeaveReport {
-  _FakeYearlyLeaveReport_2(
+class _FakeOvertimeCorrectionResult_2 extends _i1.SmartFake
+    implements _i3.OvertimeCorrectionResult {
+  _FakeOvertimeCorrectionResult_2(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -72,8 +74,9 @@ class _FakeYearlyLeaveReport_2 extends _i1.SmartFake
         );
 }
 
-class _FakeTrendReport_3 extends _i1.SmartFake implements _i4.TrendReport {
-  _FakeTrendReport_3(
+class _FakeYearlyLeaveReport_3 extends _i1.SmartFake
+    implements _i4.YearlyLeaveReport {
+  _FakeYearlyLeaveReport_3(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -82,9 +85,8 @@ class _FakeTrendReport_3 extends _i1.SmartFake implements _i4.TrendReport {
         );
 }
 
-class _FakeYearlyComparison_4 extends _i1.SmartFake
-    implements _i5.YearlyComparison {
-  _FakeYearlyComparison_4(
+class _FakeTrendReport_4 extends _i1.SmartFake implements _i5.TrendReport {
+  _FakeTrendReport_4(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -93,9 +95,9 @@ class _FakeYearlyComparison_4 extends _i1.SmartFake
         );
 }
 
-class _FakeHomeOfficeReport_5 extends _i1.SmartFake
-    implements _i6.HomeOfficeReport {
-  _FakeHomeOfficeReport_5(
+class _FakeYearlyComparison_5 extends _i1.SmartFake
+    implements _i6.YearlyComparison {
+  _FakeYearlyComparison_5(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -104,9 +106,20 @@ class _FakeHomeOfficeReport_5 extends _i1.SmartFake
         );
 }
 
-class _FakeInsightsReport_6 extends _i1.SmartFake
-    implements _i7.InsightsReport {
-  _FakeInsightsReport_6(
+class _FakeHomeOfficeReport_6 extends _i1.SmartFake
+    implements _i7.HomeOfficeReport {
+  _FakeHomeOfficeReport_6(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
+class _FakeInsightsReport_7 extends _i1.SmartFake
+    implements _i8.InsightsReport {
+  _FakeInsightsReport_7(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -119,58 +132,58 @@ class _FakeInsightsReport_6 extends _i1.SmartFake
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockFirestoreDataSource extends _i1.Mock
-    implements _i8.FirestoreDataSource {
+    implements _i9.FirestoreDataSource {
   MockFirestoreDataSource() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i9.Stream<_i10.User?> get authStateChanges => (super.noSuchMethod(
+  _i10.Stream<_i11.User?> get authStateChanges => (super.noSuchMethod(
         Invocation.getter(#authStateChanges),
-        returnValue: _i9.Stream<_i10.User?>.empty(),
-      ) as _i9.Stream<_i10.User?>);
+        returnValue: _i10.Stream<_i11.User?>.empty(),
+      ) as _i10.Stream<_i11.User?>);
 
   @override
-  _i9.Future<void> signInWithGoogle() => (super.noSuchMethod(
+  _i10.Future<void> signInWithGoogle() => (super.noSuchMethod(
         Invocation.method(
           #signInWithGoogle,
           [],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<void> signOut() => (super.noSuchMethod(
+  _i10.Future<void> signOut() => (super.noSuchMethod(
         Invocation.method(
           #signOut,
           [],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<void> deleteAccount() => (super.noSuchMethod(
+  _i10.Future<void> deleteAccount() => (super.noSuchMethod(
         Invocation.method(
           #deleteAccount,
           [],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<bool> reauthenticate() => (super.noSuchMethod(
+  _i10.Future<bool> reauthenticate() => (super.noSuchMethod(
         Invocation.method(
           #reauthenticate,
           [],
         ),
-        returnValue: _i9.Future<bool>.value(false),
-      ) as _i9.Future<bool>);
+        returnValue: _i10.Future<bool>.value(false),
+      ) as _i10.Future<bool>);
 
   @override
-  _i9.Future<_i11.WorkEntryModel?> getWorkEntry(
+  _i10.Future<_i12.WorkEntryModel?> getWorkEntry(
     String? userId,
     DateTime? date, {
     String? profileId,
@@ -184,13 +197,13 @@ class MockFirestoreDataSource extends _i1.Mock
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<_i11.WorkEntryModel?>.value(),
-      ) as _i9.Future<_i11.WorkEntryModel?>);
+        returnValue: _i10.Future<_i12.WorkEntryModel?>.value(),
+      ) as _i10.Future<_i12.WorkEntryModel?>);
 
   @override
-  _i9.Future<void> saveWorkEntry(
+  _i10.Future<void> saveWorkEntry(
     String? userId,
-    _i11.WorkEntryModel? model, {
+    _i12.WorkEntryModel? model, {
     String? profileId,
   }) =>
       (super.noSuchMethod(
@@ -202,12 +215,12 @@ class MockFirestoreDataSource extends _i1.Mock
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<List<_i11.WorkEntryModel>> getWorkEntriesForMonth(
+  _i10.Future<List<_i12.WorkEntryModel>> getWorkEntriesForMonth(
     String? userId,
     int? year,
     int? month, {
@@ -223,12 +236,12 @@ class MockFirestoreDataSource extends _i1.Mock
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<List<_i11.WorkEntryModel>>.value(
-            <_i11.WorkEntryModel>[]),
-      ) as _i9.Future<List<_i11.WorkEntryModel>>);
+        returnValue: _i10.Future<List<_i12.WorkEntryModel>>.value(
+            <_i12.WorkEntryModel>[]),
+      ) as _i10.Future<List<_i12.WorkEntryModel>>);
 
   @override
-  _i9.Future<void> deleteWorkEntry(
+  _i10.Future<void> deleteWorkEntry(
     String? userId,
     String? entryId, {
     String? profileId,
@@ -242,12 +255,12 @@ class MockFirestoreDataSource extends _i1.Mock
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<Duration> getOvertime(
+  _i10.Future<Duration> getOvertime(
     String? userId, {
     String? profileId,
   }) =>
@@ -257,7 +270,7 @@ class MockFirestoreDataSource extends _i1.Mock
           [userId],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<Duration>.value(_FakeDuration_0(
+        returnValue: _i10.Future<Duration>.value(_FakeDuration_0(
           this,
           Invocation.method(
             #getOvertime,
@@ -265,10 +278,10 @@ class MockFirestoreDataSource extends _i1.Mock
             {#profileId: profileId},
           ),
         )),
-      ) as _i9.Future<Duration>);
+      ) as _i10.Future<Duration>);
 
   @override
-  _i9.Future<void> saveOvertime(
+  _i10.Future<void> saveOvertime(
     String? userId,
     Duration? overtime, {
     String? profileId,
@@ -286,12 +299,12 @@ class MockFirestoreDataSource extends _i1.Mock
             #keepLastUpdated: keepLastUpdated,
           },
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<DateTime?> getLastOvertimeUpdate(
+  _i10.Future<DateTime?> getLastOvertimeUpdate(
     String? userId, {
     String? profileId,
   }) =>
@@ -301,11 +314,11 @@ class MockFirestoreDataSource extends _i1.Mock
           [userId],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<DateTime?>.value(),
-      ) as _i9.Future<DateTime?>);
+        returnValue: _i10.Future<DateTime?>.value(),
+      ) as _i10.Future<DateTime?>);
 
   @override
-  _i9.Future<void> saveLastOvertimeUpdate(
+  _i10.Future<void> saveLastOvertimeUpdate(
     String? userId,
     DateTime? date, {
     String? profileId,
@@ -319,12 +332,12 @@ class MockFirestoreDataSource extends _i1.Mock
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<_i2.OvertimeBalance> getOvertimeBalance(
+  _i10.Future<_i2.OvertimeBalance> getOvertimeBalance(
     String? userId,
     DateTime? date,
     String? timeZone, {
@@ -341,7 +354,7 @@ class MockFirestoreDataSource extends _i1.Mock
           {#profileId: profileId},
         ),
         returnValue:
-            _i9.Future<_i2.OvertimeBalance>.value(_FakeOvertimeBalance_1(
+            _i10.Future<_i2.OvertimeBalance>.value(_FakeOvertimeBalance_1(
           this,
           Invocation.method(
             #getOvertimeBalance,
@@ -353,10 +366,79 @@ class MockFirestoreDataSource extends _i1.Mock
             {#profileId: profileId},
           ),
         )),
-      ) as _i9.Future<_i2.OvertimeBalance>);
+      ) as _i10.Future<_i2.OvertimeBalance>);
 
   @override
-  _i9.Future<void> setUserProfile(
+  _i10.Future<List<_i3.OvertimeCorrection>> getOvertimeCorrections(
+    String? userId, {
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getOvertimeCorrections,
+          [userId],
+          {#profileId: profileId},
+        ),
+        returnValue: _i10.Future<List<_i3.OvertimeCorrection>>.value(
+            <_i3.OvertimeCorrection>[]),
+      ) as _i10.Future<List<_i3.OvertimeCorrection>>);
+
+  @override
+  _i10.Future<_i3.OvertimeCorrectionResult> addOvertimeCorrection(
+    String? userId, {
+    required DateTime? date,
+    required Duration? targetBalance,
+    String? note,
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #addOvertimeCorrection,
+          [userId],
+          {
+            #date: date,
+            #targetBalance: targetBalance,
+            #note: note,
+            #profileId: profileId,
+          },
+        ),
+        returnValue: _i10.Future<_i3.OvertimeCorrectionResult>.value(
+            _FakeOvertimeCorrectionResult_2(
+          this,
+          Invocation.method(
+            #addOvertimeCorrection,
+            [userId],
+            {
+              #date: date,
+              #targetBalance: targetBalance,
+              #note: note,
+              #profileId: profileId,
+            },
+          ),
+        )),
+      ) as _i10.Future<_i3.OvertimeCorrectionResult>);
+
+  @override
+  _i10.Future<void> deleteOvertimeCorrection(
+    String? userId,
+    String? id, {
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #deleteOvertimeCorrection,
+          [
+            userId,
+            id,
+          ],
+          {#profileId: profileId},
+        ),
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
+
+  @override
+  _i10.Future<void> setUserProfile(
     String? userId,
     Map<String, dynamic>? data,
   ) =>
@@ -368,12 +450,12 @@ class MockFirestoreDataSource extends _i1.Mock
             data,
           ],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<Map<String, dynamic>?> getSettings(
+  _i10.Future<Map<String, dynamic>?> getSettings(
     String? userId, {
     String? profileId,
   }) =>
@@ -383,11 +465,11 @@ class MockFirestoreDataSource extends _i1.Mock
           [userId],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<Map<String, dynamic>?>.value(),
-      ) as _i9.Future<Map<String, dynamic>?>);
+        returnValue: _i10.Future<Map<String, dynamic>?>.value(),
+      ) as _i10.Future<Map<String, dynamic>?>);
 
   @override
-  _i9.Future<void> saveSettings(
+  _i10.Future<void> saveSettings(
     String? userId,
     Map<String, dynamic>? settings, {
     String? profileId,
@@ -401,12 +483,12 @@ class MockFirestoreDataSource extends _i1.Mock
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<Map<String, dynamic>?> patchSettings(
+  _i10.Future<Map<String, dynamic>?> patchSettings(
     String? userId,
     Map<String, dynamic>? fields, {
     String? profileId,
@@ -424,11 +506,11 @@ class MockFirestoreDataSource extends _i1.Mock
             #effectiveDate: effectiveDate,
           },
         ),
-        returnValue: _i9.Future<Map<String, dynamic>?>.value(),
-      ) as _i9.Future<Map<String, dynamic>?>);
+        returnValue: _i10.Future<Map<String, dynamic>?>.value(),
+      ) as _i10.Future<Map<String, dynamic>?>);
 
   @override
-  _i9.Future<_i12.WeeklyReflectionEntity?> getWeeklyReflection(
+  _i10.Future<_i13.WeeklyReflectionEntity?> getWeeklyReflection(
     String? userId,
     int? year,
     int? week,
@@ -442,13 +524,13 @@ class MockFirestoreDataSource extends _i1.Mock
             week,
           ],
         ),
-        returnValue: _i9.Future<_i12.WeeklyReflectionEntity?>.value(),
-      ) as _i9.Future<_i12.WeeklyReflectionEntity?>);
+        returnValue: _i10.Future<_i13.WeeklyReflectionEntity?>.value(),
+      ) as _i10.Future<_i13.WeeklyReflectionEntity?>);
 
   @override
-  _i9.Future<void> saveWeeklyReflection(
+  _i10.Future<void> saveWeeklyReflection(
     String? userId,
-    _i12.WeeklyReflectionEntity? reflection,
+    _i13.WeeklyReflectionEntity? reflection,
   ) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -458,23 +540,23 @@ class MockFirestoreDataSource extends _i1.Mock
             reflection,
           ],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<List<Map<String, dynamic>>> getWorkProfiles(String? userId) =>
+  _i10.Future<List<Map<String, dynamic>>> getWorkProfiles(String? userId) =>
       (super.noSuchMethod(
         Invocation.method(
           #getWorkProfiles,
           [userId],
         ),
-        returnValue: _i9.Future<List<Map<String, dynamic>>>.value(
+        returnValue: _i10.Future<List<Map<String, dynamic>>>.value(
             <Map<String, dynamic>>[]),
-      ) as _i9.Future<List<Map<String, dynamic>>>);
+      ) as _i10.Future<List<Map<String, dynamic>>>);
 
   @override
-  _i9.Future<String> addWorkProfile(
+  _i10.Future<String> addWorkProfile(
     String? userId,
     String? name,
   ) =>
@@ -486,7 +568,7 @@ class MockFirestoreDataSource extends _i1.Mock
             name,
           ],
         ),
-        returnValue: _i9.Future<String>.value(_i13.dummyValue<String>(
+        returnValue: _i10.Future<String>.value(_i14.dummyValue<String>(
           this,
           Invocation.method(
             #addWorkProfile,
@@ -496,10 +578,10 @@ class MockFirestoreDataSource extends _i1.Mock
             ],
           ),
         )),
-      ) as _i9.Future<String>);
+      ) as _i10.Future<String>);
 
   @override
-  _i9.Future<void> deleteWorkProfile(
+  _i10.Future<void> deleteWorkProfile(
     String? userId,
     String? profileId,
   ) =>
@@ -511,21 +593,21 @@ class MockFirestoreDataSource extends _i1.Mock
             profileId,
           ],
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 }
 
 /// A class which mocks [ApiClient].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockApiClient extends _i1.Mock implements _i14.ApiClient {
+class MockApiClient extends _i1.Mock implements _i15.ApiClient {
   MockApiClient() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i9.Future<List<_i11.WorkEntryModel>> getWorkEntriesForMonth(
+  _i10.Future<List<_i12.WorkEntryModel>> getWorkEntriesForMonth(
     int? year,
     int? month, {
     String? profileId,
@@ -539,12 +621,12 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<List<_i11.WorkEntryModel>>.value(
-            <_i11.WorkEntryModel>[]),
-      ) as _i9.Future<List<_i11.WorkEntryModel>>);
+        returnValue: _i10.Future<List<_i12.WorkEntryModel>>.value(
+            <_i12.WorkEntryModel>[]),
+      ) as _i10.Future<List<_i12.WorkEntryModel>>);
 
   @override
-  _i9.Future<_i11.WorkEntryModel?> getWorkEntry(
+  _i10.Future<_i12.WorkEntryModel?> getWorkEntry(
     int? year,
     int? month,
     int? day, {
@@ -560,12 +642,12 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<_i11.WorkEntryModel?>.value(),
-      ) as _i9.Future<_i11.WorkEntryModel?>);
+        returnValue: _i10.Future<_i12.WorkEntryModel?>.value(),
+      ) as _i10.Future<_i12.WorkEntryModel?>);
 
   @override
-  _i9.Future<void> saveWorkEntry(
-    _i11.WorkEntryModel? model, {
+  _i10.Future<void> saveWorkEntry(
+    _i12.WorkEntryModel? model, {
     String? profileId,
   }) =>
       (super.noSuchMethod(
@@ -574,12 +656,12 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           [model],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<void> deleteWorkEntry(
+  _i10.Future<void> deleteWorkEntry(
     int? year,
     int? month,
     int? day, {
@@ -595,12 +677,12 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<({DateTime? lastUpdated, int minutes})> getOvertime(
+  _i10.Future<({DateTime? lastUpdated, int minutes})> getOvertime(
           {String? profileId}) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -608,12 +690,12 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           [],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<({DateTime? lastUpdated, int minutes})>.value(
+        returnValue: _i10.Future<({DateTime? lastUpdated, int minutes})>.value(
             (lastUpdated: null, minutes: 0)),
-      ) as _i9.Future<({DateTime? lastUpdated, int minutes})>);
+      ) as _i10.Future<({DateTime? lastUpdated, int minutes})>);
 
   @override
-  _i9.Future<void> saveOvertime(
+  _i10.Future<void> saveOvertime(
     int? minutes, {
     String? profileId,
     bool? keepLastUpdated = false,
@@ -627,12 +709,12 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
             #keepLastUpdated: keepLastUpdated,
           },
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<_i2.OvertimeBalance> getOvertimeBalance(
+  _i10.Future<_i2.OvertimeBalance> getOvertimeBalance(
     DateTime? date,
     String? timeZone, {
     String? profileId,
@@ -647,7 +729,7 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i9.Future<_i2.OvertimeBalance>.value(_FakeOvertimeBalance_1(
+            _i10.Future<_i2.OvertimeBalance>.value(_FakeOvertimeBalance_1(
           this,
           Invocation.method(
             #getOvertimeBalance,
@@ -658,21 +740,21 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
             {#profileId: profileId},
           ),
         )),
-      ) as _i9.Future<_i2.OvertimeBalance>);
+      ) as _i10.Future<_i2.OvertimeBalance>);
 
   @override
-  _i9.Future<Map<String, dynamic>?> getSettings({String? profileId}) =>
+  _i10.Future<Map<String, dynamic>?> getSettings({String? profileId}) =>
       (super.noSuchMethod(
         Invocation.method(
           #getSettings,
           [],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<Map<String, dynamic>?>.value(),
-      ) as _i9.Future<Map<String, dynamic>?>);
+        returnValue: _i10.Future<Map<String, dynamic>?>.value(),
+      ) as _i10.Future<Map<String, dynamic>?>);
 
   @override
-  _i9.Future<void> putSettings(
+  _i10.Future<void> putSettings(
     Map<String, dynamic>? settings, {
     String? profileId,
   }) =>
@@ -682,12 +764,12 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           [settings],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<void>.value(),
-        returnValueForMissingStub: _i9.Future<void>.value(),
-      ) as _i9.Future<void>);
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
 
   @override
-  _i9.Future<Map<String, dynamic>> patchSettings(
+  _i10.Future<Map<String, dynamic>> patchSettings(
     Map<String, dynamic>? fields, {
     String? profileId,
     DateTime? effectiveDate,
@@ -702,11 +784,76 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           },
         ),
         returnValue:
-            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-      ) as _i9.Future<Map<String, dynamic>>);
+            _i10.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i10.Future<Map<String, dynamic>>);
 
   @override
-  _i9.Future<Map<String, dynamic>> getDailyReport(
+  _i10.Future<List<_i3.OvertimeCorrection>> getOvertimeCorrections(
+          {String? profileId}) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getOvertimeCorrections,
+          [],
+          {#profileId: profileId},
+        ),
+        returnValue: _i10.Future<List<_i3.OvertimeCorrection>>.value(
+            <_i3.OvertimeCorrection>[]),
+      ) as _i10.Future<List<_i3.OvertimeCorrection>>);
+
+  @override
+  _i10.Future<_i3.OvertimeCorrectionResult> addOvertimeCorrection({
+    required DateTime? date,
+    Duration? amount,
+    Duration? targetBalance,
+    String? note,
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #addOvertimeCorrection,
+          [],
+          {
+            #date: date,
+            #amount: amount,
+            #targetBalance: targetBalance,
+            #note: note,
+            #profileId: profileId,
+          },
+        ),
+        returnValue: _i10.Future<_i3.OvertimeCorrectionResult>.value(
+            _FakeOvertimeCorrectionResult_2(
+          this,
+          Invocation.method(
+            #addOvertimeCorrection,
+            [],
+            {
+              #date: date,
+              #amount: amount,
+              #targetBalance: targetBalance,
+              #note: note,
+              #profileId: profileId,
+            },
+          ),
+        )),
+      ) as _i10.Future<_i3.OvertimeCorrectionResult>);
+
+  @override
+  _i10.Future<void> deleteOvertimeCorrection(
+    String? id, {
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #deleteOvertimeCorrection,
+          [id],
+          {#profileId: profileId},
+        ),
+        returnValue: _i10.Future<void>.value(),
+        returnValueForMissingStub: _i10.Future<void>.value(),
+      ) as _i10.Future<void>);
+
+  @override
+  _i10.Future<Map<String, dynamic>> getDailyReport(
     int? year,
     int? month,
     int? day, {
@@ -723,11 +870,11 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-      ) as _i9.Future<Map<String, dynamic>>);
+            _i10.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i10.Future<Map<String, dynamic>>);
 
   @override
-  _i9.Future<Map<String, dynamic>> getWeeklyReport(
+  _i10.Future<Map<String, dynamic>> getWeeklyReport(
     int? year,
     int? month,
     int? day, {
@@ -744,11 +891,11 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-      ) as _i9.Future<Map<String, dynamic>>);
+            _i10.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i10.Future<Map<String, dynamic>>);
 
   @override
-  _i9.Future<Map<String, dynamic>> getMonthlyReport(
+  _i10.Future<Map<String, dynamic>> getMonthlyReport(
     int? year,
     int? month, {
     String? profileId,
@@ -767,11 +914,11 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           },
         ),
         returnValue:
-            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-      ) as _i9.Future<Map<String, dynamic>>);
+            _i10.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i10.Future<Map<String, dynamic>>);
 
   @override
-  _i9.Future<Map<String, dynamic>> getYearlyLeave(
+  _i10.Future<Map<String, dynamic>> getYearlyLeave(
     int? year, {
     String? profileId,
   }) =>
@@ -782,11 +929,11 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i9.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-      ) as _i9.Future<Map<String, dynamic>>);
+            _i10.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i10.Future<Map<String, dynamic>>);
 
   @override
-  _i9.Future<_i3.YearlyLeaveReport> getYearlyLeaveReport(
+  _i10.Future<_i4.YearlyLeaveReport> getYearlyLeaveReport(
     int? year, {
     String? profileId,
   }) =>
@@ -797,7 +944,7 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i9.Future<_i3.YearlyLeaveReport>.value(_FakeYearlyLeaveReport_2(
+            _i10.Future<_i4.YearlyLeaveReport>.value(_FakeYearlyLeaveReport_3(
           this,
           Invocation.method(
             #getYearlyLeaveReport,
@@ -805,12 +952,12 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
             {#profileId: profileId},
           ),
         )),
-      ) as _i9.Future<_i3.YearlyLeaveReport>);
+      ) as _i10.Future<_i4.YearlyLeaveReport>);
 
   @override
-  _i9.Future<_i4.TrendReport> getTrendReport(
+  _i10.Future<_i5.TrendReport> getTrendReport(
     DateTime? date,
-    _i4.TrendGranularity? granularity, {
+    _i5.TrendGranularity? granularity, {
     String? profileId,
   }) =>
       (super.noSuchMethod(
@@ -822,7 +969,7 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<_i4.TrendReport>.value(_FakeTrendReport_3(
+        returnValue: _i10.Future<_i5.TrendReport>.value(_FakeTrendReport_4(
           this,
           Invocation.method(
             #getTrendReport,
@@ -833,10 +980,10 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
             {#profileId: profileId},
           ),
         )),
-      ) as _i9.Future<_i4.TrendReport>);
+      ) as _i10.Future<_i5.TrendReport>);
 
   @override
-  _i9.Future<_i5.YearlyComparison> getYearlyComparison(
+  _i10.Future<_i6.YearlyComparison> getYearlyComparison(
     int? year, {
     DateTime? until,
     String? profileId,
@@ -851,7 +998,7 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           },
         ),
         returnValue:
-            _i9.Future<_i5.YearlyComparison>.value(_FakeYearlyComparison_4(
+            _i10.Future<_i6.YearlyComparison>.value(_FakeYearlyComparison_5(
           this,
           Invocation.method(
             #getYearlyComparison,
@@ -862,10 +1009,10 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
             },
           ),
         )),
-      ) as _i9.Future<_i5.YearlyComparison>);
+      ) as _i10.Future<_i6.YearlyComparison>);
 
   @override
-  _i9.Future<_i6.HomeOfficeReport> getHomeOfficeReport(
+  _i10.Future<_i7.HomeOfficeReport> getHomeOfficeReport(
     int? year, {
     String? profileId,
   }) =>
@@ -876,7 +1023,7 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           {#profileId: profileId},
         ),
         returnValue:
-            _i9.Future<_i6.HomeOfficeReport>.value(_FakeHomeOfficeReport_5(
+            _i10.Future<_i7.HomeOfficeReport>.value(_FakeHomeOfficeReport_6(
           this,
           Invocation.method(
             #getHomeOfficeReport,
@@ -884,10 +1031,10 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
             {#profileId: profileId},
           ),
         )),
-      ) as _i9.Future<_i6.HomeOfficeReport>);
+      ) as _i10.Future<_i7.HomeOfficeReport>);
 
   @override
-  _i9.Future<_i7.InsightsReport> getInsightsReport(
+  _i10.Future<_i8.InsightsReport> getInsightsReport(
     DateTime? date,
     String? timeZone, {
     String? profileId,
@@ -901,7 +1048,8 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
           ],
           {#profileId: profileId},
         ),
-        returnValue: _i9.Future<_i7.InsightsReport>.value(_FakeInsightsReport_6(
+        returnValue:
+            _i10.Future<_i8.InsightsReport>.value(_FakeInsightsReport_7(
           this,
           Invocation.method(
             #getInsightsReport,
@@ -912,5 +1060,5 @@ class MockApiClient extends _i1.Mock implements _i14.ApiClient {
             {#profileId: profileId},
           ),
         )),
-      ) as _i9.Future<_i7.InsightsReport>);
+      ) as _i10.Future<_i8.InsightsReport>);
 }

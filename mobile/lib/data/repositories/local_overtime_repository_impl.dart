@@ -1,11 +1,14 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
 
 import '../../domain/entities/overtime_balance.dart';
+import '../../domain/entities/overtime_correction_result.dart';
 import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/entities/work_entry_entity.dart';
 import '../../domain/repositories/overtime_repository.dart';
 import '../../domain/utils/overtime_balance_calculator.dart';
+import '../../domain/utils/overtime_ledger_rules.dart';
 import '../../domain/utils/report_calculator.dart' show ReportSettings;
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 import 'guest_overtime_ledger_store.dart';
@@ -171,6 +174,109 @@ class LocalOvertimeRepositoryImpl implements OvertimeRepository {
       ],
     );
   }
+
+  // ── Korrekturbuchungen im Gast-Ledger (#536, M4) ──────────────────────────
+  // Gleiche Regeln wie das Backend (`OvertimeCorrectionRequest`,
+  // `AddCorrectionAsync`), gleiche `code`s.
+
+  static const _maxCorrectionMinutes = 100000;
+  static const _maxCorrections = 500;
+  static const _maxNoteLength = 200;
+
+  GuestLedgerDoc _requireLedger() {
+    final doc = _store.read();
+    if (doc == null) {
+      throw const OvertimeCorrectionException(
+          OvertimeCorrectionException.ledgerInactive);
+    }
+    return doc;
+  }
+
+  @override
+  Future<List<OvertimeCorrection>> loadCorrections() async {
+    final list = [..._requireLedger().corrections]..sort((a, b) {
+        final byDay = b.date.compareTo(a.date);
+        return byDay != 0 ? byDay : b.createdAt.compareTo(a.createdAt);
+      });
+    return [for (final c in list) _toCorrection(c)];
+  }
+
+  /// Differenz zum Saldo am Ende von [date] (Korrekturen nach [date] zählen
+  /// nicht), kaufmännisch auf Minuten ([differenceToTarget]); 0 bucht nichts.
+  @override
+  Future<OvertimeCorrectionResult> adjustBalanceTo(
+      DateTime date, Duration target,
+      {String? note}) async {
+    final day = _dayOf(date);
+    final trimmed = note?.trim();
+    if (trimmed != null && trimmed.length > _maxNoteLength) {
+      throw const OvertimeCorrectionException(
+          OvertimeCorrectionException.invalidNote,
+          field: 'note');
+    }
+    if (target.inMilliseconds % Duration.millisecondsPerMinute != 0 ||
+        target.inMinutes.abs() > _maxCorrectionMinutes) {
+      throw const OvertimeCorrectionException(
+          OvertimeCorrectionException.invalidAmount,
+          field: 'targetBalanceMs');
+    }
+    final doc = _requireLedger();
+    if (day.isBefore(doc.startDate)) {
+      throw const OvertimeCorrectionException(
+          OvertimeCorrectionException.beforeStart,
+          field: 'date');
+    }
+    if (doc.corrections.length >= _maxCorrections) {
+      throw const OvertimeCorrectionException(
+          OvertimeCorrectionException.tooManyCorrections);
+    }
+    final before = _ledgerBalance(doc, day);
+    final diff = differenceToTarget(target, before.balance);
+    if (diff == Duration.zero) {
+      return OvertimeCorrectionResult(balance: before);
+    }
+    if (diff.inMinutes.abs() > _maxCorrectionMinutes) {
+      throw const OvertimeCorrectionException(
+          OvertimeCorrectionException.invalidAmount,
+          field: 'targetBalanceMs');
+    }
+    final correction = GuestLedgerCorrection(
+      id: const Uuid().v4().replaceAll('-', ''),
+      date: day,
+      minutes: diff.inMinutes,
+      note: (trimmed == null || trimmed.isEmpty) ? null : trimmed,
+      createdAt: _clock(),
+    );
+    final updated = doc.copyWith(corrections: [...doc.corrections, correction]);
+    await _store.write(updated);
+    logger.i('[LocalOvertimeRepository] Gast-Korrektur gebucht');
+    return OvertimeCorrectionResult(
+        correction: _toCorrection(correction),
+        balance: _ledgerBalance(updated, day));
+  }
+
+  @override
+  Future<void> deleteCorrection(String id) async {
+    final doc = _requireLedger();
+    final remaining = [
+      for (final c in doc.corrections)
+        if (c.id != id) c
+    ];
+    if (remaining.length == doc.corrections.length) {
+      throw const OvertimeCorrectionException(
+          OvertimeCorrectionException.notFound);
+    }
+    await _store.write(doc.copyWith(corrections: remaining));
+  }
+
+  static OvertimeCorrection _toCorrection(GuestLedgerCorrection c) =>
+      OvertimeCorrection(
+        id: c.id,
+        date: c.date,
+        amount: Duration(minutes: c.minutes),
+        note: c.note,
+        createdAt: c.createdAt,
+      );
 
   OvertimeBalance _ledgerBalance(GuestLedgerDoc doc, DateTime day) {
     final result =

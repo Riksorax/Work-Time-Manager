@@ -7,6 +7,7 @@ import 'package:flutter_work_time/core/providers/providers.dart';
 import 'package:flutter_work_time/domain/entities/app_theme_mode.dart';
 import 'package:flutter_work_time/domain/entities/bundesland.dart';
 import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart';
 import 'package:flutter_work_time/domain/entities/overtime_freshness.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/repositories/overtime_repository.dart';
@@ -87,6 +88,19 @@ class _DelayedOvertimeRepository implements OvertimeRepository {
 
   @override
   OvertimeMode? get knownMode => OvertimeMode.legacy;
+
+  @override
+  Future<List<OvertimeCorrection>> loadCorrections() async => const [];
+
+  @override
+  Future<OvertimeCorrectionResult> adjustBalanceTo(
+          DateTime date, Duration target,
+          {String? note}) =>
+      throw UnimplementedError('adjustBalanceTo');
+
+  @override
+  Future<void> deleteCorrection(String id) =>
+      throw UnimplementedError('deleteCorrection');
 }
 
 class _FakeSettingsRepository implements SettingsRepository {

@@ -35,17 +35,21 @@ import 'entry_day.dart';
 import 'report_calculator.dart';
 
 /// Korrekturbuchung (Backend `OvertimeCorrection`); [amount] darf negativ sein.
+/// [createdAt] nur für die Anzeige der Liste (#536, M4), nicht für die
+/// Rechnung.
 class OvertimeCorrection {
   final String id;
   final DateTime date;
   final Duration amount;
   final String? note;
+  final DateTime? createdAt;
 
   const OvertimeCorrection({
     required this.id,
     required this.date,
     required this.amount,
     this.note,
+    this.createdAt,
   });
 }
 

@@ -653,3 +653,10 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   Snackbar (offline, sonstige), `ledger_inactive` lädt den Saldo neu. Korrekturliste mit Löschen (Bestätigung) in den Einstellungen,
   legacy unverändert ohne Liste, i18n de/en, `web/CLAUDE.md`, E2E `e2e/overtime-corrections.spec.ts` (Gast im Ledger). Vorschlagswert
   im Dashboard bei laufendem Eintrag: Saldo ohne Live-Anteil (das Backend zählt den offenen Eintrag nicht).
+- [x] **M4** (`feature/536-corrections-mobile`, auf M3): `ApiClient`/`ApiDataSource` Korrekturen GET/POST/DELETE (`code`/`field`),
+  `OvertimeRepository.loadCorrections`/`adjustBalanceTo`/`deleteCorrection` in Hybrid, Firebase (4xx mit `code` →
+  `OvertimeCorrectionException`, Saldo der Antwort gemerkt) und Local (Gast-Ledger mit denselben Regeln, `differenceToTarget`);
+  „Saldo anpassen“ im Ledger wieder aktiv: Zielwert + Notiz, Datum heute, Saldo der Antwort in Einstellungen und Dashboard;
+  Korrekturliste mit Löschen (Bestätigung) in den Einstellungen; Fehler nach `code` (Feld, im Dialog, `errorSnackBar`);
+  legacy unverändert; ARB de/en; `mobile/CLAUDE.md`. **Offen:** Gerätebild (nur Widget-Test-Bilder); Dashboard stellt bei
+  `ledger_inactive` erst beim nächsten Laden auf legacy um.

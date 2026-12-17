@@ -43,4 +43,33 @@ void main() {
     applyTargetChange(base, start, DateTime(2027, 2, 1), _s30);
     expect(base, hasLength(1));
   });
+
+  group('differenceToTarget (#536, M4, Backend DifferenceToTarget)', () {
+    Duration ms(int v) => Duration(milliseconds: v);
+    test('ganze Minuten: Ziel minus Saldo', () {
+      expect(differenceToTarget(const Duration(minutes: 90), ms(0)),
+          const Duration(minutes: 90));
+      expect(differenceToTarget(Duration.zero, const Duration(minutes: 150)),
+          const Duration(minutes: -150));
+      expect(
+          differenceToTarget(
+              const Duration(minutes: 30), const Duration(minutes: 30)),
+          Duration.zero);
+    });
+
+    test('kaufmännisch auf Minuten, .5 von der Null weg', () {
+      // Saldo mit Sekundenanteil (Live-Anteil, Startwert-Rundung)
+      expect(differenceToTarget(Duration.zero, ms(-29999)), Duration.zero);
+      expect(differenceToTarget(Duration.zero, ms(-30000)),
+          const Duration(minutes: 1));
+      expect(differenceToTarget(Duration.zero, ms(30000)),
+          const Duration(minutes: -1));
+      expect(differenceToTarget(Duration.zero, ms(29999)), Duration.zero);
+      // 10 min − 1:30 = 8,5 min → 9
+      expect(differenceToTarget(const Duration(minutes: 10), ms(90000)),
+          const Duration(minutes: 9));
+      expect(differenceToTarget(const Duration(minutes: 10), ms(95000)),
+          const Duration(minutes: 8));
+    });
+  });
 }

@@ -28,6 +28,8 @@ import '../widgets/edit_vacation_days_modal.dart';
 import '../widgets/edit_workdays_modal.dart';
 import '../widgets/leave_balance_card.dart';
 import '../widgets/notification_settings_dialog.dart';
+import '../widgets/overtime_correction_dialog.dart';
+import '../widgets/overtime_corrections_section.dart';
 import '../widgets/pin_setup_dialog.dart';
 import '../widgets/common/error_snack_bar.dart';
 import '../widgets/common/load_failure_notice.dart';
@@ -162,20 +164,24 @@ class SettingsPage extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: ElevatedButton(
-                // Im Modus ledger (#536) aus, bis die Korrekturbuchung (M4)
-                // kommt: das Backend wendet einen gesetzten Saldo nicht an.
-                onPressed: settingsState.overtimeAdjustable
-                    ? () {
-                        showDialog(
-                          context: context,
-                          builder: (context) => const AddAdjustmentModal(),
-                        );
-                      }
-                    : null,
+                // Modus ledger (#536, M4): Zielwert als Korrekturbuchung,
+                // legacy: der alte Dialog setzt den Saldo.
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => settingsState.overtimeAdjustable
+                        ? const AddAdjustmentModal()
+                        : const OvertimeCorrectionDialog(),
+                  );
+                },
                 child: Text(l10n.adjustOvertimeButton),
               ),
             ),
             const SizedBox(height: 16),
+            if (!settingsState.overtimeAdjustable) ...[
+              const OvertimeCorrectionsSection(),
+              const SizedBox(height: 16),
+            ],
             _buildDataSyncSection(context, ref, authState),
             const SizedBox(height: 16),
           ];

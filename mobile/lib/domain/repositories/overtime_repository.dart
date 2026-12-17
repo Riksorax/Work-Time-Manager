@@ -1,4 +1,5 @@
 import '../entities/overtime_balance.dart';
+import '../entities/overtime_correction_result.dart';
 import '../entities/overtime_freshness.dart';
 
 /// Das Repository für die Verwaltung des Überstundensaldos.
@@ -50,4 +51,24 @@ abstract class OvertimeRepository {
   /// Zuletzt bekannter Saldo-Modus ohne Abruf; `null` = noch unbekannt. Ein
   /// umgestelltes Profil bleibt umgestellt (Plan 1.2).
   OvertimeMode? get knownMode;
+
+  /// Korrekturbuchungen des Saldos (#536, M4), absteigend nach Tag, dann
+  /// Anlagezeit. Nur im Modus ledger; sonst [OvertimeCorrectionException]
+  /// `ledger_inactive`. Angemeldet `GET /api/overtime/corrections`, Gast aus
+  /// dem lokalen Ledger.
+  Future<List<OvertimeCorrection>> loadCorrections();
+
+  /// „Saldo anpassen“ im Modus ledger (#536, F8): bucht die Differenz zum
+  /// Zielwert [target] am lokalen Kalendertag [date] (heute) mit optionaler
+  /// [note]. Angemeldet rechnet das Backend die Differenz
+  /// (`POST /api/overtime/corrections` mit `targetBalanceMs`), der Gast mit
+  /// derselben Regel lokal. Fachliche Fehler als
+  /// [OvertimeCorrectionException] mit `code`/`field`.
+  Future<OvertimeCorrectionResult> adjustBalanceTo(
+      DateTime date, Duration target,
+      {String? note});
+
+  /// Löscht die Korrektur [id] (#536, M4). Unbekannt:
+  /// [OvertimeCorrectionException] `not_found`.
+  Future<void> deleteCorrection(String id);
 }

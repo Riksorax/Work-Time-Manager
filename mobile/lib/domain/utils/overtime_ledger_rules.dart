@@ -47,3 +47,16 @@ bool _sameTarget(ReportSettings a, ReportSettings b) {
 }
 
 DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Differenz von [balance] zum Zielwert [target] für „Saldo anpassen“
+/// (#536, M4), Port von Backend `OvertimeLedgerRules.DifferenceToTarget`:
+/// kaufmännisch auf ganze Minuten (.5 von der Null weg), ganzzahlig
+/// gerechnet. Nur für den Gast-Ledger; angemeldet rechnet das Backend.
+Duration differenceToTarget(Duration target, Duration balance) {
+  const minuteMs = Duration.millisecondsPerMinute;
+  final diff = target.inMilliseconds - balance.inMilliseconds;
+  var minutes = diff ~/ minuteMs;
+  final rest = diff.remainder(minuteMs);
+  if (rest.abs() * 2 >= minuteMs) minutes += diff.isNegative ? -1 : 1;
+  return Duration(minutes: minutes);
+}
