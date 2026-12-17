@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_work_time/core/providers/providers.dart';
 import 'package:flutter_work_time/domain/entities/app_theme_mode.dart';
 import 'package:flutter_work_time/domain/entities/bundesland.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
 import 'package:flutter_work_time/domain/entities/overtime_freshness.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/repositories/overtime_repository.dart';
@@ -78,6 +79,14 @@ class _DelayedOvertimeRepository implements OvertimeRepository {
 
   @override
   Future<DateTime?> ensureLastUpdateLoaded() async => _lastUpdate;
+
+  @override
+  Future<OvertimeBalance> loadBalance(DateTime date) async =>
+      OvertimeBalance.legacy(
+          date: date, balance: _overtime, lastUpdated: _lastUpdate);
+
+  @override
+  OvertimeMode? get knownMode => OvertimeMode.legacy;
 }
 
 class _FakeSettingsRepository implements SettingsRepository {

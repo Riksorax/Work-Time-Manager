@@ -101,6 +101,11 @@ Future<void> _seedUser(SharedPreferences prefs, String uid) async {
         FirebaseOvertimeRepositoryImpl.lastUpdateKeyFor(
             userId: uid, profileId: profile),
         '2026-06-10T00:00:00.000');
+    // Gemerkter Saldo im Modus ledger (#536).
+    await prefs.setString(
+        FirebaseOvertimeRepositoryImpl.balanceKeyFor(
+            userId: uid, profileId: profile),
+        '{"mode":"ledger","date":"2026-06-10","balanceMs":5700000}');
     WorkLocationHistory(prefs, userId: uid, profileId: profile).record([
       WorkEntryEntity(
         id: '2026-06-10',

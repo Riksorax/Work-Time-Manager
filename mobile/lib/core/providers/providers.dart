@@ -29,6 +29,7 @@ import '../../data/repositories/hybrid_work_repository_impl.dart';
 import '../../data/repositories/local_overtime_repository_impl.dart';
 import '../../data/repositories/local_user_data_repository_impl.dart';
 import '../../data/repositories/local_work_repository_impl.dart';
+import '../../data/repositories/overtime_balance_gate.dart';
 import '../../data/repositories/firebase_overtime_repository_impl.dart';
 import '../../data/repositories/settings_repository_impl.dart';
 import '../../data/repositories/settings_sync_queue.dart';
@@ -265,6 +266,11 @@ WorkLocationHistory workLocationHistory(Ref ref) {
   );
 }
 
+/// Sperre für den Saldo-Abruf während der Datenübernahme nach der Anmeldung
+/// (#536, R6); eine Instanz je Prozess.
+@Riverpod(keepAlive: true)
+OvertimeBalanceGate overtimeBalanceGate(Ref ref) => OvertimeBalanceGate();
+
 @riverpod
 OvertimeRepository overtimeRepository(Ref ref) {
   final authState = ref.watch(authStateProvider);
@@ -275,7 +281,9 @@ OvertimeRepository overtimeRepository(Ref ref) {
   logger.i(
       '[overtimeRepositoryProvider] Auth State geändert - userId: $userId, Profil: $profileId');
 
-  final localRepository = LocalOvertimeRepositoryImpl(prefs);
+  final clock = ref.watch(clockProvider);
+  // Gast-Saldo (#536): „heute“ und Umstellungszeitpunkt aus der Uhr.
+  final localRepository = LocalOvertimeRepositoryImpl(prefs, clock: clock);
 
   final firebaseRepository = userId != null
       ? FirebaseOvertimeRepositoryImpl(
@@ -284,6 +292,10 @@ OvertimeRepository overtimeRepository(Ref ref) {
           profileId: profileId,
           // Zuletzt bekannter Saldo je Nutzer und Profil für Offline (#573).
           prefs: prefs,
+          // Saldo erst nach der Datenübernahme abrufen (#536, R6).
+          gate: ref.watch(overtimeBalanceGateProvider),
+          timeZone: ref.watch(deviceTimeZoneProvider).ianaName,
+          clock: clock,
         )
       : localRepository;
 

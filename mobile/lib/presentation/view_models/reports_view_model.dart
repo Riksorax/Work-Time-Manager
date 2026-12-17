@@ -141,8 +141,10 @@ class ReportsViewModel extends Notifier<ReportsState> {
       final results = await Future.wait([
         api.getDailyReport(day.year, day.month, day.day, profileId: profileId),
         api.getWeeklyReport(day.year, day.month, day.day, profileId: profileId),
+        // Bezugstag für die Gesamtüberstunden eines umgestellten Profils
+        // (#536): heute als lokaler Kalendertag.
         api.getMonthlyReport(monthRef.year, monthRef.month,
-            profileId: profileId),
+            profileId: profileId, date: ref.read<DateTime>(todayProvider)),
       ]);
       if (!ref.mounted) return;
       state = state.copyWith(

@@ -34,6 +34,8 @@ class LocalUserDataRepositoryImpl implements LocalUserDataRepository {
     // FirebaseOvertimeRepositoryImpl: gemerkter Saldo (#573)
     'last_known_overtime_minutes_',
     'last_known_overtime_updated_',
+    // FirebaseOvertimeRepositoryImpl: gemerkter Saldo im Modus ledger (#536)
+    'last_known_balance_',
     // WorkLocationHistory (#526)
     'work_location_history_',
     // ActiveWorkProfileIdNotifier: gemerktes Profil (nur je Nutzer)

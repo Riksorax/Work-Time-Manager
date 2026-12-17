@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers/app_lock_provider.dart';
+import '../../core/providers/clock_provider.dart';
 import '../../core/providers/providers.dart' as core_providers;
 import '../../core/providers/settings_sync_provider.dart';
 import '../../core/utils/api_errors.dart';
@@ -11,6 +12,7 @@ import '../../core/utils/logger.dart';
 import '../../core/utils/timezone_utils.dart';
 import '../../domain/entities/app_theme_mode.dart';
 import '../../domain/entities/bundesland.dart';
+import '../../domain/entities/overtime_balance.dart';
 import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/entities/settings_entity.dart';
 import '../../domain/repositories/settings_repository.dart';
@@ -203,10 +205,18 @@ class SettingsViewModel extends Notifier<AsyncValue<SettingsState>> {
       Duration? overtimeBalance;
       DateTime? lastOvertimeUpdate;
       OvertimeFreshness overtimeFreshness;
+      var overtimeMode = OvertimeMode.legacy;
       try {
-        overtimeBalance = await overtimeRepository.ensureOvertimeLoaded();
-        lastOvertimeUpdate = await overtimeRepository.ensureLastUpdateLoaded();
+        // Ein Abruf mit Modus (#536; #596 K5): legacy = gespeicherter Saldo
+        // plus Datum, ledger = Saldo am Ende von heute ohne Live-Anteil,
+        // ohne Datum.
+        final now = ref.read(clockProvider)();
+        final balance = await overtimeRepository
+            .loadBalance(DateTime(now.year, now.month, now.day));
+        overtimeBalance = balance.balance;
+        lastOvertimeUpdate = balance.lastUpdated;
         overtimeFreshness = overtimeRepository.overtimeFreshness;
+        overtimeMode = balance.mode;
       } catch (e) {
         if (!isExpectedLoadFailure(e)) rethrow;
         logger.i('[SettingsViewModel] Gleitzeit-Saldo nicht ladbar '
@@ -214,6 +224,7 @@ class SettingsViewModel extends Notifier<AsyncValue<SettingsState>> {
         overtimeBalance = null;
         lastOvertimeUpdate = null;
         overtimeFreshness = OvertimeFreshness.unknown;
+        overtimeMode = overtimeRepository.knownMode ?? OvertimeMode.legacy;
       }
       final weeklyTargetHours = settingsRepository.getTargetWeeklyHours();
       final workdays = settingsRepository.getWorkdays();
@@ -272,6 +283,7 @@ class SettingsViewModel extends Notifier<AsyncValue<SettingsState>> {
         overtimeBalance: overtimeBalance,
         lastOvertimeUpdate: lastOvertimeUpdate,
         overtimeFreshness: overtimeFreshness,
+        overtimeMode: overtimeMode,
       ));
     } catch (e, st) {
       // Unerwarteter Fehler: Fehlerzustand (die Oberfläche zeigt eine
@@ -285,6 +297,9 @@ class SettingsViewModel extends Notifier<AsyncValue<SettingsState>> {
   }
 
   Future<void> setOvertimeBalance(Duration overtime) async {
+    // Ledger (#536): das Backend wendet ein `PUT /api/overtime` nicht an; die
+    // Anpassung kommt als Korrekturbuchung (M4). Kein Write.
+    if (state.asData?.value.overtimeAdjustable == false) return;
     final setOvertime = ref.read(core_providers.setOvertimeUseCaseProvider);
     await setOvertime.call(overtime: overtime, isManual: true);
     final now = DateTime.now();

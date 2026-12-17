@@ -1,3 +1,4 @@
+import '../../domain/entities/overtime_balance.dart';
 import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/repositories/overtime_repository.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
@@ -78,4 +79,11 @@ class HybridOvertimeRepositoryImpl implements OvertimeRepository {
   @override
   Future<DateTime?> ensureLastUpdateLoaded() =>
       _activeRepository.ensureLastUpdateLoaded();
+
+  @override
+  Future<OvertimeBalance> loadBalance(DateTime date) =>
+      _activeRepository.loadBalance(date);
+
+  @override
+  OvertimeMode? get knownMode => _activeRepository.knownMode;
 }

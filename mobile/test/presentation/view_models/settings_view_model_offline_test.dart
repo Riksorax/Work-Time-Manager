@@ -8,6 +8,7 @@ import 'package:flutter_work_time/data/datasources/remote/firestore_datasource.d
 import 'package:flutter_work_time/data/repositories/firebase_overtime_repository_impl.dart';
 import 'package:flutter_work_time/data/repositories/hybrid_overtime_repository_impl.dart';
 import 'package:flutter_work_time/data/repositories/local_overtime_repository_impl.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
 import 'package:flutter_work_time/domain/entities/overtime_freshness.dart';
 import 'package:flutter_work_time/presentation/state/leave_balance_state.dart';
 import 'package:flutter_work_time/presentation/view_models/leave_balance_view_model.dart';
@@ -47,6 +48,17 @@ class _ServerDs extends Fake implements FirestoreDataSource {
     _check();
     return null;
   }
+
+  @override
+  Future<OvertimeBalance> getOvertimeBalance(
+      String userId, DateTime date, String timeZone,
+      {String? profileId}) async {
+    _check();
+    return OvertimeBalance.legacy(
+        date: date,
+        balance: Duration(
+            minutes: minutes['$userId|${profileId ?? 'default'}'] ?? 0));
+  }
 }
 
 /// Lokale Einstellungen (Standardwerte, Wochensoll 38,5 h).
@@ -85,7 +97,8 @@ void main() {
                     dataSource: ds,
                     userId: uid,
                     profileId: profileId,
-                    prefs: prefs),
+                    prefs: prefs,
+                    timeZone: () async => 'Europe/Berlin'),
                 localRepository: LocalOvertimeRepositoryImpl(prefs),
                 userId: uid,
               )),

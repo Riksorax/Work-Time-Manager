@@ -9,7 +9,9 @@ import '../../domain/entities/app_theme_mode.dart';
 import '../../domain/entities/bundesland.dart';
 import '../../domain/repositories/settings_repository.dart';
 import '../../domain/utils/leave_balance_utils.dart';
+import '../../domain/utils/report_calculator.dart' show ReportSettings;
 import '../datasources/remote/firestore_datasource.dart';
+import 'guest_overtime_ledger_store.dart';
 import 'settings_sync_queue.dart';
 
 class SettingsRepositoryImpl implements SettingsRepository {
@@ -129,19 +131,32 @@ class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
-  List<int> getWorkdays() {
-    final stored = _prefs.getString(_workdaysKey);
+  List<int> getWorkdays() =>
+      _readWorkdays(_prefs, _workdaysKey, _legacyWorkdaysPerWeekKey);
+
+  static List<int> _readWorkdays(
+      SharedPreferences prefs, String workdaysKey, String legacyKey) {
+    final stored = prefs.getString(workdaysKey);
     if (stored != null && stored.isNotEmpty) {
       return stored.split(',').map(int.parse).toList();
     }
     // Migration: bestehende Nutzer hatten nur eine Anzahl gespeichert -
     // das entsprach implizit "die ersten N Tage ab Montag" (siehe #217).
-    final legacyCount = _prefs.getInt(_legacyWorkdaysPerWeekKey);
+    final legacyCount = prefs.getInt(legacyKey);
     if (legacyCount != null) {
       return List.generate(legacyCount.clamp(0, 7), (i) => i + 1);
     }
     return const [1, 2, 3, 4, 5];
   }
+
+  /// Wochenstunden und Arbeitstage des Gasts (Nutzer `local`, Standard-
+  /// Profil) für den Gast-Saldo (#536), ohne Repository-Instanz.
+  static ReportSettings readGuestTargetSettings(SharedPreferences prefs) =>
+      ReportSettings(
+        weeklyTargetHours: prefs.getDouble('target_weekly_hours_local') ?? 40.0,
+        workdays:
+            _readWorkdays(prefs, 'workdays_local', 'workdays_per_week_local'),
+      );
 
   @override
   Future<void> setWorkdays(List<int> days) async {
@@ -331,9 +346,30 @@ class SettingsRepositoryImpl implements SettingsRepository {
   /// Trägt eine Änderung in die Warteschlange ein und stößt das Senden an,
   /// ohne darauf zu warten (Gast: nur lokal).
   Future<void> _enqueue(Map<String, Object?> fields) async {
-    if (_isGuest) return;
+    if (_isGuest) {
+      // Gast mit Ledger (#536, Plan 1.5): Soll-Änderungen gelten ab heute.
+      if (fields.containsKey('weeklyTargetHours') ||
+          fields.containsKey('workdays')) {
+        await _recordGuestTargetChange();
+      }
+      return;
+    }
     await _queue.add(_pendingKey, fields);
     unawaited(flush());
+  }
+
+  Future<void> _recordGuestTargetChange() async {
+    if (_profileSuffix.isNotEmpty) return;
+    try {
+      await GuestOvertimeLedgerStore(_prefs).recordTargetChange(
+          ReportSettings(
+              weeklyTargetHours: getTargetWeeklyHours(),
+              workdays: getWorkdays()),
+          _clock());
+    } catch (e) {
+      logger.w('[SettingsRepository] Gast-Soll-Historie nicht gespeichert '
+          '(${e.runtimeType})');
+    }
   }
 
   /// Sendet die Warteschlange (#597): serialisiert je Nutzer und Profil, als

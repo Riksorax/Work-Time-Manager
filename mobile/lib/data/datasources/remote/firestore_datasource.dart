@@ -11,6 +11,7 @@ import 'package:flutter_work_time/core/utils/sign_in_errors.dart';
 import '../../models/work_entry_model.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 import 'package:flutter_work_time/domain/entities/weekly_reflection_entity.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
 
 abstract class FirestoreDataSource {
   Stream<firebase.User?> get authStateChanges;
@@ -40,6 +41,13 @@ abstract class FirestoreDataSource {
       {String? profileId, bool keepLastUpdated = false});
   Future<DateTime?> getLastOvertimeUpdate(String userId, {String? profileId});
   Future<void> saveLastOvertimeUpdate(String userId, DateTime date,
+      {String? profileId});
+
+  /// Saldo mit Modus zum lokalen Kalendertag [date] (#536). Über die API
+  /// (`ApiDataSource`) der einzige Weg, der ein Profil umstellt; [timeZone]
+  /// ist die IANA-Zone des Geräts.
+  Future<OvertimeBalance> getOvertimeBalance(
+      String userId, DateTime date, String timeZone,
       {String? profileId});
 
   // User Profile
@@ -429,6 +437,20 @@ class FirestoreDataSourceImpl implements FirestoreDataSource {
     await docRef.set({
       'lastUpdated': Timestamp.fromDate(date),
     }, SetOptions(merge: true));
+  }
+
+  /// Direkt aus Firestore gibt es nur den alten Saldo (`overtime/balance`,
+  /// Modus `legacy`): die Rechnung und die Umstellung liegen im Backend
+  /// (#536). Im Provider-Graph nicht für den Saldo verdrahtet.
+  @override
+  Future<OvertimeBalance> getOvertimeBalance(
+      String userId, DateTime date, String timeZone,
+      {String? profileId}) async {
+    final overtime = await getOvertime(userId, profileId: profileId);
+    final lastUpdated =
+        await getLastOvertimeUpdate(userId, profileId: profileId);
+    return OvertimeBalance.legacy(
+        date: date, balance: overtime, lastUpdated: lastUpdated);
   }
 
   @override
