@@ -36,6 +36,8 @@ export type CloseResult = 'closed' | 'alreadyClosed' | 'invalidEnd' | 'invalidEn
  * Pflichtpausen wie beim Stop, Saldo fortschreiben (`neu = alt + Netto − Soll(Eintragstag) [+ manuell]`, ohne
  * `lastUpdated`), erst Saldo, dann Eintrag; schlägt der Eintrag-Write fehl, wird der Saldo best-effort zurückgesetzt.
  * Nie `saveLastUpdateDate`/`getLastUpdateDate`. Keine Logs mit Eintragsinhalten.
+ * Saldo-Modus `ledger` (#536, Plan 2.3): kein Saldo-Write und kein Rück-Delta, nur der Eintrag; das Backend zählt den Tag,
+ * sobald er beendet ist (das Dashboard lädt danach über `reloadAfterRetroClose` neu).
  */
 @Injectable({ providedIn: 'root' })
 export class OpenEntryCloseService {
@@ -81,6 +83,11 @@ export class OpenEntryCloseService {
       breaks: fresh.breaks.map(b => (b.end ? b : { ...b, end: workEnd })),
     };
     closed = calculateAndApplyBreaks(closed);
+
+    if ((await this.overtime.getMode(pid)) === 'ledger') {
+      await this.workEntries.saveEntry(closed, pid);
+      return 'closed';
+    }
 
     const delta = retroDeltaMs(closed, effectiveTargetMsForDate(settings, day));
     const stored = await this.overtime.getOvertime(pid);

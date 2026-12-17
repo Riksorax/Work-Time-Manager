@@ -13,6 +13,7 @@ import { WorkProfileService } from '../../core/services/work-profile';
 import { createFakeWorkProfile, FakeWorkProfile } from '../../shared/testing/work-profile-fake';
 import { toDateKey } from '../../shared/utils/german-holidays.util';
 import { DEFAULT_SETTINGS, UserSettings, WorkEntry, WorkEntryType } from '../../shared/models/index';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 // ─── Profilwechsel im Dashboard (#380, Stufe 1: Datenintegrität) ──────────────────────────────────────────
 // Zwei Profile: `A` = Standard-Profil (`'default'`), `B` = zusätzliches Profil. Alle Daten, Reads und Writes liegen
@@ -130,7 +131,7 @@ function fakeProviders(world: World, profile: () => ProfileSource, user: Writabl
         if (g) await g;
         return id;
       };
-      return {
+      return withLegacyBalance({
         getOvertime: async (pid?: string) => world.data[await read('overtime', pid)].overtimeMs,
         getLastUpdateDate: async (pid?: string) => world.data[await read('lastUpdate', pid)].lastUpdate,
         saveOvertime: async (ms: number, pid?: string) => {
@@ -139,7 +140,7 @@ function fakeProviders(world: World, profile: () => ProfileSource, user: Writabl
           world.data[resolved].overtimeMs = ms;
         },
         saveLastUpdateDate: async () => undefined,
-      };
+      });
     } },
     { provide: SettingsService, useFactory: () => {
       const p = profile();

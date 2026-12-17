@@ -4,6 +4,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { TrendViewComponent } from './trend-view';
 import { TrendViewService } from './trend-view.service';
+import { EntriesRevisionService } from '../../entries-revision';
 import { AuthService } from '../../../../core/auth/auth';
 import { ApiClient } from '../../../../core/services/api-client';
 import { ProfileService } from '../../../../core/services/profile';
@@ -136,6 +137,16 @@ describe('TrendViewService (#531)', () => {
     TestBed.tick();
     expect((w.getTrendReport.mock.calls.at(-1)?.[0] as Date).getDate()).toBe(13);
     expect(w.getTrendReport).toHaveBeenCalledTimes(4);
+  });
+
+  it('geänderte Einträge (Revision, #536) laden neu', () => {
+    const w = setup((_d, g) => of(report(g)));
+    const svc = TestBed.inject(TrendViewService);
+    svc.attach();
+    TestBed.tick();
+    TestBed.inject(EntriesRevisionService).bump();
+    TestBed.tick();
+    expect(w.getTrendReport).toHaveBeenCalledTimes(2);
   });
 
   it('nach dem Abhängen lädt ein Profilwechsel nicht mehr', () => {

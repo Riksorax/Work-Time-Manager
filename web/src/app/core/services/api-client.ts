@@ -10,6 +10,7 @@ import { OvertimeForecast, TrendGranularity, TrendReport } from '../../domain/mo
 import { YearlyComparison } from '../../domain/models/yearly-comparison.models';
 import { HomeOfficeReport } from '../../domain/models/home-office.models';
 import { InsightsReport } from '../../domain/models/insights.models';
+import { OvertimeBalance } from '../../domain/models/overtime-balance.models';
 import { calendarDateFromUtcMidnight, parseEntryId } from '../../shared/utils/entry-day.util';
 import {
   roundToMinute,
@@ -52,6 +53,13 @@ interface BreakDto {
   end: string | null;
 }
 interface OvertimeDto { minutes: number; lastUpdated: string | null; }
+interface OvertimeBalanceDto {
+  mode: string; date: string; balanceMs: number; referenceDayMs: number;
+  startDate?: string | null; startBalanceMs?: number | null; correctionsMs?: number;
+  openEntryDates?: string[] | null;
+  months?: { month: string; overtimeMs: number; correctionsMs: number; endBalanceMs: number }[] | null;
+  lastUpdated?: string | null;
+}
 interface ProfileDto { uid: string; isPremium: boolean; }
 interface WorkProfileDto { id: string; name: string; }
 interface DailyStatDto { targetMs: number; workedMs: number; overtimeMs: number; }
@@ -166,6 +174,28 @@ export class ApiClient {
     );
   }
 
+  /**
+   * Gleitzeit-Saldo (#536, Plan 1.3): `GET /overtime/balance?date=&tz=&profileId=`. `date` = lokaler Kalendertag des Clients
+   * (`yyyy-MM-dd`), `timeZone` = IANA-Zone (nur bei der Umstellung genutzt). Der Aufruf stellt ein berechtigtes Profil um
+   * (einzige Stelle). Unbekannter Modus gilt als `legacy`; fehlende Listen werden zu `[]`.
+   */
+  async getOvertimeBalance(date: string, timeZone: string, profileId?: string): Promise<OvertimeBalance> {
+    const params = (this._params(profileId) ?? new HttpParams()).set('date', date).set('tz', timeZone);
+    const dto = await firstValueFrom(this.http.get<OvertimeBalanceDto>(`${this.base}/overtime/balance`, { params }));
+    return {
+      mode: dto.mode === 'ledger' ? 'ledger' : 'legacy',
+      date: dto.date ?? date,
+      balanceMs: dto.balanceMs ?? 0,
+      referenceDayMs: dto.referenceDayMs ?? 0,
+      startDate: dto.startDate ?? null,
+      startBalanceMs: dto.startBalanceMs ?? null,
+      correctionsMs: dto.correctionsMs ?? 0,
+      openEntryDates: dto.openEntryDates ?? [],
+      months: dto.months ?? [],
+      lastUpdated: dto.lastUpdated ? new Date(dto.lastUpdated) : null,
+    };
+  }
+
   // ── Settings ──────────────────────────────────────────────────────────────
 
   async getSettings(profileId?: string): Promise<UserSettings> {
@@ -249,8 +279,14 @@ export class ApiClient {
     );
   }
 
-  getMonthlyReport(year: number, month: number, profileId?: string): Observable<MonthlyReport> {
-    return this.http.get<MonthlyReportDto>(`${this.base}/reports/monthly/${year}/${month}`, { params: this._params(profileId) }).pipe(
+  /**
+   * `date` (#536, `yyyy-MM-dd`): lokaler Bezugstag für `totalOvertimeMs` eines umgestellten Profils (Saldo am Ende dieses
+   * Tags); ohne `date` nimmt das Backend heute in Europe/Berlin.
+   */
+  getMonthlyReport(year: number, month: number, profileId?: string, date?: string): Observable<MonthlyReport> {
+    let params = this._params(profileId);
+    if (date) params = (params ?? new HttpParams()).set('date', date);
+    return this.http.get<MonthlyReportDto>(`${this.base}/reports/monthly/${year}/${month}`, { params }).pipe(
       map(dto => ({
         month: calendarDateFromUtcMidnight(new Date(dto.month)),
         totalWorked: dto.totalWorkedMs,

@@ -629,6 +629,13 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   angefragten Monat). Monatsbericht nimmt optional `?date=` (ungültig = 400 `invalid_date`, vor jedem Firestore-Zugriff); **ohne
   `date` gilt bei umgestelltem Profil heute in Europe/Berlin** (wie `GET /api/overtime`). Trend: Bezugstag aus der Route. Die
   Berichte stellen nie um. `ReportCalculator` unverändert (F4 läuft getrennt).
+- [x] **W3** (`feature/536-balance-web`): `ApiClient.getOvertimeBalance`, `OvertimeService.getBalance` mit Modus legacy/ledger
+  (404/405-Rückfall auf den alten Weg), Dashboard-Ledger (Basis `balanceMs − referenceDayMs` + Live-Anteil, kein Saldo-PUT,
+  Neuladen nach Aktionen, Tageswechsel und Fortsetzen), `open-entry-close.ts` ohne Saldo im Ledger, R6-Sperre bei der Anmeldung
+  (`holdBalance`), Data-Sync ohne Saldo im Ledger, Gast-Umstellung ab 2027-01-01 (Token `GUEST_LEDGER_START`, Soll-Historie bei
+  Gast-Einstellungen), Berichte und Trend laden bei geänderten Einträgen neu, Monatsbericht mit `date`, `web/CLAUDE.md`.
+  „Saldo anpassen“ ist im Ledger in Dashboard und Einstellungen gesperrt, bis W4 die Korrektur-UI bringt. Ist der Konto-Modus bei
+  der Anmeldung unbekannt, geht der Gast-Saldo weiter per Legacy-PUT (das Backend ignoriert ihn bei umgestellten Profilen).
 - [x] **M3** (`feature/536-balance-mobile`): `ApiClient.getOvertimeBalance` (404/405 → alter Weg, legacy), `OvertimeRepository`
   mit `loadBalance`/`knownMode` in Hybrid, Firebase, Local und `ApiDataSource`; Dashboard Ledger-Weg (Basis =
   `balanceMs − referenceDayMs` am angezeigten Tag, kein Saldo-Write, nach Aktionen mit Ende Saldo neu laden, Tageswechsel mit

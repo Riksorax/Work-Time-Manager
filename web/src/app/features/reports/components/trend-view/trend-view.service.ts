@@ -9,6 +9,7 @@ import { ProfileService } from '../../../../core/services/profile';
 import { TodayService } from '../../../../core/services/today';
 import { WorkProfileService } from '../../../../core/services/work-profile';
 import { TrendGranularity, TrendReport } from '../../../../domain/models/trend.models';
+import { EntriesRevisionService } from '../../entries-revision';
 
 export type TrendState =
   | { status: 'idle' }
@@ -20,7 +21,8 @@ export type TrendState =
  * Lädt den Trend (#531) vom Backend (`GET /api/reports/trend/...`). Keine Rechnung und kein Offline-Fallback im
  * Client: Lade-, Fehler- und Leerzustand. Geladen wird nur, solange die Ansicht angehängt ist (`attach()` aus der
  * Trend-Komponente, die erst im sichtbaren Tab entsteht) und nur für angemeldete Premium-Nutzer. Bezugstag ist
- * `TodayService.today()` (lokaler Kalendertag, folgt dem Tageswechsel); Profil- und Tageswechsel laden neu.
+ * `TodayService.today()` (lokaler Kalendertag, folgt dem Tageswechsel); Profil- und Tageswechsel laden neu, ebenso
+ * geänderte Einträge der Berichtsseite (#536: Prognose mit dem Saldo und Buckets rechnet das Backend aus den Einträgen).
  *
  * Bereitgestellt von `ReportsComponent` (nicht root): die Wahl Wochen/Monate bleibt beim Tab-Wechsel erhalten,
  * endet aber mit der Berichtsseite.
@@ -33,6 +35,7 @@ export class TrendViewService {
   private readonly workProfile = inject(WorkProfileService);
   private readonly today = inject(TodayService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly entriesRevision = inject(EntriesRevisionService);
 
   private readonly _granularity = signal<TrendGranularity>('week');
   private readonly _attached = signal(0);
@@ -60,6 +63,7 @@ export class TrendViewService {
       this.workProfile.activeProfileId$.pipe(distinctUntilChanged()),
       toObservable(this.today.today),
       toObservable(this._granularity),
+      toObservable(this.entriesRevision.revision),
     ]).pipe(
       switchMap(([attached, uid, premium, , todayKey, granularity]) =>
         attached && uid && premium

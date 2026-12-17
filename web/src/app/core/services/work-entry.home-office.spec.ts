@@ -120,7 +120,7 @@ describe('DataSyncService: Home-Office-Flag (#277)', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: WorkEntryService, useValue: { getAllLocalEntries: () => [local], saveEntry } },
-        { provide: OvertimeService, useValue: { saveOvertime: vi.fn() } },
+        { provide: OvertimeService, useValue: { saveOvertime: vi.fn(), holdBalance: () => () => undefined, knownMode: () => undefined, localTransferMs: () => 0, clearLocal: vi.fn() } },
         { provide: SettingsService, useValue: { getSettings: () => of({}), saveSettings: vi.fn() } },
         { provide: AuthService, useValue: { uid: 'u1' } },
         { provide: LeaveBalanceService, useValue: { refresh: vi.fn() } },

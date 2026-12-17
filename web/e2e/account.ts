@@ -211,6 +211,15 @@ async function installFakeBackend(page: Page, user: TestUser, state: FakeBackend
       const current = await fsGet(doc);
       return json({ minutes: (current?.['minutes'] as number) ?? 0, lastUpdated: null });
     }
+    if (path === '/overtime/balance') {
+      // #536: nicht umgestellt (Modus legacy), wie das Backend ohne `server_config/overtime_ledger`.
+      const current = await fsGet(`${scoped(user.uid, 'overtime', pid)}/balance`);
+      return json({
+        mode: 'legacy', date: url.searchParams.get('date'), balanceMs: ((current?.['minutes'] as number) ?? 0) * 60_000,
+        referenceDayMs: 0, startDate: null, startBalanceMs: null, correctionsMs: 0, openEntryDates: [], months: [],
+        lastUpdated: null,
+      });
+    }
     if (path === '/settings') {
       const doc = `${scoped(user.uid, 'settings', pid)}/current`;
       if (req.method() === 'PUT') {
