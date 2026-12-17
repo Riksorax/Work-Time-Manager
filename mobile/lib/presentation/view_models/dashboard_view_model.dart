@@ -537,9 +537,33 @@ class DashboardViewModel extends Notifier<DashboardState> {
     );
   }
 
+  /// Saldo nach einer Korrekturbuchung übernehmen (#536, M4): gilt die
+  /// Antwort für den Bezugstag des Dashboards, wird sie direkt die Basis,
+  /// sonst (z. B. laufender Vortag) wird die Basis zum Bezugstag neu geladen.
+  /// Im Modus legacy wirkungslos.
+  void applyLedgerBalance(OvertimeBalance balance) {
+    if (!ref.mounted ||
+        !balance.isLedger ||
+        state.balanceMode != OvertimeMode.ledger) {
+      return;
+    }
+    if (balance.date == _balanceDate(state.workEntry)) {
+      _applyLedgerBase(balance.ledgerBase(entryDay(state.workEntry)));
+    } else {
+      unawaited(_reloadLedgerBase());
+    }
+  }
+
+  /// Basis neu laden, nachdem eine Korrektur gelöscht wurde (#536, M4). Im
+  /// Modus legacy wirkungslos.
+  Future<void> reloadLedgerBalance() async {
+    if (!ref.mounted || state.balanceMode != OvertimeMode.ledger) return;
+    await _reloadLedgerBase();
+  }
+
   void updateOvertimeFromSettings(Duration newBase) {
     // Ledger (#536): das Backend wendet einen gesetzten Saldo nicht an; die
-    // Anpassung kommt als Korrekturbuchung (M4).
+    // Anpassung läuft als Korrekturbuchung ([applyLedgerBalance]).
     if (state.balanceMode == OvertimeMode.ledger) return;
     // Der User gibt die Basis-Bilanz aus Vortagen ein (nicht inkl. heute).
     // Total = Basis + Heutige Überstunden.

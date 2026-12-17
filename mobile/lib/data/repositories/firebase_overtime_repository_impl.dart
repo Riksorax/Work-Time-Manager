@@ -12,6 +12,7 @@ import 'package:flutter_work_time/core/utils/timezone_utils.dart';
 import 'package:flutter_work_time/data/models/overtime_balance_model.dart';
 import 'package:flutter_work_time/data/repositories/overtime_balance_gate.dart';
 import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart';
 
 /// Repository für Überstunden, das Firestore als Backend nutzt.
 /// Wird verwendet, wenn der User eingeloggt ist.
@@ -401,4 +402,49 @@ class FirebaseOvertimeRepositoryImpl implements OvertimeRepository {
 
   @override
   Future<DateTime?> ensureLastUpdateLoaded() => loadLastUpdateAsync();
+
+  // ── Korrekturbuchungen (#536, M4) ─────────────────────────────────────────
+
+  /// Fachliche Fehler des Backends (Problem-Details mit `code`) als
+  /// [OvertimeCorrectionException]; alles andere (Netz, 5xx, ältere API ohne
+  /// `code`) unverändert weiter.
+  Future<T> _correctionCall<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on ApiException catch (e, st) {
+      final code = e.code;
+      if (code == null || e.statusCode < 400 || e.statusCode >= 500) rethrow;
+      Error.throwWithStackTrace(
+          OvertimeCorrectionException(code, field: e.field), st);
+    }
+  }
+
+  @override
+  Future<List<OvertimeCorrection>> loadCorrections() => _correctionCall(
+      () => _dataSource.getOvertimeCorrections(_userId, profileId: _profileId));
+
+  /// Übernimmt nach der Buchung den Saldo der Antwort wie ein
+  /// [loadBalance] (Cache, Herkunft, gemerkter Stand #573).
+  @override
+  Future<OvertimeCorrectionResult> adjustBalanceTo(
+      DateTime date, Duration target,
+      {String? note}) async {
+    final day = DateTime(date.year, date.month, date.day);
+    final result = await _correctionCall(() =>
+        _dataSource.addOvertimeCorrection(_userId,
+            date: day,
+            targetBalance: target,
+            note: note,
+            profileId: _profileId));
+    final balance = result.balance;
+    _lastBalance = balance;
+    _freshness = OvertimeFreshness.current;
+    _cachedOvertime = balance.balance;
+    await _rememberBalance(balance);
+    return result;
+  }
+
+  @override
+  Future<void> deleteCorrection(String id) => _correctionCall(() =>
+      _dataSource.deleteOvertimeCorrection(_userId, id, profileId: _profileId));
 }

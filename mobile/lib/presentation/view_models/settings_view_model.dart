@@ -298,7 +298,8 @@ class SettingsViewModel extends Notifier<AsyncValue<SettingsState>> {
 
   Future<void> setOvertimeBalance(Duration overtime) async {
     // Ledger (#536): das Backend wendet ein `PUT /api/overtime` nicht an; die
-    // Anpassung kommt als Korrekturbuchung (M4). Kein Write.
+    // Anpassung läuft als Korrekturbuchung (`OvertimeCorrectionsViewModel`).
+    // Kein Write.
     if (state.asData?.value.overtimeAdjustable == false) return;
     final setOvertime = ref.read(core_providers.setOvertimeUseCaseProvider);
     await setOvertime.call(overtime: overtime, isManual: true);
@@ -312,6 +313,45 @@ class SettingsViewModel extends Notifier<AsyncValue<SettingsState>> {
         .read(dashboardViewModelProvider.notifier)
         .updateOvertimeFromSettings(overtime);
     await _checkOvertimeWarning(overtime);
+  }
+
+  /// Saldo nach einer Korrekturbuchung übernehmen (#536, M4): Antwort des
+  /// Backends bzw. des Gast-Ledgers zum heutigen Tag, ohne neuen Abruf.
+  /// Prüft danach wie die alte Anpassung die Schwellen-Warnung (#219).
+  Future<void> applyLedgerBalance(OvertimeBalance balance) async {
+    state = state.whenData((value) => value.copyWith(
+          overtimeBalance: balance.balance,
+          overtimeFreshness: OvertimeFreshness.current,
+          overtimeMode: balance.mode,
+        ));
+    await _checkOvertimeWarning(balance.balance);
+  }
+
+  /// Lädt nur den Saldo neu, ohne Ladezustand (#536, M4): nach dem Löschen
+  /// einer Korrektur und wenn das Backend `ledger_inactive` meldet (Modus
+  /// hat sich geändert). Fehler lassen den angezeigten Stand stehen.
+  Future<void> reloadOvertimeBalance() async {
+    final repo = ref.read(core_providers.overtimeRepositoryProvider);
+    final now = ref.read(clockProvider)();
+    try {
+      final balance =
+          await repo.loadBalance(DateTime(now.year, now.month, now.day));
+      if (!ref.mounted) return;
+      state = state.whenData((value) => value.copyWith(
+            overtimeBalance: balance.balance,
+            lastOvertimeUpdate: balance.lastUpdated,
+            overtimeFreshness: repo.overtimeFreshness,
+            overtimeMode: balance.mode,
+          ));
+    } catch (e) {
+      if (isExpectedLoadFailure(e)) {
+        logger.i('[SettingsViewModel] Saldo nicht neu geladen '
+            '(${errorLabel(e)})');
+      } else {
+        logger.w('[SettingsViewModel] Saldo nicht neu geladen '
+            '(${errorLabel(e)})');
+      }
+    }
   }
 
   /// Prüft nach jeder manuellen Anpassung des Gleitzeitsaldos, ob ein

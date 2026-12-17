@@ -16,11 +16,13 @@ class SettingsState extends Equatable {
   final OvertimeFreshness overtimeFreshness;
 
   /// Saldo-Modus des angezeigten Profils (#536). Im Modus `ledger` wendet
-  /// das Backend einen gesetzten Saldo nicht an; „Saldo anpassen“ ist dann
-  /// bis zur Korrekturbuchung (M4) aus, statt still nichts zu speichern.
+  /// das Backend einen gesetzten Saldo nicht an; „Saldo anpassen“ bucht dann
+  /// eine Korrektur (M4) statt den Saldo zu setzen.
   final OvertimeMode overtimeMode;
   final bool isLoading;
 
+  /// `true` = alter Weg (Saldo setzen, `AddAdjustmentModal`); `false` =
+  /// Modus ledger mit Korrekturbuchung und Korrekturliste.
   bool get overtimeAdjustable => overtimeMode != OvertimeMode.ledger;
 
   const SettingsState({

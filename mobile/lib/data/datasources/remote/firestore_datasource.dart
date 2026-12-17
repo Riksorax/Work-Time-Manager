@@ -12,6 +12,7 @@ import '../../models/work_entry_model.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 import 'package:flutter_work_time/domain/entities/weekly_reflection_entity.dart';
 import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart';
 
 abstract class FirestoreDataSource {
   Stream<firebase.User?> get authStateChanges;
@@ -48,6 +49,23 @@ abstract class FirestoreDataSource {
   /// ist die IANA-Zone des Geräts.
   Future<OvertimeBalance> getOvertimeBalance(
       String userId, DateTime date, String timeZone,
+      {String? profileId});
+
+  /// Korrekturbuchungen des Saldos (#536, M4). Nur über die API
+  /// (`ApiDataSource`); direkt aus Firestore gibt es keinen Ledger-Weg.
+  Future<List<OvertimeCorrection>> getOvertimeCorrections(String userId,
+      {String? profileId});
+
+  /// „Saldo anpassen“ als Korrekturbuchung zum lokalen Kalendertag [date]
+  /// (#536, M4); nur über die API.
+  Future<OvertimeCorrectionResult> addOvertimeCorrection(String userId,
+      {required DateTime date,
+      required Duration targetBalance,
+      String? note,
+      String? profileId});
+
+  /// Löscht eine Korrekturbuchung (#536, M4); nur über die API.
+  Future<void> deleteOvertimeCorrection(String userId, String id,
       {String? profileId});
 
   // User Profile
@@ -452,6 +470,26 @@ class FirestoreDataSourceImpl implements FirestoreDataSource {
     return OvertimeBalance.legacy(
         date: date, balance: overtime, lastUpdated: lastUpdated);
   }
+
+  /// Korrekturen gibt es nur im Modus ledger, und den kennt nur das
+  /// Backend (#536). Im Provider-Graph nicht für den Saldo verdrahtet.
+  @override
+  Future<List<OvertimeCorrection>> getOvertimeCorrections(String userId,
+          {String? profileId}) =>
+      throw UnsupportedError('Korrekturen nur über die Backend-API');
+
+  @override
+  Future<OvertimeCorrectionResult> addOvertimeCorrection(String userId,
+          {required DateTime date,
+          required Duration targetBalance,
+          String? note,
+          String? profileId}) =>
+      throw UnsupportedError('Korrekturen nur über die Backend-API');
+
+  @override
+  Future<void> deleteOvertimeCorrection(String userId, String id,
+          {String? profileId}) =>
+      throw UnsupportedError('Korrekturen nur über die Backend-API');
 
   @override
   Future<void> setUserProfile(String userId, Map<String, dynamic> data) async {

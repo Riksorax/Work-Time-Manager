@@ -176,7 +176,9 @@ void main() {
       ('de', 'Überstunden / Minusstunden anpassen'),
       ('en', 'Adjust overtime / deficit hours'),
     ]) {
-      testWidgets('Modus ledger: Saldo vom Backend, Button aus ($locale)',
+      // Seit M4 bucht der Knopf im Ledger eine Korrektur
+      // (`settings_page_corrections_test`).
+      testWidgets('Modus ledger: Saldo vom Backend, Button aktiv ($locale)',
           (tester) async {
         ds.offline = false;
         ds.ledger['u1|default'] = (d) => OvertimeBalance(
@@ -185,7 +187,7 @@ void main() {
             balance: const Duration(minutes: 150));
         await pump(tester, locale: locale);
         expect(find.text('+02:30'), findsOneWidget);
-        expect(adjustButton(tester, text).onPressed, isNull);
+        expect(adjustButton(tester, text).onPressed, isNotNull);
         expect(ds.savedOvertime, isEmpty);
       });
 
@@ -198,8 +200,9 @@ void main() {
       });
     }
 
-    testWidgets('ohne Netz, gemerkter Ledger-Stand: Button bleibt aus',
-        (tester) async {
+    testWidgets(
+        'ohne Netz, gemerkter Ledger-Stand: Button aktiv, Liste mit '
+        'Offline-Hinweis', (tester) async {
       ds.offline = false;
       ds.ledger['u1|default'] = (d) => OvertimeBalance(
           mode: OvertimeMode.ledger,
@@ -213,7 +216,10 @@ void main() {
       expect(find.text('Offline – Stand vom letzten Abruf'), findsOneWidget);
       expect(
           adjustButton(tester, 'Überstunden / Minusstunden anpassen').onPressed,
-          isNull);
+          isNotNull);
+      expect(find.text('Die Korrekturen konnten nicht geladen werden.'),
+          findsOneWidget);
+      expect(find.text('Keine Verbindung'), findsOneWidget);
     });
   });
 }

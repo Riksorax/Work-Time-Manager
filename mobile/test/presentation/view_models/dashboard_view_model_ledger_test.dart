@@ -272,4 +272,69 @@ void main() {
           balance: const Duration(minutes: 95));
     });
   });
+
+  group('Korrektur (#536, M4)', () {
+    OvertimeBalance corrected(DateTime d, Duration balance) => OvertimeBalance(
+        mode: OvertimeMode.ledger,
+        date: d,
+        balance: balance,
+        referenceDay: const Duration(hours: -3));
+
+    scenario('Saldo der Buchung für den Bezugstag: direkt die Basis',
+        DateTime(2026, 10, 5, 18), (h) {
+      h.boot();
+      expect(h.overtime.balanceDates, [mo]);
+      h.vm.applyLedgerBalance(corrected(mo, const Duration(minutes: 30)));
+      expect(h.overtime.balanceDates, [mo], reason: 'kein neuer Abruf');
+      // Basis = Saldo − Tagesbeitrag; der Tag (−3 h) kommt dazu.
+      expect(h.state.initialOvertime, const Duration(hours: 3, minutes: 30));
+      expect(h.state.totalOvertime, const Duration(minutes: 30));
+      expect(h.overtime.saveOvertimeCalls, 0);
+    }, setUp: (h) {
+      useLedgerBackend(h.overtime, h.work,
+          start: mo, startBalance: const Duration(hours: 2));
+      h.seed(entryOf(mo,
+          start: DateTime(2026, 10, 5, 9), end: DateTime(2026, 10, 5, 14)));
+    });
+
+    scenario('anderer Tag als der Bezugstag: Basis neu geladen',
+        DateTime(2026, 10, 5, 18), (h) {
+      h.boot();
+      h.vm.applyLedgerBalance(corrected(fr, const Duration(minutes: 30)));
+      h.tick(Duration.zero);
+      expect(h.overtime.balanceDates, [mo, mo]);
+      expect(h.state.totalOvertime, const Duration(hours: -1));
+    }, setUp: (h) {
+      useLedgerBackend(h.overtime, h.work,
+          start: mo, startBalance: const Duration(hours: 2));
+      h.seed(entryOf(mo,
+          start: DateTime(2026, 10, 5, 9), end: DateTime(2026, 10, 5, 14)));
+    });
+
+    scenario('nach dem Löschen: Basis neu geladen', DateTime(2026, 10, 5, 18),
+        (h) {
+      h.boot();
+      h.act(h.vm.reloadLedgerBalance);
+      expect(h.overtime.balanceDates, [mo, mo]);
+    }, setUp: (h) {
+      useLedgerBackend(h.overtime, h.work,
+          start: mo, startBalance: const Duration(hours: 2));
+      h.seed(entryOf(mo,
+          start: DateTime(2026, 10, 5, 9), end: DateTime(2026, 10, 5, 14)));
+    });
+
+    scenario('Gegenprobe legacy: beides wirkungslos', DateTime(2026, 10, 5, 18),
+        (h) {
+      h.boot();
+      final before = h.state.totalOvertime;
+      h.vm.applyLedgerBalance(corrected(mo, const Duration(minutes: 30)));
+      h.act(h.vm.reloadLedgerBalance);
+      expect(h.state.totalOvertime, before);
+      expect(h.overtime.balanceDates, [mo]);
+    }, setUp: (h) {
+      h.overtime.stored = const Duration(hours: 2);
+      h.seed(entryOf(mo,
+          start: DateTime(2026, 10, 5, 9), end: DateTime(2026, 10, 5, 14)));
+    });
+  });
 }

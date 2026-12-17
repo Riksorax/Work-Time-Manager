@@ -3,19 +3,21 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i5;
+import 'dart:async' as _i6;
 
-import 'package:flutter_work_time/domain/entities/app_theme_mode.dart' as _i4;
-import 'package:flutter_work_time/domain/entities/bundesland.dart' as _i7;
+import 'package:flutter_work_time/domain/entities/app_theme_mode.dart' as _i5;
+import 'package:flutter_work_time/domain/entities/bundesland.dart' as _i8;
 import 'package:flutter_work_time/domain/entities/overtime_balance.dart' as _i2;
-import 'package:flutter_work_time/domain/entities/overtime_freshness.dart'
-    as _i9;
-import 'package:flutter_work_time/domain/repositories/overtime_repository.dart'
-    as _i8;
-import 'package:flutter_work_time/domain/repositories/settings_repository.dart'
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart'
     as _i3;
+import 'package:flutter_work_time/domain/entities/overtime_freshness.dart'
+    as _i10;
+import 'package:flutter_work_time/domain/repositories/overtime_repository.dart'
+    as _i9;
+import 'package:flutter_work_time/domain/repositories/settings_repository.dart'
+    as _i4;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i6;
+import 'package:mockito/src/dummies.dart' as _i7;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -53,33 +55,44 @@ class _FakeOvertimeBalance_1 extends _i1.SmartFake
         );
 }
 
+class _FakeOvertimeCorrectionResult_2 extends _i1.SmartFake
+    implements _i3.OvertimeCorrectionResult {
+  _FakeOvertimeCorrectionResult_2(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
 /// A class which mocks [SettingsRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockSettingsRepository extends _i1.Mock
-    implements _i3.SettingsRepository {
+    implements _i4.SettingsRepository {
   MockSettingsRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i4.AppThemeMode getThemeMode() => (super.noSuchMethod(
+  _i5.AppThemeMode getThemeMode() => (super.noSuchMethod(
         Invocation.method(
           #getThemeMode,
           [],
         ),
-        returnValue: _i4.AppThemeMode.system,
-      ) as _i4.AppThemeMode);
+        returnValue: _i5.AppThemeMode.system,
+      ) as _i5.AppThemeMode);
 
   @override
-  _i5.Future<void> setThemeMode(_i4.AppThemeMode? mode) => (super.noSuchMethod(
+  _i6.Future<void> setThemeMode(_i5.AppThemeMode? mode) => (super.noSuchMethod(
         Invocation.method(
           #setThemeMode,
           [mode],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   double getTargetWeeklyHours() => (super.noSuchMethod(
@@ -91,14 +104,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as double);
 
   @override
-  _i5.Future<void> setTargetWeeklyHours(double? hours) => (super.noSuchMethod(
+  _i6.Future<void> setTargetWeeklyHours(double? hours) => (super.noSuchMethod(
         Invocation.method(
           #setTargetWeeklyHours,
           [hours],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   List<int> getWorkdays() => (super.noSuchMethod(
@@ -110,14 +123,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as List<int>);
 
   @override
-  _i5.Future<void> setWorkdays(List<int>? days) => (super.noSuchMethod(
+  _i6.Future<void> setWorkdays(List<int>? days) => (super.noSuchMethod(
         Invocation.method(
           #setWorkdays,
           [days],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool hasAcceptedTermsOfService() => (super.noSuchMethod(
@@ -129,15 +142,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setAcceptedTermsOfService(bool? accepted) =>
+  _i6.Future<void> setAcceptedTermsOfService(bool? accepted) =>
       (super.noSuchMethod(
         Invocation.method(
           #setAcceptedTermsOfService,
           [accepted],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool hasAcceptedPrivacyPolicy() => (super.noSuchMethod(
@@ -149,15 +162,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setAcceptedPrivacyPolicy(bool? accepted) =>
+  _i6.Future<void> setAcceptedPrivacyPolicy(bool? accepted) =>
       (super.noSuchMethod(
         Invocation.method(
           #setAcceptedPrivacyPolicy,
           [accepted],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool getNotificationsEnabled() => (super.noSuchMethod(
@@ -169,15 +182,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setNotificationsEnabled(bool? enabled) =>
+  _i6.Future<void> setNotificationsEnabled(bool? enabled) =>
       (super.noSuchMethod(
         Invocation.method(
           #setNotificationsEnabled,
           [enabled],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   String getNotificationTime() => (super.noSuchMethod(
@@ -185,7 +198,7 @@ class MockSettingsRepository extends _i1.Mock
           #getNotificationTime,
           [],
         ),
-        returnValue: _i6.dummyValue<String>(
+        returnValue: _i7.dummyValue<String>(
           this,
           Invocation.method(
             #getNotificationTime,
@@ -195,14 +208,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as String);
 
   @override
-  _i5.Future<void> setNotificationTime(String? time) => (super.noSuchMethod(
+  _i6.Future<void> setNotificationTime(String? time) => (super.noSuchMethod(
         Invocation.method(
           #setNotificationTime,
           [time],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   List<int> getNotificationDays() => (super.noSuchMethod(
@@ -214,14 +227,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as List<int>);
 
   @override
-  _i5.Future<void> setNotificationDays(List<int>? days) => (super.noSuchMethod(
+  _i6.Future<void> setNotificationDays(List<int>? days) => (super.noSuchMethod(
         Invocation.method(
           #setNotificationDays,
           [days],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool getNotifyWorkStart() => (super.noSuchMethod(
@@ -233,14 +246,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setNotifyWorkStart(bool? enabled) => (super.noSuchMethod(
+  _i6.Future<void> setNotifyWorkStart(bool? enabled) => (super.noSuchMethod(
         Invocation.method(
           #setNotifyWorkStart,
           [enabled],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool getNotifyWorkEnd() => (super.noSuchMethod(
@@ -252,14 +265,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setNotifyWorkEnd(bool? enabled) => (super.noSuchMethod(
+  _i6.Future<void> setNotifyWorkEnd(bool? enabled) => (super.noSuchMethod(
         Invocation.method(
           #setNotifyWorkEnd,
           [enabled],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool getNotifyBreaks() => (super.noSuchMethod(
@@ -271,25 +284,25 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setNotifyBreaks(bool? enabled) => (super.noSuchMethod(
+  _i6.Future<void> setNotifyBreaks(bool? enabled) => (super.noSuchMethod(
         Invocation.method(
           #setNotifyBreaks,
           [enabled],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
-  _i5.Future<void> setBundesland(_i7.Bundesland? bundesland) =>
+  _i6.Future<void> setBundesland(_i8.Bundesland? bundesland) =>
       (super.noSuchMethod(
         Invocation.method(
           #setBundesland,
           [bundesland],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool getWarnOnOvertimeThreshold() => (super.noSuchMethod(
@@ -301,15 +314,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setWarnOnOvertimeThreshold(bool? enabled) =>
+  _i6.Future<void> setWarnOnOvertimeThreshold(bool? enabled) =>
       (super.noSuchMethod(
         Invocation.method(
           #setWarnOnOvertimeThreshold,
           [enabled],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   double getOvertimeThresholdHours() => (super.noSuchMethod(
@@ -321,15 +334,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as double);
 
   @override
-  _i5.Future<void> setOvertimeThresholdHours(double? hours) =>
+  _i6.Future<void> setOvertimeThresholdHours(double? hours) =>
       (super.noSuchMethod(
         Invocation.method(
           #setOvertimeThresholdHours,
           [hours],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool getWarnOnUndertimeThreshold() => (super.noSuchMethod(
@@ -341,15 +354,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setWarnOnUndertimeThreshold(bool? enabled) =>
+  _i6.Future<void> setWarnOnUndertimeThreshold(bool? enabled) =>
       (super.noSuchMethod(
         Invocation.method(
           #setWarnOnUndertimeThreshold,
           [enabled],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   double getUndertimeThresholdHours() => (super.noSuchMethod(
@@ -361,15 +374,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as double);
 
   @override
-  _i5.Future<void> setUndertimeThresholdHours(double? hours) =>
+  _i6.Future<void> setUndertimeThresholdHours(double? hours) =>
       (super.noSuchMethod(
         Invocation.method(
           #setUndertimeThresholdHours,
           [hours],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool getUse24HourFormat() => (super.noSuchMethod(
@@ -381,24 +394,24 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setUse24HourFormat(bool? use24Hour) => (super.noSuchMethod(
+  _i6.Future<void> setUse24HourFormat(bool? use24Hour) => (super.noSuchMethod(
         Invocation.method(
           #setUse24HourFormat,
           [use24Hour],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
-  _i5.Future<void> setTimezoneOverride(String? timezone) => (super.noSuchMethod(
+  _i6.Future<void> setTimezoneOverride(String? timezone) => (super.noSuchMethod(
         Invocation.method(
           #setTimezoneOverride,
           [timezone],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   String getLocale() => (super.noSuchMethod(
@@ -406,7 +419,7 @@ class MockSettingsRepository extends _i1.Mock
           #getLocale,
           [],
         ),
-        returnValue: _i6.dummyValue<String>(
+        returnValue: _i7.dummyValue<String>(
           this,
           Invocation.method(
             #getLocale,
@@ -416,14 +429,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as String);
 
   @override
-  _i5.Future<void> setLocale(String? locale) => (super.noSuchMethod(
+  _i6.Future<void> setLocale(String? locale) => (super.noSuchMethod(
         Invocation.method(
           #setLocale,
           [locale],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   int getVacationDaysPerYear() => (super.noSuchMethod(
@@ -435,14 +448,14 @@ class MockSettingsRepository extends _i1.Mock
       ) as int);
 
   @override
-  _i5.Future<void> setVacationDaysPerYear(int? days) => (super.noSuchMethod(
+  _i6.Future<void> setVacationDaysPerYear(int? days) => (super.noSuchMethod(
         Invocation.method(
           #setVacationDaysPerYear,
           [days],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool getShowWorkLocationOnDashboard() => (super.noSuchMethod(
@@ -454,15 +467,15 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setShowWorkLocationOnDashboard(bool? value) =>
+  _i6.Future<void> setShowWorkLocationOnDashboard(bool? value) =>
       (super.noSuchMethod(
         Invocation.method(
           #setShowWorkLocationOnDashboard,
           [value],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   bool getShowHomeOfficeOnDashboard() => (super.noSuchMethod(
@@ -474,18 +487,18 @@ class MockSettingsRepository extends _i1.Mock
       ) as bool);
 
   @override
-  _i5.Future<void> setShowHomeOfficeOnDashboard(bool? value) =>
+  _i6.Future<void> setShowHomeOfficeOnDashboard(bool? value) =>
       (super.noSuchMethod(
         Invocation.method(
           #setShowHomeOfficeOnDashboard,
           [value],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
-  _i5.Future<void>? whenSynced(
+  _i6.Future<void>? whenSynced(
           {Duration? timeout = const Duration(seconds: 5)}) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -493,24 +506,24 @@ class MockSettingsRepository extends _i1.Mock
           [],
           {#timeout: timeout},
         ),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>?);
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>?);
 }
 
 /// A class which mocks [OvertimeRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockOvertimeRepository extends _i1.Mock
-    implements _i8.OvertimeRepository {
+    implements _i9.OvertimeRepository {
   MockOvertimeRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i9.OvertimeFreshness get overtimeFreshness => (super.noSuchMethod(
+  _i10.OvertimeFreshness get overtimeFreshness => (super.noSuchMethod(
         Invocation.getter(#overtimeFreshness),
-        returnValue: _i9.OvertimeFreshness.current,
-      ) as _i9.OvertimeFreshness);
+        returnValue: _i10.OvertimeFreshness.current,
+      ) as _i10.OvertimeFreshness);
 
   @override
   Duration getOvertime() => (super.noSuchMethod(
@@ -528,7 +541,7 @@ class MockOvertimeRepository extends _i1.Mock
       ) as Duration);
 
   @override
-  _i5.Future<void> saveOvertime(
+  _i6.Future<void> saveOvertime(
     Duration? overtime, {
     bool? keepLastUpdated = false,
   }) =>
@@ -538,58 +551,108 @@ class MockOvertimeRepository extends _i1.Mock
           [overtime],
           {#keepLastUpdated: keepLastUpdated},
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
-  _i5.Future<void> saveLastUpdateDate(DateTime? date) => (super.noSuchMethod(
+  _i6.Future<void> saveLastUpdateDate(DateTime? date) => (super.noSuchMethod(
         Invocation.method(
           #saveLastUpdateDate,
           [date],
         ),
-        returnValue: _i5.Future<void>.value(),
-        returnValueForMissingStub: _i5.Future<void>.value(),
-      ) as _i5.Future<void>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
-  _i5.Future<Duration> ensureOvertimeLoaded() => (super.noSuchMethod(
+  _i6.Future<Duration> ensureOvertimeLoaded() => (super.noSuchMethod(
         Invocation.method(
           #ensureOvertimeLoaded,
           [],
         ),
-        returnValue: _i5.Future<Duration>.value(_FakeDuration_0(
+        returnValue: _i6.Future<Duration>.value(_FakeDuration_0(
           this,
           Invocation.method(
             #ensureOvertimeLoaded,
             [],
           ),
         )),
-      ) as _i5.Future<Duration>);
+      ) as _i6.Future<Duration>);
 
   @override
-  _i5.Future<DateTime?> ensureLastUpdateLoaded() => (super.noSuchMethod(
+  _i6.Future<DateTime?> ensureLastUpdateLoaded() => (super.noSuchMethod(
         Invocation.method(
           #ensureLastUpdateLoaded,
           [],
         ),
-        returnValue: _i5.Future<DateTime?>.value(),
-      ) as _i5.Future<DateTime?>);
+        returnValue: _i6.Future<DateTime?>.value(),
+      ) as _i6.Future<DateTime?>);
 
   @override
-  _i5.Future<_i2.OvertimeBalance> loadBalance(DateTime? date) =>
+  _i6.Future<_i2.OvertimeBalance> loadBalance(DateTime? date) =>
       (super.noSuchMethod(
         Invocation.method(
           #loadBalance,
           [date],
         ),
         returnValue:
-            _i5.Future<_i2.OvertimeBalance>.value(_FakeOvertimeBalance_1(
+            _i6.Future<_i2.OvertimeBalance>.value(_FakeOvertimeBalance_1(
           this,
           Invocation.method(
             #loadBalance,
             [date],
           ),
         )),
-      ) as _i5.Future<_i2.OvertimeBalance>);
+      ) as _i6.Future<_i2.OvertimeBalance>);
+
+  @override
+  _i6.Future<List<_i3.OvertimeCorrection>> loadCorrections() =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #loadCorrections,
+          [],
+        ),
+        returnValue: _i6.Future<List<_i3.OvertimeCorrection>>.value(
+            <_i3.OvertimeCorrection>[]),
+      ) as _i6.Future<List<_i3.OvertimeCorrection>>);
+
+  @override
+  _i6.Future<_i3.OvertimeCorrectionResult> adjustBalanceTo(
+    DateTime? date,
+    Duration? target, {
+    String? note,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #adjustBalanceTo,
+          [
+            date,
+            target,
+          ],
+          {#note: note},
+        ),
+        returnValue: _i6.Future<_i3.OvertimeCorrectionResult>.value(
+            _FakeOvertimeCorrectionResult_2(
+          this,
+          Invocation.method(
+            #adjustBalanceTo,
+            [
+              date,
+              target,
+            ],
+            {#note: note},
+          ),
+        )),
+      ) as _i6.Future<_i3.OvertimeCorrectionResult>);
+
+  @override
+  _i6.Future<void> deleteCorrection(String? id) => (super.noSuchMethod(
+        Invocation.method(
+          #deleteCorrection,
+          [id],
+        ),
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 }

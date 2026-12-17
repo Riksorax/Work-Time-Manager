@@ -17,6 +17,8 @@ import '../../../domain/entities/yearly_leave_report.dart';
 import '../../../domain/entities/overtime_balance.dart';
 import '../../models/home_office_report_model.dart';
 import '../../models/overtime_balance_model.dart';
+import '../../models/overtime_correction_model.dart';
+import '../../../domain/entities/overtime_correction_result.dart';
 import '../../models/insights_report_model.dart';
 import '../../models/trend_report_model.dart';
 import '../../models/yearly_comparison_model.dart';
@@ -224,6 +226,13 @@ class ApiClient {
     if (res.statusCode == 200) {
       return jsonDecode(res.body) as Map<String, dynamic>;
     }
+    _problem(op, res);
+  }
+
+  /// [ApiException] mit `code`/`field` aus den Problem-Details; der Body
+  /// wird nicht geloggt (kann Eingaben enthalten), das entscheidet der
+  /// Aufrufer.
+  Never _problem(String op, http.Response res) {
     String? problem(String key) {
       try {
         final json = jsonDecode(res.body);
@@ -236,6 +245,67 @@ class ApiClient {
 
     throw ApiException(op, res.statusCode,
         code: problem('code'), field: problem('field'));
+  }
+
+  // ── Korrekturbuchungen (#536, M4) ─────────────────────────────────────────
+
+  Uri _correctionsUri(String? profileId, [String? id]) => _uri(
+      id == null
+          ? '/overtime/corrections'
+          : '/overtime/corrections/${Uri.encodeComponent(id)}',
+      profileId);
+
+  /// `GET /api/overtime/corrections`: absteigend nach Tag, dann Anlagezeit.
+  /// Fehler (z. B. 409 `ledger_inactive`) als [ApiException] mit `code`.
+  Future<List<OvertimeCorrection>> getOvertimeCorrections(
+      {String? profileId}) async {
+    const op = 'getOvertimeCorrections';
+    final res = await _http.get(_correctionsUri(profileId),
+        headers: await _headers(op));
+    if (res.statusCode != 200) _problem(op, res);
+    return overtimeCorrectionsFromJson(jsonDecode(res.body));
+  }
+
+  /// `POST /api/overtime/corrections`: genau eins von [amount] und
+  /// [targetBalance] („Saldo anpassen“, das Backend rechnet die Differenz
+  /// zum Saldo am Ende von [date]). [date] ist der lokale Kalendertag, nur
+  /// seine Kalenderfelder gehen in die Anfrage. 201 (gebucht) und 200
+  /// (Differenz 0, `correction: null`) liefern das Ergebnis, alles andere
+  /// [ApiException] mit `code`/`field`.
+  Future<OvertimeCorrectionResult> addOvertimeCorrection({
+    required DateTime date,
+    Duration? amount,
+    Duration? targetBalance,
+    String? note,
+    String? profileId,
+  }) async {
+    const op = 'addOvertimeCorrection';
+    assert((amount == null) != (targetBalance == null));
+    final trimmed = note?.trim();
+    final res = await _http.post(
+      _correctionsUri(profileId),
+      headers: await _headers(op),
+      body: jsonEncode({
+        'date': localDayKey(date),
+        if (amount != null) 'amountMs': amount.inMilliseconds,
+        if (targetBalance != null)
+          'targetBalanceMs': targetBalance.inMilliseconds,
+        if (trimmed != null && trimmed.isNotEmpty) 'note': trimmed,
+      }),
+    );
+    if (res.statusCode != 200 && res.statusCode != 201) _problem(op, res);
+    return overtimeCorrectionResultFromJson(
+        jsonDecode(res.body) as Map<String, dynamic>,
+        requestedDate: date);
+  }
+
+  /// `DELETE /api/overtime/corrections/{id}`: 204, sonst [ApiException]
+  /// (404 `not_found`, 409 `ledger_inactive`).
+  Future<void> deleteOvertimeCorrection(String id, {String? profileId}) async {
+    const op = 'deleteOvertimeCorrection';
+    final res = await _http.delete(_correctionsUri(profileId, id),
+        headers: await _headers(op));
+    if (res.statusCode != 204 && res.statusCode != 200) _problem(op, res);
   }
 
   // ── Reports (Roh-JSON; Zeiten in ms) ──────────────────────────────────────

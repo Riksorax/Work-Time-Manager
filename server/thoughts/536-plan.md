@@ -644,3 +644,10 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   Übernahme); gemerkter Stand `last_known_balance_*`; Gast-Ledger `local_overtime_ledger` ab 2027-01-01 inkl. Soll-Historie;
   Monatsbericht sendet `date`; Startmarke `dash_balance`. **Offen:** Offline-Hinweis nennt das Datum des gemerkten Stands noch
   nicht (`fetchedAt` wird gespeichert); Berichte laden bei Eintragsänderungen nicht neu.
+- [x] **M4** (`feature/536-corrections-mobile`, auf M3): `ApiClient`/`ApiDataSource` Korrekturen GET/POST/DELETE (`code`/`field`),
+  `OvertimeRepository.loadCorrections`/`adjustBalanceTo`/`deleteCorrection` in Hybrid, Firebase (4xx mit `code` →
+  `OvertimeCorrectionException`, Saldo der Antwort gemerkt) und Local (Gast-Ledger mit denselben Regeln, `differenceToTarget`);
+  „Saldo anpassen“ im Ledger wieder aktiv: Zielwert + Notiz, Datum heute, Saldo der Antwort in Einstellungen und Dashboard;
+  Korrekturliste mit Löschen (Bestätigung) in den Einstellungen; Fehler nach `code` (Feld, im Dialog, `errorSnackBar`);
+  legacy unverändert; ARB de/en; `mobile/CLAUDE.md`. **Offen:** Gerätebild (nur Widget-Test-Bilder); Dashboard stellt bei
+  `ledger_inactive` erst beim nächsten Laden auf legacy um.
