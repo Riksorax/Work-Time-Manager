@@ -984,10 +984,7 @@ class DashboardViewModel extends Notifier<DashboardState> {
           entryWritten = true;
           logger.i('[Dashboard] WorkEntry erfolgreich gespeichert');
         } catch (e, st) {
-          logger.e(
-              '[Dashboard] Eintrag nicht gespeichert (${e.runtimeType})'
-              '${overtaken() ? ', Aktion überholt' : ''}',
-              stackTrace: st);
+          _logWriteFailure('Eintrag', e, st, overtaken: overtaken());
           return false;
         }
 
@@ -1014,10 +1011,7 @@ class DashboardViewModel extends Notifier<DashboardState> {
           // Eintrag bleiben unverändert, nichts wird weitergeworfen (sonst
           // landet es als fatal in Crashlytics, #402). Der Saldo ist absolut,
           // ein Wiederholen ist idempotent. Nur loggen, keine Eintragsinhalte.
-          logger.e(
-              '[Dashboard] Saldo nicht gespeichert (${e.runtimeType})'
-              '${overtaken() ? ', Aktion überholt' : ''}',
-              stackTrace: st);
+          _logWriteFailure('Saldo', e, st, overtaken: overtaken());
           await _compensateEntry(actionCtx);
           return false;
         }
@@ -1086,6 +1080,21 @@ class DashboardViewModel extends Notifier<DashboardState> {
       }
     }
     return true;
+  }
+
+  /// Loggt einen gescheiterten Eintrag- oder Saldo-Write einer Aktion mit
+  /// Saldo-Block (nur `runtimeType`, keine Eintragsinhalte). Ein
+  /// Netzwerkabbruch oder der 30-s-Timeout (#623) ist kein App-Fehler: nur
+  /// info, keine Meldung an Crashlytics (wie #506). Alles andere bleibt error.
+  void _logWriteFailure(String what, Object e, StackTrace st,
+      {required bool overtaken}) {
+    final message = '[Dashboard] $what nicht gespeichert (${e.runtimeType})'
+        '${overtaken ? ', Aktion überholt' : ''}';
+    if (isTransientNetworkError(e)) {
+      logger.i(message);
+    } else {
+      logger.e(message, stackTrace: st);
+    }
   }
 
   /// Schreibt den Eintrag vor der Aktion ([_ActionCtx.before]) zurück, nachdem
