@@ -138,26 +138,26 @@ class _OvertimeCorrectionDialogState
           children: [
             Text(l10n.correctionDialogDescription, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            Row(
+            // Wrap statt Row/Expanded (#536, M4): im schmalen Dialog würden
+            // die Beschriftungen sonst abgeschnitten (360 dp, Textskalierung).
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(
-                  child: ChoiceChip(
-                    label: Text(l10n.overtimePositiveChip),
-                    selected: !_isNegative,
-                    onSelected: (selected) {
-                      if (selected) setState(() => _isNegative = false);
-                    },
-                  ),
+                ChoiceChip(
+                  label: Text(l10n.overtimePositiveChip),
+                  selected: !_isNegative,
+                  onSelected: (selected) {
+                    if (selected) setState(() => _isNegative = false);
+                  },
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ChoiceChip(
-                    label: Text(l10n.overtimeNegativeChip),
-                    selected: _isNegative,
-                    onSelected: (selected) {
-                      if (selected) setState(() => _isNegative = true);
-                    },
-                  ),
+                ChoiceChip(
+                  label: Text(l10n.overtimeNegativeChip),
+                  selected: _isNegative,
+                  onSelected: (selected) {
+                    if (selected) setState(() => _isNegative = true);
+                  },
                 ),
               ],
             ),
