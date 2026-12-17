@@ -15,7 +15,13 @@ import { DashboardService } from '../dashboard/dashboard.service';
 import { Bundesland, DEFAULT_SETTINGS, UserSettings } from '../../shared/models/index';
 import { normalizeWorkdays } from '../../shared/utils/workdays.util';
 import { toDateKey } from '../../shared/utils/german-holidays.util';
-import { OvertimeMode } from '../../domain/models/overtime-balance.models';
+import {
+  OvertimeCorrectionEntry,
+  OvertimeCorrectionResult,
+  OvertimeMode,
+} from '../../domain/models/overtime-balance.models';
+import { toCorrectionError } from '../../core/services/overtime-correction-error';
+import { CorrectionsStatus } from './components/overtime-corrections-list/overtime-corrections-list';
 
 @Injectable({ providedIn: 'root' })
 export class SettingsPageService {
@@ -54,10 +60,16 @@ export class SettingsPageService {
   readonly lastOvertimeUpdate = this._lastOvertimeUpdate.asReadonly();
   /**
    * Saldo-Modus des angezeigten Profils (#536). Im Modus `ledger` wendet das Backend ein `PUT /api/overtime` nicht an;
-   * „Saldo anpassen" ist dann bis zur Korrekturbuchung (W4) aus, statt still nichts zu speichern.
+   * „Saldo anpassen" bucht dann eine Korrektur (W4), die Liste der Korrekturen steht darunter.
    */
   private readonly _overtimeMode = signal<OvertimeMode>('legacy');
-  readonly overtimeAdjustable = computed(() => this._overtimeMode() !== 'ledger');
+  readonly overtimeMode = this._overtimeMode.asReadonly();
+  /** Korrekturen des angezeigten Profils (nur ledger, #536 W4). */
+  private readonly _corrections = signal<OvertimeCorrectionEntry[]>([]);
+  private readonly _correctionsStatus = signal<CorrectionsStatus>('idle');
+  readonly corrections = this._corrections.asReadonly();
+  readonly correctionsStatus = this._correctionsStatus.asReadonly();
+  private _correctionsGen = 0;
   /** Profil, dessen Saldo gerade angezeigt wird (#380): nur dorthin darf `setOvertime` schreiben. */
   private _overtimeProfileId = this.workProfile.activeProfileId();
   private _overtimeGen = 0;
@@ -142,6 +154,62 @@ export class SettingsPageService {
     if (profileId === this._overtimeProfileId) this._overtimeMs.set(ms);
   }
 
+  // ── Korrekturbuchungen (#536, W4) ─────────────────────────────────────────
+
+  /** Profil, dessen Saldo angezeigt wird: dorthin bucht der Dialog „Saldo anpassen“ im Ledger. */
+  get overtimeProfileId(): string {
+    return this._overtimeProfileId;
+  }
+
+  /**
+   * Übernimmt das Ergebnis einer Buchung aus dem Dialog: Saldo der Antwort direkt (F8), Dashboard ebenso, Liste neu laden.
+   * Gehört die Buchung nicht mehr zum angezeigten Profil (Wechsel während der Buchung), wird nur das Dashboard informiert.
+   */
+  applyCorrection(result: OvertimeCorrectionResult, profileId: string): void {
+    this.dashboardSvc.applyLedgerBalance(result.balance, profileId);
+    if (profileId !== this._overtimeProfileId || result.balance.mode !== 'ledger') return;
+    this._overtimeMs.set(result.balance.balanceMs);
+    if (result.correction) this._loadCorrections(profileId);
+  }
+
+  /**
+   * Löscht eine Korrektur des angezeigten Profils und lädt danach Saldo und Liste neu (auch Dashboard). `'notFound'` = schon
+   * gelöscht (anderes Gerät), ebenfalls mit Neuladen. Andere Fehler werden als `OvertimeCorrectionError` geworfen;
+   * `ledger_inactive` lädt vorher neu (Modus geändert).
+   */
+  async deleteCorrection(id: string): Promise<'deleted' | 'notFound'> {
+    const profileId = this._overtimeProfileId;
+    let outcome: 'deleted' | 'notFound' = 'deleted';
+    try {
+      await this.overtimeSvc.deleteCorrection(id, profileId);
+    } catch (e) {
+      const err = toCorrectionError(e);
+      if (err.code === 'ledger_inactive') this.onLedgerInactive();
+      if (err.code !== 'not_found') throw err;
+      outcome = 'notFound';
+    }
+    this.reloadOvertime();
+    void this.dashboardSvc.refreshLedgerBalance(profileId);
+    return outcome;
+  }
+
+  /** Das Profil ist nicht (mehr) umgestellt: Saldo und Modus neu laden (Seite und Dashboard), danach gilt der alte Dialog. */
+  onLedgerInactive(): void {
+    const profileId = this._overtimeProfileId;
+    this.reloadOvertime();
+    void this.dashboardSvc.reloadAfterRetroClose(profileId);
+  }
+
+  /** Saldo, Modus und (im Ledger) die Korrekturen des aktiven Profils neu laden. */
+  reloadOvertime(): void {
+    this._loadOvertime(this.workProfile.activeProfileId());
+  }
+
+  /** „Erneut versuchen“ der Liste. */
+  retryCorrections(): void {
+    this._loadCorrections(this._overtimeProfileId);
+  }
+
   setTheme(dark: boolean): void {
     this.themeSvc.setTheme(dark);
   }
@@ -188,6 +256,35 @@ export class SettingsPageService {
       this._overtimeMs.set(balance.balanceMs);
       this._lastOvertimeUpdate.set(balance.lastUpdated);
       this._overtimeMode.set(balance.mode);
+      if (balance.mode === 'ledger') {
+        this._loadCorrections(profileId);
+      } else {
+        this._correctionsGen++;
+        this._corrections.set([]);
+        this._correctionsStatus.set('idle');
+      }
     }, () => undefined);
+  }
+
+  /** Lädt die Korrekturen des Profils (nur ledger); überholte Antworten werden verworfen. */
+  private _loadCorrections(profileId: string): void {
+    const gen = ++this._correctionsGen;
+    this._correctionsStatus.set('loading');
+    void this.overtimeSvc.getCorrections(profileId).then(list => {
+      if (gen !== this._correctionsGen) return;
+      this._corrections.set(list);
+      this._correctionsStatus.set('data');
+    }, (e: unknown) => {
+      if (gen !== this._correctionsGen) return;
+      if (toCorrectionError(e).code === 'ledger_inactive') {
+        // Modus hat sich geändert: alter Weg (ohne erneutes Laden, damit es keine Schleife geben kann).
+        this._overtimeMode.set('legacy');
+        this._corrections.set([]);
+        this._correctionsStatus.set('idle');
+        void this.dashboardSvc.reloadAfterRetroClose(profileId);
+        return;
+      }
+      this._correctionsStatus.set('error');
+    });
   }
 }

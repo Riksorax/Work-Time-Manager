@@ -1,5 +1,5 @@
 import { legacyBalance } from '../../core/services/overtime';
-import { OvertimeBalance, OvertimeMode } from '../../domain/models/overtime-balance.models';
+import { OvertimeBalance, OvertimeCorrectionEntry, OvertimeMode } from '../../domain/models/overtime-balance.models';
 
 /** Alter Weg eines OvertimeService-Fakes (Saldo + `lastUpdated` je Profil); `unknown`, damit auch `vi.fn()`-Mocks passen. */
 export interface LegacyOvertimeSource {
@@ -37,4 +37,11 @@ export function ledgerBalance(date: string, balanceMs: number, referenceDayMs = 
     mode: 'ledger', date, balanceMs, referenceDayMs, startDate: date, startBalanceMs: balanceMs,
     correctionsMs: 0, openEntryDates: [], months: [], lastUpdated: null,
   };
+}
+
+/** Korrekturbuchung für Tests (#536, W4); Notiz und Buchungszeit optional. */
+export function correctionEntry(
+  id: string, date: string, amountMs: number, note: string | null = null, createdAt: Date | null = null,
+): OvertimeCorrectionEntry {
+  return { id, date, amountMs, note, createdAt };
 }

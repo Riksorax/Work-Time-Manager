@@ -636,3 +636,12 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   Gast-Einstellungen), Berichte und Trend laden bei geänderten Einträgen neu, Monatsbericht mit `date`, `web/CLAUDE.md`.
   „Saldo anpassen“ ist im Ledger in Dashboard und Einstellungen gesperrt, bis W4 die Korrektur-UI bringt. Ist der Konto-Modus bei
   der Anmeldung unbekannt, geht der Gast-Saldo weiter per Legacy-PUT (das Backend ignoriert ihn bei umgestellten Profilen).
+- [x] **W4** (`feature/536-corrections-web`): `ApiClient` `getOvertimeCorrections`/`addOvertimeCorrection`/`deleteOvertimeCorrection`,
+  `OvertimeService` `getCorrections`/`addCorrection`/`deleteCorrection` (eingeloggt API, Fehler als `OvertimeCorrectionError` nach
+  `code`; Gast im Ledger lokal im Gast-Ledger mit den Prüfungen und der Differenzregel des Backends, Port `differenceToTarget`).
+  „Saldo anpassen“ im Ledger wieder aktiv (Dashboard und Einstellungen): Dialog mit Zielwert und optionaler Notiz bucht
+  `targetBalanceMs` mit Datum heute, Saldo der Antwort wird übernommen, Differenz 0 → Hinweis „Saldo unverändert“; Fehler am Feld
+  (`invalid_amount`, `invalid_note`), im Dialog (`concurrent_update`, `before_start`, `too_many_corrections`, `invalid_date`), als
+  Snackbar (offline, sonstige), `ledger_inactive` lädt den Saldo neu. Korrekturliste mit Löschen (Bestätigung) in den Einstellungen,
+  legacy unverändert ohne Liste, i18n de/en, `web/CLAUDE.md`, E2E `e2e/overtime-corrections.spec.ts` (Gast im Ledger). Vorschlagswert
+  im Dashboard bei laufendem Eintrag: Saldo ohne Live-Anteil (das Backend zählt den offenen Eintrag nicht).

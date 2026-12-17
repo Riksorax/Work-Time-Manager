@@ -236,6 +236,11 @@ button[mat-list-item] {
   }
 }
 
+// Korrekturliste (#536, W4): gleiche Einrückung wie Saldo und Button
+app-overtime-corrections-list {
+  padding: 0 16px;
+}
+
 .overtime-display {
   display: flex;
   flex-direction: column;

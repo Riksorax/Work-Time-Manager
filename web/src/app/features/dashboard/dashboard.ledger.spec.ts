@@ -208,4 +208,69 @@ describe('DashboardService Saldo-Modus ledger (#536)', () => {
     expect(h.saveLastUpdateDate).toHaveBeenCalledTimes(1);
     expect(h.getBalance).toHaveBeenCalledTimes(1);
   });
+
+  describe('Korrekturbuchung (#536 W4)', () => {
+    const closed = () => mkEntry(2026, 9, 5, {
+      workStart: new Date(2026, 9, 5, 8, 0), workEnd: new Date(2026, 9, 5, 17, 0),
+      breaks: [{ id: 'b', name: 'Pause', start: new Date(2026, 9, 5, 12, 0), end: new Date(2026, 9, 5, 12, 30), isAutomatic: false }],
+    });
+
+    it('Saldo der Antwort wird übernommen (Basis = Saldo − Tagesanteil + lokaler Tag), ohne Nachladen', async () => {
+      vi.setSystemTime(new Date(2026, 9, 5, 18, 0));
+      const h = setup([closed()], async date => ledgerBalance(date, 120 * MIN, 35 * MIN));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.svc.loadedProfileId).toBe('default');
+      h.svc.applyLedgerBalance(ledgerBalance('2026-10-05', 200 * MIN, 35 * MIN), 'default');
+      expect(h.svc.totalOvertime()).toBe(165 * MIN + 30 * MIN);
+      expect(h.getBalance).toHaveBeenCalledTimes(1);
+    });
+
+    it('anderes Profil oder Modus legacy: keine Änderung', async () => {
+      vi.setSystemTime(new Date(2026, 9, 5, 18, 0));
+      const h = setup([closed()], async date => ledgerBalance(date, 120 * MIN, 35 * MIN));
+      await vi.advanceTimersByTimeAsync(0);
+      const before = h.svc.totalOvertime();
+      h.svc.applyLedgerBalance(ledgerBalance('2026-10-05', 500 * MIN, 0), 'B');
+      h.svc.applyLedgerBalance(legacyBalance('2026-10-05', 500 * MIN, null), 'default');
+      expect(h.svc.totalOvertime()).toBe(before);
+    });
+
+    it('anderer Bezugstag in der Antwort: Saldo wird zum eigenen Bezugstag nachgeladen', async () => {
+      vi.setSystemTime(new Date(2026, 9, 5, 18, 0));
+      let call = 0;
+      const h = setup([closed()], async date => ledgerBalance(date, (++call === 1 ? 120 : 140) * MIN, 35 * MIN));
+      await vi.advanceTimersByTimeAsync(0);
+      h.svc.applyLedgerBalance(ledgerBalance('2026-10-04', 999 * MIN, 0), 'default');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.getBalance).toHaveBeenCalledTimes(2);
+      expect(h.getBalance.mock.calls[1][0]).toBe('2026-10-05');
+      expect(h.svc.totalOvertime()).toBe(105 * MIN + 30 * MIN);
+    });
+
+    it('refreshLedgerBalance lädt den Saldo neu (nur geladenes Profil im Ledger)', async () => {
+      vi.setSystemTime(new Date(2026, 9, 5, 18, 0));
+      let call = 0;
+      const h = setup([closed()], async date => ledgerBalance(date, (++call === 1 ? 120 : 60) * MIN, 35 * MIN));
+      await vi.advanceTimersByTimeAsync(0);
+      await h.svc.refreshLedgerBalance('B');
+      expect(h.getBalance).toHaveBeenCalledTimes(1);
+      await h.svc.refreshLedgerBalance('default');
+      expect(h.getBalance).toHaveBeenCalledTimes(2);
+      expect(h.svc.totalOvertime()).toBe(25 * MIN + 30 * MIN);
+    });
+
+    it('Vorschlagswert des Dialogs: beendet = angezeigter Saldo, laufend = Saldo ohne Live-Anteil', async () => {
+      vi.setSystemTime(new Date(2026, 9, 5, 18, 0));
+      const h = setup([closed()], async date => ledgerBalance(date, 120 * MIN, 35 * MIN));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.svc.ledgerAdjustBaseMs()).toBe(h.svc.totalOvertime());
+
+      vi.setSystemTime(new Date(2026, 9, 5, 12, 0));
+      const running = mkEntry(2026, 9, 5, { workStart: new Date(2026, 9, 5, 8, 0) });
+      const r = setup([running], async date => ledgerBalance(date, 100 * MIN, 0));
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(r.svc.isTimerRunning()).toBe(true);
+      expect(r.svc.ledgerAdjustBaseMs()).toBe(100 * MIN);
+    });
+  });
 });

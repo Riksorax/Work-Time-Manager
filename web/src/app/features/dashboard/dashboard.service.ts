@@ -129,6 +129,15 @@ export class DashboardService {
   readonly netDuration     = computed(() => this._s().actualWorkMs ?? this._s().elapsedMs);
   readonly grossDuration   = computed(() => this._s().grossMs);
   readonly totalOvertime   = computed(() => this._s().totalOvertimeMs);
+  /**
+   * Vorschlagswert für „Saldo anpassen“ im Ledger (#536, W4): der Saldo am Ende des Bezugstags ohne Live-Anteil. Bei einem
+   * laufenden Eintrag zählt das Backend ihn noch nicht (F4), also die Basis; sonst der angezeigte Gesamtsaldo.
+   */
+  readonly ledgerAdjustBaseMs = computed(() => {
+    const s = this._s();
+    const running = !!s.workEntry.workStart && !s.workEntry.workEnd;
+    return running ? s.initialOvertimeMs : s.totalOvertimeMs;
+  });
   readonly dailyOvertime   = computed(() => this._s().dailyOvertimeMs);
   readonly expectedEndTime      = computed(() => this._s().expectedEndTime);
   readonly expectedEndTotalZero = computed(() => this._s().expectedEndTotalZero);
@@ -798,6 +807,34 @@ export class DashboardService {
     // Nur minutes speichern — kein lastUpdated-Update.
     // So behandelt _init den Wert beim nächsten Load als Basis, nicht als heutigen Total.
     await this.overtimeSvc.saveOvertime(newBaseMs, target);
+  }
+
+  // ─── Korrekturbuchung (#536, W4) ──────────────────────────────────────────
+
+  /** Profil der angezeigten Daten (für „Saldo anpassen“: dorthin wird gebucht). */
+  get loadedProfileId(): string {
+    return this._loadedProfileId;
+  }
+
+  /**
+   * Übernimmt den Saldo aus der Antwort einer Korrekturbuchung (F8, kein erneuter Abruf), nur für das geladene Profil im
+   * Ledger. Passt der Bezugstag der Antwort nicht zum angezeigten Eintrag, wird zum eigenen Bezugstag nachgeladen.
+   */
+  applyLedgerBalance(balance: OvertimeBalance, profileId: string): void {
+    if (profileId !== this._loadedProfileId || balance.mode !== 'ledger') return;
+    if (this._s().balanceMode !== 'ledger') return;
+    const entry = this._s().workEntry;
+    if (balance.date !== this._balanceDate(entry)) {
+      void this._reloadLedgerBase();
+      return;
+    }
+    this._applyBase(this._ledgerBase(balance, entry));
+  }
+
+  /** Lädt den Saldo des geladenen Profils neu (nach dem Löschen einer Korrektur); no-op für andere Profile oder legacy. */
+  async refreshLedgerBalance(profileId: string): Promise<void> {
+    if (profileId !== this._loadedProfileId || this._s().balanceMode !== 'ledger') return;
+    await this._reloadLedgerBase();
   }
 
   // ─── Timer Internals ──────────────────────────────────────────────────────

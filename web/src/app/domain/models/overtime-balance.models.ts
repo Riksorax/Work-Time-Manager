@@ -92,3 +92,30 @@ export interface OvertimeBalance {
   /** Nur legacy: `lastUpdated` aus `overtime/balance`. */
   lastUpdated: Date | null;
 }
+
+/**
+ * Korrekturbuchung aus `GET/POST /api/overtime/corrections` (#536, W4; Backend `OvertimeCorrectionDto`) bzw. aus dem
+ * Gast-Ledger. `date` Kalendertag `yyyy-MM-dd`, Betrag in ms (ganze Minuten, darf negativ sein), `note` `null` = ohne Notiz.
+ */
+export interface OvertimeCorrectionEntry {
+  id: string;
+  date: string;
+  amountMs: number;
+  note: string | null;
+  createdAt: Date | null;
+}
+
+/** Body von `POST /api/overtime/corrections`: genau eins von `amountMs` und `targetBalanceMs`. */
+export interface OvertimeCorrectionRequest {
+  /** Lokaler Kalendertag des Clients `yyyy-MM-dd` („heute“, F8). */
+  date: string;
+  amountMs?: number;
+  targetBalanceMs?: number;
+  note?: string | null;
+}
+
+/** Antwort von `POST /api/overtime/corrections`: `correction` `null` = Differenz 0, nichts gebucht. */
+export interface OvertimeCorrectionResult {
+  correction: OvertimeCorrectionEntry | null;
+  balance: OvertimeBalance;
+}
