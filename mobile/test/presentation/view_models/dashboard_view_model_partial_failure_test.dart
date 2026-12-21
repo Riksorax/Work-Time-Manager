@@ -86,8 +86,8 @@ void main() {
     h.async.flushMicrotasks();
   }
 
-  /// Faengt Error-Level-Logs waehrend [body] (Text ohne Stacktrace).
-  String errorLogs(void Function() body) {
+  /// Faengt Logs eines Levels waehrend [body] (Text ohne Stacktrace).
+  String logsAt(Level level, void Function() body) {
     final events = <LogEvent>[];
     Logger.addLogListener(events.add);
     try {
@@ -96,10 +96,13 @@ void main() {
       Logger.removeLogListener(events.add);
     }
     return events
-        .where((e) => e.level == Level.error)
+        .where((e) => e.level == level)
         .map((e) => '${e.message} ${e.error}')
         .join(' | ');
   }
+
+  /// Faengt Error-Level-Logs waehrend [body] (Text ohne Stacktrace).
+  String errorLogs(void Function() body) => logsAt(Level.error, body);
 
   // Aktionen auf geschlossenem Eintrag (E3/E5).
   final closedActions =
@@ -579,15 +582,18 @@ void main() {
       h.work.holdSaves = true;
       late Tap r;
       late Tap r2;
-      final logs = errorLogs(() {
-        r = tap(h, h.vm.startOrStopTimer);
-        expect(h.work.pendingSaves, hasLength(1));
-        h.work.holdSaves = false;
-        h.tick(const Duration(seconds: 29));
-        expect(r.done(), isFalse);
-        r2 = tap(h, h.vm.startOrStopTimer);
-        expect(r2.value(), isTrue);
-        h.tick();
+      late String logs;
+      final infos = logsAt(Level.info, () {
+        logs = errorLogs(() {
+          r = tap(h, h.vm.startOrStopTimer);
+          expect(h.work.pendingSaves, hasLength(1));
+          h.work.holdSaves = false;
+          h.tick(const Duration(seconds: 29));
+          expect(r.done(), isFalse);
+          r2 = tap(h, h.vm.startOrStopTimer);
+          expect(r2.value(), isTrue);
+          h.tick();
+        });
       });
 
       expect(r.done(), isTrue);
@@ -596,8 +602,10 @@ void main() {
       expect(h.async.periodicTimerCount, 1);
       expect(h.state.isSaving, isFalse);
       expect(h.overtime.saveOvertimeCalls, 0);
-      expect(logs, contains('TimeoutException'));
-      expect(logs, isNot(contains('2026-10-05')));
+      // Timeout ist ein erwartbarer Netzwerkfehler: nur info, kein
+      // Crashlytics-Non-Fatal (#623).
+      expect(logs, isNot(contains('Eintrag nicht gespeichert')));
+      expect(infos, contains('Eintrag nicht gespeichert (TimeoutException)'));
 
       // Bekannte Grenze: der aufgegebene Write ist nicht abbrechbar und landet
       // spaeter; ein Saldo-Write folgt daraus nie. Autosave/Wiederholen
@@ -615,12 +623,21 @@ void main() {
       h.boot();
       h.tick(const Duration(seconds: 5));
       h.overtime.holdSaveOvertime = true;
-      final r = tap(h, h.vm.startOrStopTimer);
-      h.tick(const Duration(seconds: 29));
-      expect(r.done(), isFalse);
-      h.tick();
+      late Tap r;
+      late String errors;
+      final infos = logsAt(Level.info, () {
+        errors = errorLogs(() {
+          r = tap(h, h.vm.startOrStopTimer);
+          h.tick(const Duration(seconds: 29));
+          expect(r.done(), isFalse);
+          h.tick();
+        });
+      });
 
       expect(r.value(), isFalse);
+      // #623: Saldo-Timeout nur als info, ohne Eintragsinhalte.
+      expect(errors, isNot(contains('Saldo nicht gespeichert')));
+      expect(infos, contains('Saldo nicht gespeichert (TimeoutException)'));
       expect(h.writeLog, ['A:entry:$moKey:08:00-17:00', entryAlt]);
       expect(h.state.workEntry.workEnd, isNull);
       expect(h.state.isSaving, isFalse);
