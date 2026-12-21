@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_work_time/core/providers/providers.dart';
 import 'package:flutter_work_time/domain/entities/app_theme_mode.dart';
 import 'package:flutter_work_time/domain/entities/bundesland.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart';
 import 'package:flutter_work_time/domain/entities/overtime_freshness.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/repositories/overtime_repository.dart';
@@ -38,6 +40,10 @@ class _FakeWorkRepository implements WorkRepository {
       [];
   @override
   Future<void> deleteWorkEntry(String entryId) async {}
+  @override
+  OvertimeFreshness get entriesFreshness => OvertimeFreshness.current;
+  @override
+  DateTime? get entriesFetchedAt => null;
 }
 
 /// Simulates a real (slow) Firestore write: the `WidgetRef`-disposal bug only
@@ -78,6 +84,27 @@ class _DelayedOvertimeRepository implements OvertimeRepository {
 
   @override
   Future<DateTime?> ensureLastUpdateLoaded() async => _lastUpdate;
+
+  @override
+  Future<OvertimeBalance> loadBalance(DateTime date) async =>
+      OvertimeBalance.legacy(
+          date: date, balance: _overtime, lastUpdated: _lastUpdate);
+
+  @override
+  OvertimeMode? get knownMode => OvertimeMode.legacy;
+
+  @override
+  Future<List<OvertimeCorrection>> loadCorrections() async => const [];
+
+  @override
+  Future<OvertimeCorrectionResult> adjustBalanceTo(
+          DateTime date, Duration target,
+          {String? note}) =>
+      throw UnimplementedError('adjustBalanceTo');
+
+  @override
+  Future<void> deleteCorrection(String id) =>
+      throw UnimplementedError('deleteCorrection');
 }
 
 class _FakeSettingsRepository implements SettingsRepository {
@@ -89,6 +116,9 @@ class _FakeSettingsRepository implements SettingsRepository {
   bool getShowHomeOfficeOnDashboard() => true;
   @override
   Future<void> setShowHomeOfficeOnDashboard(bool value) async {}
+  @override
+  Future<void>? whenSynced({Duration timeout = const Duration(seconds: 5)}) =>
+      null;
   @override
   AppThemeMode getThemeMode() => AppThemeMode.system;
   @override
@@ -176,6 +206,8 @@ class _FakeGetTodayWorkEntry implements GetTodayWorkEntry {
   _FakeGetTodayWorkEntry(this.entry);
   @override
   Future<WorkEntryEntity> call() async => entry;
+  @override
+  WorkRepository get repository => _FakeWorkRepository();
 }
 
 /// Returns immediately with a fixed [SettingsState] so the dialog can render

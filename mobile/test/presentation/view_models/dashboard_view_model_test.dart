@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:flutter_work_time/core/providers/providers.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
 import 'package:flutter_work_time/domain/entities/overtime_freshness.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/repositories/overtime_repository.dart';
@@ -61,6 +62,14 @@ void main() {
         .thenAnswer((_) async => null);
     when(mockOvertimeRepository.overtimeFreshness)
         .thenReturn(OvertimeFreshness.current);
+    // Saldo mit Modus (#536): legacy aus den Stubs oben (je Test änderbar).
+    when(mockOvertimeRepository.loadBalance(any)).thenAnswer((inv) async =>
+        OvertimeBalance.legacy(
+            date: inv.positionalArguments.first as DateTime,
+            balance: await mockOvertimeRepository.ensureOvertimeLoaded(),
+            lastUpdated:
+                await mockOvertimeRepository.ensureLastUpdateLoaded()));
+    when(mockOvertimeRepository.knownMode).thenReturn(OvertimeMode.legacy);
     when(mockGetOvertime()).thenReturn(Duration.zero);
   });
 

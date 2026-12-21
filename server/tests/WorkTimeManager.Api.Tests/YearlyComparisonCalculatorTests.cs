@@ -400,7 +400,9 @@ public class YearlyComparisonCalculatorTests
         var d = c.Delta!;
         Assert.Null(d.WorkedPercent);
         Assert.Equal(16 * H, d.WorkedMs);
-        Assert.Equal(1, d.WorkDays);
+        Assert.Equal(2, d.WorkDays); // offener Eintrag im Vorjahr ist kein Arbeitstag (#536 F4)
+        Assert.Equal(0, c.Previous.WorkDays);
+        Assert.Equal(0, c.Previous.OvertimeMs);
         Assert.Equal(1, d.HolidayDays);
         Assert.Equal(c.Current.OvertimeMs - c.Previous.OvertimeMs, d.OvertimeMs);
     }

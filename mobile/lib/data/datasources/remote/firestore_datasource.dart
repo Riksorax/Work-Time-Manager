@@ -5,10 +5,14 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
 import 'package:flutter_work_time/core/config/google_sign_in_config.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
+import 'package:flutter_work_time/core/utils/api_errors.dart';
+import 'package:flutter_work_time/core/utils/sign_in_errors.dart';
 
 import '../../models/work_entry_model.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 import 'package:flutter_work_time/domain/entities/weekly_reflection_entity.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart';
 
 abstract class FirestoreDataSource {
   Stream<firebase.User?> get authStateChanges;
@@ -40,6 +44,30 @@ abstract class FirestoreDataSource {
   Future<void> saveLastOvertimeUpdate(String userId, DateTime date,
       {String? profileId});
 
+  /// Saldo mit Modus zum lokalen Kalendertag [date] (#536). Über die API
+  /// (`ApiDataSource`) der einzige Weg, der ein Profil umstellt; [timeZone]
+  /// ist die IANA-Zone des Geräts.
+  Future<OvertimeBalance> getOvertimeBalance(
+      String userId, DateTime date, String timeZone,
+      {String? profileId});
+
+  /// Korrekturbuchungen des Saldos (#536, M4). Nur über die API
+  /// (`ApiDataSource`); direkt aus Firestore gibt es keinen Ledger-Weg.
+  Future<List<OvertimeCorrection>> getOvertimeCorrections(String userId,
+      {String? profileId});
+
+  /// „Saldo anpassen“ als Korrekturbuchung zum lokalen Kalendertag [date]
+  /// (#536, M4); nur über die API.
+  Future<OvertimeCorrectionResult> addOvertimeCorrection(String userId,
+      {required DateTime date,
+      required Duration targetBalance,
+      String? note,
+      String? profileId});
+
+  /// Löscht eine Korrekturbuchung (#536, M4); nur über die API.
+  Future<void> deleteOvertimeCorrection(String userId, String id,
+      {String? profileId});
+
   // User Profile
   Future<void> setUserProfile(String userId, Map<String, dynamic> data);
 
@@ -47,6 +75,14 @@ abstract class FirestoreDataSource {
   Future<Map<String, dynamic>?> getSettings(String userId, {String? profileId});
   Future<void> saveSettings(String userId, Map<String, dynamic> settings,
       {String? profileId});
+
+  /// Teil-Update (#597): schreibt nur [fields], ohne vorher zu lesen.
+  /// [effectiveDate] ist der lokale Kalendertag der Änderung (Bezugstag für
+  /// die Soll-Historie im Backend). Liefert die Einstellungen nach dem Merge,
+  /// wenn die Quelle sie kennt, sonst `null`.
+  Future<Map<String, dynamic>?> patchSettings(
+      String userId, Map<String, dynamic> fields,
+      {String? profileId, DateTime? effectiveDate});
 
   // Weekly Reflection (siehe #137)
   Future<WeeklyReflectionEntity?> getWeeklyReflection(
@@ -115,15 +151,19 @@ class FirestoreDataSourceImpl implements FirestoreDataSource {
 
         await _firebaseAuth.signInWithCredential(credential);
       }
-    } on GoogleSignInException catch (e) {
-      logger.e(
-          "Google Sign-In Exception: code=${e.code.name}, description=${e.description}");
-      rethrow;
-    } on firebase.FirebaseAuthException catch (e) {
-      logger.e("Firebase Auth Exception: code=${e.code}, message=${e.message}");
-      rethrow;
     } catch (e) {
-      logger.e("Fehler beim Google Sign-In: $e");
+      // Abbruch durch den Nutzer und Netzwerkfehler sind kein App-Fehler;
+      // geloggt wird nur Typ bzw. Code, nie der Ausnahmetext (#582).
+      final label = switch (e) {
+        GoogleSignInException(:final code) => 'GoogleSignIn(${code.name})',
+        firebase.FirebaseAuthException(:final code) => 'FirebaseAuth($code)',
+        _ => errorLabel(e),
+      };
+      if (isSignInCanceled(e) || isSignInNetworkError(e)) {
+        logger.i('Google Sign-In nicht abgeschlossen: $label');
+      } else {
+        logger.e('Fehler beim Google Sign-In: $label');
+      }
       rethrow;
     }
   }
@@ -417,6 +457,40 @@ class FirestoreDataSourceImpl implements FirestoreDataSource {
     }, SetOptions(merge: true));
   }
 
+  /// Direkt aus Firestore gibt es nur den alten Saldo (`overtime/balance`,
+  /// Modus `legacy`): die Rechnung und die Umstellung liegen im Backend
+  /// (#536). Im Provider-Graph nicht für den Saldo verdrahtet.
+  @override
+  Future<OvertimeBalance> getOvertimeBalance(
+      String userId, DateTime date, String timeZone,
+      {String? profileId}) async {
+    final overtime = await getOvertime(userId, profileId: profileId);
+    final lastUpdated =
+        await getLastOvertimeUpdate(userId, profileId: profileId);
+    return OvertimeBalance.legacy(
+        date: date, balance: overtime, lastUpdated: lastUpdated);
+  }
+
+  /// Korrekturen gibt es nur im Modus ledger, und den kennt nur das
+  /// Backend (#536). Im Provider-Graph nicht für den Saldo verdrahtet.
+  @override
+  Future<List<OvertimeCorrection>> getOvertimeCorrections(String userId,
+          {String? profileId}) =>
+      throw UnsupportedError('Korrekturen nur über die Backend-API');
+
+  @override
+  Future<OvertimeCorrectionResult> addOvertimeCorrection(String userId,
+          {required DateTime date,
+          required Duration targetBalance,
+          String? note,
+          String? profileId}) =>
+      throw UnsupportedError('Korrekturen nur über die Backend-API');
+
+  @override
+  Future<void> deleteOvertimeCorrection(String userId, String id,
+          {String? profileId}) =>
+      throw UnsupportedError('Korrekturen nur über die Backend-API');
+
   @override
   Future<void> setUserProfile(String userId, Map<String, dynamic> data) async {
     logger.i('[Firestore] Aktualisiere User-Profil für $userId: $data');
@@ -440,6 +514,16 @@ class FirestoreDataSourceImpl implements FirestoreDataSource {
       {String? profileId}) async {
     await _profileScopedDoc(userId, 'settings', 'current', profileId: profileId)
         .set(settings, SetOptions(merge: true));
+  }
+
+  @override
+  Future<Map<String, dynamic>?> patchSettings(
+      String userId, Map<String, dynamic> fields,
+      {String? profileId, DateTime? effectiveDate}) async {
+    // `set(merge)` schreibt ohnehin nur die übergebenen Felder; der Bezugstag
+    // ist nur für das Backend (Soll-Historie) gedacht.
+    await saveSettings(userId, fields, profileId: profileId);
+    return null;
   }
 
   // ============================================================================

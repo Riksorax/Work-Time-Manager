@@ -19,12 +19,19 @@ public class EndpointAuthTests : IClassFixture<WebApplicationFactory<Program>>
     [InlineData("/api/work-entries/2026/6")]
     [InlineData("/api/work-entries/2026/6/5")]
     [InlineData("/api/overtime")]
+    [InlineData("/api/overtime?profileId=abc")]
+    [InlineData("/api/overtime/balance?date=2026-12-09")]
+    [InlineData("/api/overtime/balance?date=2026-12-09&tz=Europe/Berlin&profileId=abc")]
+    [InlineData("/api/overtime/balance")]
+    [InlineData("/api/overtime/corrections")]
+    [InlineData("/api/overtime/corrections?profileId=abc")]
     [InlineData("/api/settings")]
     [InlineData("/api/profile")]
     [InlineData("/api/work-profiles")]
     [InlineData("/api/reports/daily/2026/6/5")]
     [InlineData("/api/reports/weekly/2026/6/5")]
     [InlineData("/api/reports/monthly/2026/6")]
+    [InlineData("/api/reports/monthly/2026/6?date=2026-06-05&profileId=abc")]
     [InlineData("/api/reports/yearly/2026")]
     [InlineData("/api/reports/yearly/2026?profileId=abc")]
     [InlineData("/api/reports/trend/2026/11/14?granularity=week")]
@@ -34,6 +41,11 @@ public class EndpointAuthTests : IClassFixture<WebApplicationFactory<Program>>
     [InlineData("/api/reports/yearly-comparison/2026?until=11-14")]
     [InlineData("/api/reports/yearly-comparison/2026?until=11-14&profileId=abc")]
     [InlineData("/api/reports/yearly-comparison/2026?profileId=abc")]
+    [InlineData("/api/reports/home-office/2026")]
+    [InlineData("/api/reports/home-office/2026?profileId=abc")]
+    [InlineData("/api/reports/insights/2026/11/26?tz=Europe/Berlin")]
+    [InlineData("/api/reports/insights/2026/11/26?tz=America/Los_Angeles&profileId=abc")]
+    [InlineData("/api/reports/insights/2026/11/26")]
     public async Task Get_WithoutToken_ReturnsUnauthorized(string url)
     {
         var response = await _client.GetAsync(url);
@@ -63,11 +75,38 @@ public class EndpointAuthTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/api/overtime/corrections")]
+    [InlineData("/api/overtime/corrections?profileId=abc")]
+    public async Task PostOvertimeCorrection_WithoutToken_ReturnsUnauthorized(string url)
+    {
+        var response = await _client.PostAsJsonAsync(url, new { date = "2026-12-09", amountMs = 60_000 });
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/overtime/corrections/abc")]
+    [InlineData("/api/overtime/corrections/abc?profileId=p2")]
+    public async Task DeleteOvertimeCorrection_WithoutToken_ReturnsUnauthorized(string url)
+    {
+        var response = await _client.DeleteAsync(url);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Fact]
     public async Task PutSettings_WithoutToken_ReturnsUnauthorized()
     {
         var settings = new SettingsDto();
         var response = await _client.PutAsJsonAsync("/api/settings", settings);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/settings")]
+    [InlineData("/api/settings?profileId=abc")]
+    public async Task PatchSettings_WithoutToken_ReturnsUnauthorized(string url)
+    {
+        var response = await _client.PatchAsJsonAsync(url, new SettingsPatchDto { WeeklyTargetHours = 38 });
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 

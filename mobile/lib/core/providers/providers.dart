@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -12,20 +14,29 @@ import '../../core/services/pdf_report_service.dart';
 import '../../core/services/assistant_query_inbox.dart';
 import '../../core/services/timer_action_inbox.dart';
 import '../../core/services/version_service.dart';
+import '../../core/services/firestore_cache_reset.dart';
 import 'settings_sync_provider.dart';
 import 'clock_provider.dart';
+import '../services/api_reachability.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/utils/logger.dart';
+import '../../core/utils/startup_timer.dart';
+import '../../core/utils/timezone_utils.dart';
 import '../../data/datasources/remote/api_client.dart';
 import '../../data/datasources/remote/api_data_source.dart';
 import '../../data/datasources/remote/firestore_datasource.dart';
 import '../../data/repositories/auth_repository_impl.dart';
+import '../../data/repositories/caching_work_repository.dart';
+import '../../data/repositories/analytics_repository.dart';
 import '../../data/repositories/hybrid_overtime_repository_impl.dart';
 import '../../data/repositories/hybrid_work_repository_impl.dart';
 import '../../data/repositories/local_overtime_repository_impl.dart';
+import '../../data/repositories/local_user_data_repository_impl.dart';
 import '../../data/repositories/local_work_repository_impl.dart';
+import '../../data/repositories/overtime_balance_gate.dart';
 import '../../data/repositories/firebase_overtime_repository_impl.dart';
 import '../../data/repositories/settings_repository_impl.dart';
+import '../../data/repositories/settings_sync_queue.dart';
 import '../../data/repositories/weekly_reflection_repository_impl.dart';
 import '../../data/repositories/work_profile_repository_impl.dart';
 import '../../data/repositories/work_location_history.dart';
@@ -33,6 +44,7 @@ import '../../data/repositories/work_repository_impl.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/entities/work_profile_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../domain/repositories/local_user_data_repository.dart';
 import '../../domain/repositories/overtime_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
 import '../../domain/repositories/weekly_reflection_repository.dart';
@@ -89,9 +101,21 @@ FirestoreDataSource firestoreDataSource(Ref ref) {
   );
 }
 
+/// Erreichbarkeit der Backend-API (#580, Plan 4.4), eine Instanz je Prozess.
+@Riverpod(keepAlive: true)
+ApiReachability apiReachability(Ref ref) {
+  final reachability = ApiReachability();
+  ref.onDispose(reachability.dispose);
+  return reachability;
+}
+
 @Riverpod(keepAlive: true)
 http.Client httpClient(Ref ref) {
-  final client = http.Client();
+  // Misst in der Startphase die Dauer je API-Anfrage (#596) und meldet
+  // Antworten/Netzwerkfehler an die Erreichbarkeit (#580), sonst nur
+  // Durchreichen.
+  final client = StartupTimingClient(
+      ReachabilityClient(http.Client(), ref.watch(apiReachabilityProvider)));
   ref.onDispose(client.close);
   return client;
 }
@@ -151,6 +175,19 @@ AuthRepository authRepository(Ref ref) {
   return AuthRepositoryImpl(ref.watch(firestoreDataSourceProvider));
 }
 
+/// Warteschlange der noch nicht gespeicherten Einstellungs-Änderungen (#597),
+/// eine Instanz je Prozess: das Senden bleibt über Neuaufbauten von
+/// [settingsRepository] (Profil-/Nutzerwechsel) hinweg serialisiert.
+@Riverpod(keepAlive: true)
+SettingsSyncQueue settingsSyncQueue(Ref ref) => SettingsSyncQueue(
+      ref.watch(sharedPreferencesProvider),
+      onSynced: () => ref.read(settingsRevisionProvider.notifier).bump(),
+      onServerStateApplied: () {
+        ref.read(settingsSyncTickProvider.notifier).bump();
+        ref.read(settingsRevisionProvider.notifier).bump();
+      },
+    );
+
 @riverpod
 SettingsRepository settingsRepository(Ref ref) {
   final userId = ref.watch(firebaseAuthProvider).currentUser?.uid;
@@ -160,11 +197,21 @@ SettingsRepository settingsRepository(Ref ref) {
     ref.watch(apiDataSourceProvider),
     userId ?? 'local',
     profileId,
+    ref.watch(settingsSyncQueueProvider),
+    ref.watch(clockProvider),
   );
-  // Beim Login Firestore-Einstellungen in SharedPrefs übernehmen
+  // Beim Start/Login Server-Einstellungen in SharedPrefs übernehmen (Felder
+  // mit ausstehender lokaler Änderung ausgenommen) und danach die
+  // Warteschlange senden (#597).
   if (userId != null) {
     var disposed = false;
     ref.onDispose(() => disposed = true);
+    // API wieder erreichbar (#580, Plan 4.4): ausstehende Änderungen senden
+    // (bei leerer Warteschlange ohne Aufruf).
+    final restored = ref.watch(apiReachabilityProvider).restored.listen((_) {
+      if (!disposed) unawaited(repo.flush());
+    });
+    ref.onDispose(restored.cancel);
     repo.syncFromFirestore().then((changed) {
       // Nur das SettingsViewModel neu laden lassen (nicht dieses Repo).
       if (changed && !disposed) {
@@ -187,11 +234,19 @@ WorkRepository workRepository(Ref ref) {
 
   final localRepository = LocalWorkRepositoryImpl(prefs);
 
+  // Angemeldet: API-Repository mit Offline-Speicher je Nutzer und Profil
+  // (#580); online liest es immer den Server.
   final firebaseRepository = userId != null
-      ? WorkRepositoryImpl(
-          dataSource: ref.watch(apiDataSourceProvider),
+      ? CachingWorkRepository(
+          inner: WorkRepositoryImpl(
+            dataSource: ref.watch(apiDataSourceProvider),
+            userId: userId,
+            profileId: profileId,
+          ),
+          prefs: prefs,
           userId: userId,
           profileId: profileId,
+          clock: ref.watch(clockProvider),
         )
       : localRepository;
 
@@ -202,6 +257,25 @@ WorkRepository workRepository(Ref ref) {
     localRepository: localRepository,
     userId: userId,
     onEntriesSeen: history.record,
+  );
+}
+
+/// Zeitzone des Geräts für Backend-Anfragen (#537), im Test überschreibbar.
+@Riverpod(keepAlive: true)
+DeviceTimeZone deviceTimeZone(Ref ref) => const DeviceTimeZone();
+
+/// Home-Office und Insights (#537) vom Backend. Ohne Anmeldung ohne
+/// `ApiClient` (#598): die Tabs sind dann gesperrt, Aufrufe werfen
+/// `NotSignedInException`. Login- und Profilwechsel bauen eine neue, gebundene
+/// Instanz.
+@riverpod
+AnalyticsRepository analyticsRepository(Ref ref) {
+  final signedIn = ref.watch(authStateProvider).asData?.value?.id != null;
+  return AnalyticsRepository(
+    // ApiClient nur angemeldet bauen (braucht FirebaseAuth).
+    api: signedIn ? ref.watch(apiClientProvider) : null,
+    profileId: signedIn ? ref.watch(activeWorkProfileIdProvider) : null,
+    timeZone: ref.watch(deviceTimeZoneProvider),
   );
 }
 
@@ -220,6 +294,11 @@ WorkLocationHistory workLocationHistory(Ref ref) {
   );
 }
 
+/// Sperre für den Saldo-Abruf während der Datenübernahme nach der Anmeldung
+/// (#536, R6); eine Instanz je Prozess.
+@Riverpod(keepAlive: true)
+OvertimeBalanceGate overtimeBalanceGate(Ref ref) => OvertimeBalanceGate();
+
 @riverpod
 OvertimeRepository overtimeRepository(Ref ref) {
   final authState = ref.watch(authStateProvider);
@@ -230,7 +309,9 @@ OvertimeRepository overtimeRepository(Ref ref) {
   logger.i(
       '[overtimeRepositoryProvider] Auth State geändert - userId: $userId, Profil: $profileId');
 
-  final localRepository = LocalOvertimeRepositoryImpl(prefs);
+  final clock = ref.watch(clockProvider);
+  // Gast-Saldo (#536): „heute“ und Umstellungszeitpunkt aus der Uhr.
+  final localRepository = LocalOvertimeRepositoryImpl(prefs, clock: clock);
 
   final firebaseRepository = userId != null
       ? FirebaseOvertimeRepositoryImpl(
@@ -239,6 +320,10 @@ OvertimeRepository overtimeRepository(Ref ref) {
           profileId: profileId,
           // Zuletzt bekannter Saldo je Nutzer und Profil für Offline (#573).
           prefs: prefs,
+          // Saldo erst nach der Datenübernahme abrufen (#536, R6).
+          gate: ref.watch(overtimeBalanceGateProvider),
+          timeZone: ref.watch(deviceTimeZoneProvider).ianaName,
+          clock: clock,
         )
       : localRepository;
 
@@ -354,12 +439,39 @@ SignInWithGoogle signInWithGoogleUseCase(Ref ref) {
 
 @riverpod
 SignOut signOutUseCase(Ref ref) {
-  return SignOut(ref.watch(authRepositoryProvider));
+  // Offline-Speicher der Einträge beim Abmelden entfernen (#580, F6); der
+  // gemerkte Saldo bleibt (#573).
+  return SignOut(
+    ref.watch(authRepositoryProvider),
+    localUserData: ref.watch(localUserDataRepositoryProvider),
+    currentUserId: () => ref.read(firebaseAuthProvider).currentUser?.uid,
+  );
+}
+
+/// Lokale Daten eines Nutzers (#581), aufgeräumt nach dem Löschen des Kontos.
+@riverpod
+LocalUserDataRepository localUserDataRepository(Ref ref) {
+  return LocalUserDataRepositoryImpl(ref.watch(sharedPreferencesProvider));
+}
+
+/// Leert den lokalen Firestore-Cache beim nächsten Start nach dem Löschen
+/// des Kontos (#589). Der Start selbst nutzt die Klasse direkt in `main.dart`.
+@riverpod
+FirestoreCacheReset firestoreCacheReset(Ref ref) {
+  return FirestoreCacheReset(ref.watch(sharedPreferencesProvider));
 }
 
 @riverpod
 DeleteAccount deleteAccountUseCase(Ref ref) {
-  return DeleteAccount(ref.watch(authRepositoryProvider));
+  // Der angemeldete Nutzer wird erst beim Aufruf gelesen: vor dem Löschen
+  // (wessen Daten) und danach (wirklich gelöscht?), siehe #581.
+  return DeleteAccount(
+    ref.watch(authRepositoryProvider),
+    localUserData: ref.watch(localUserDataRepositoryProvider),
+    currentUserId: () => ref.read(firebaseAuthProvider).currentUser?.uid,
+    markFirestoreCacheForClearing:
+        ref.watch(firestoreCacheResetProvider).markPending,
+  );
 }
 
 @riverpod

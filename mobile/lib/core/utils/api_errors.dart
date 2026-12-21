@@ -6,11 +6,18 @@ import 'network_error.dart';
 /// den Fehler nennen. Der Antwort-Body gehört nicht hinein (kann Nutzerdaten
 /// enthalten).
 class ApiException implements Exception {
-  const ApiException(this.operation, this.statusCode);
+  const ApiException(this.operation, this.statusCode, {this.code, this.field});
 
   /// Name des fehlgeschlagenen Aufrufs, z. B. `getWorkEntriesForMonth`.
   final String operation;
   final int statusCode;
+
+  /// `code` aus den Problem-Details des Backends (z. B. `invalid_value`), nur
+  /// wo der Aufrufer ihn auswertet (`patchSettings`, #597), sonst `null`.
+  final String? code;
+
+  /// `field` aus den Problem-Details (betroffenes Feld oder `null`).
+  final String? field;
 
   @override
   String toString() => 'API $operation fehlgeschlagen ($statusCode)';

@@ -1,12 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
+import 'package:flutter_work_time/core/utils/network_error.dart';
 
 import '../../core/providers/providers.dart' as core_providers;
+import 'settings_synced.dart';
 import '../../core/providers/subscription_provider.dart';
+import '../../core/providers/settings_sync_provider.dart';
 import '../../core/providers/today_provider.dart';
 import '../../domain/entities/trend_report.dart';
+import '../state/reports_state.dart' show ReportsLoadFailure;
 import '../state/trend_state.dart';
+import '../utils/user_error_message.dart';
 
 final trendViewModelProvider =
     NotifierProvider<TrendViewModel, TrendState>(TrendViewModel.new);
@@ -15,7 +20,8 @@ final trendViewModelProvider =
 ///
 /// Die Rechnung liegt nur im Backend (`GET /api/reports/trend/...`); die App
 /// rechnet nichts und hat keinen Offline-Fallback (Lade-, Fehler-,
-/// Leerzustand). Geladen wird erst, wenn die Ansicht sichtbar ist
+/// Leerzustand). Der Fehlerzustand unterscheidet offline und andere Fehler
+/// ([TrendState.loadFailure], #599). Geladen wird erst, wenn die Ansicht sichtbar ist
 /// ([ensureLoaded] aus dem Widget) und nur angemeldet mit Premium; sonst
 /// bleibt der Zustand [TrendStatus.idle].
 ///
@@ -46,6 +52,10 @@ class TrendViewModel extends Notifier<TrendState> {
           state.status != TrendStatus.idle) {
         reload();
       }
+    });
+    // Einstellungen gespeichert (#597): Soll geändert, neu laden.
+    ref.listen<int>(settingsRevisionProvider, (_, __) {
+      if (state.status != TrendStatus.idle) reload();
     });
     return TrendState(granularity: _granularity);
   }
@@ -84,6 +94,12 @@ class TrendViewModel extends Notifier<TrendState> {
     bool stale() => !ref.mounted || gen != _gen;
     state = TrendState(granularity: granularity, status: TrendStatus.loading);
     try {
+      // Gerade geänderte Einstellungen erst speichern lassen (#597).
+      final settingsSaved = settingsSyncWait(ref);
+      if (settingsSaved != null) {
+        await settingsSaved;
+        if (stale()) return;
+      }
       final api = ref.read(core_providers.apiClientProvider);
       final profileId = ref.read(core_providers.activeWorkProfileIdProvider);
       final today = ref.read(todayProvider);
@@ -99,16 +115,17 @@ class TrendViewModel extends Notifier<TrendState> {
         logger.i('[TrendViewModel] Laden ohne angemeldeten Nutzer');
         return;
       }
-      if (isExpectedLoadFailure(e)) {
-        // Verbindungsabbruch ist kein App-Fehler (#506): nur info.
-        logger
-            .i('[TrendViewModel] Netzwerkfehler beim Laden: ${errorLabel(e)}');
-      } else {
-        logger.e('[TrendViewModel] Fehler beim Laden: ${errorLabel(e)}',
-            stackTrace: st);
-      }
+      // Nur mit errorLabel (#582); Verbindungsabbruch ist kein App-Fehler
+      // (#506) und geht nur als info ins Log.
+      logUserFacingError('[TrendViewModel] Fehler beim Laden', e, st);
       if (stale()) return;
-      state = TrendState(granularity: granularity, status: TrendStatus.error);
+      state = TrendState(
+        granularity: granularity,
+        status: TrendStatus.error,
+        loadFailure: isTransientNetworkError(e)
+            ? ReportsLoadFailure.offline
+            : ReportsLoadFailure.failed,
+      );
     }
   }
 }

@@ -23,6 +23,7 @@ import {
 } from './components/edit-workdays-dialog/edit-workdays-dialog';
 import {
   AdjustOvertimeDialogComponent,
+  AdjustOvertimeDialogData,
   AdjustOvertimeDialogResult,
 } from './components/adjust-overtime-dialog/adjust-overtime-dialog';
 import {
@@ -33,6 +34,14 @@ import {
   EditBundeslandDialogComponent,
   EditBundeslandDialogResult,
 } from './components/edit-bundesland-dialog/edit-bundesland-dialog';
+import {
+  ConfirmDeleteCorrectionDialogComponent,
+  OvertimeCorrectionsListComponent,
+  formatCorrectionAmount,
+  formatCorrectionDate,
+} from './components/overtime-corrections-list/overtime-corrections-list';
+import { toCorrectionError } from '../../core/services/overtime-correction-error';
+import { OvertimeCorrectionEntry } from '../../domain/models/overtime-balance.models';
 import { LeaveBalanceService } from '../../core/services/leave-balance';
 import { DEFAULT_VACATION_DAYS_PER_YEAR } from '../../shared/models/index';
 import { LeaveBalanceCardComponent } from '../../shared/components/leave-balance-card/leave-balance-card';
@@ -49,6 +58,7 @@ import { LeaveBalanceCardComponent } from '../../shared/components/leave-balance
     MatSlideToggleModule,
     MatButtonToggleModule,
     LeaveBalanceCardComponent,
+    OvertimeCorrectionsListComponent,
     TranslatePipe,
   ],
   templateUrl: './settings.html',
@@ -132,16 +142,55 @@ export class SettingsComponent {
     }
   }
 
+  /**
+   * „Saldo anpassen“. Legacy: alter Dialog, Wert per altem Weg. Ledger (#536, W4): der Dialog bucht selbst eine Korrektur im
+   * angezeigten Profil; hier wird nur das Ergebnis übernommen und gemeldet.
+   */
   openAdjustOvertimeDialog(): void {
-    const ref = this.dialog.open(AdjustOvertimeDialogComponent, {
-      data: { currentOvertimeMs: this.svc.overtimeMs() },
-    });
+    const ledger = this.svc.overtimeMode() === 'ledger';
+    const profileId = this.svc.overtimeProfileId;
+    const data: AdjustOvertimeDialogData = ledger
+      ? { currentOvertimeMs: this.svc.overtimeMs(), mode: 'ledger', profileId }
+      : { currentOvertimeMs: this.svc.overtimeMs() };
+    const ref = this.dialog.open(AdjustOvertimeDialogComponent, { data });
     ref.afterClosed().subscribe(async (result: AdjustOvertimeDialogResult | undefined) => {
       if (!result) return;
+      if (result === 'ledgerInactive') {
+        this.svc.onLedgerInactive();
+        this.snackbar.open(this.translate.instant('settings.corrections.modeChanged'), 'OK', { duration: 5000 });
+        return;
+      }
+      if (typeof result === 'object' && 'ledger' in result) {
+        this.svc.applyCorrection(result.ledger, profileId);
+        const key = result.ledger.correction ? 'settings.corrections.booked' : 'settings.corrections.unchanged';
+        this.snackbar.open(this.translate.instant(key), 'OK', { duration: 2500 });
+        return;
+      }
       const ms = result === 'reset' ? 0 : result.overtimeMs;
       await this.svc.setOvertime(ms);
       this.snackbar.open(this.translate.instant('settings.overtimeSaved'), 'OK', { duration: 2500 });
     });
+  }
+
+  /** Korrektur löschen (#536, W4): mit Bestätigung, danach lädt die Seite Saldo und Liste neu. */
+  async onDeleteCorrection(c: OvertimeCorrectionEntry): Promise<void> {
+    const ref = this.dialog.open(ConfirmDeleteCorrectionDialogComponent, {
+      data: { date: formatCorrectionDate(c.date, this.svc.locale()), amount: formatCorrectionAmount(c.amountMs) },
+    });
+    const confirmed: boolean | undefined = await firstValueFrom(ref.afterClosed());
+    if (!confirmed) return;
+    try {
+      const outcome = await this.svc.deleteCorrection(c.id);
+      const key = outcome === 'deleted' ? 'settings.corrections.deleted' : 'settings.corrections.alreadyDeleted';
+      this.snackbar.open(this.translate.instant(key), 'OK', { duration: 2500 });
+    } catch (e) {
+      const code = toCorrectionError(e).code;
+      const key = code === 'ledger_inactive' ? 'settings.corrections.modeChanged'
+        : code === 'network' ? 'settings.corrections.errorOffline'
+        : code === 'concurrent_update' ? 'settings.corrections.errorConcurrent'
+        : 'settings.corrections.deleteError';
+      this.snackbar.open(this.translate.instant(key), 'OK', { duration: 5000 });
+    }
   }
 
   async onShowWorkLocationChange(value: boolean): Promise<void> {

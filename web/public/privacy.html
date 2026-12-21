@@ -28,7 +28,7 @@
 <body>
   <a class="back" href="javascript:history.back()">← Zurück</a>
   <h1>Datenschutzerklärung</h1>
-  <p class="stand">Stand: Mai 2026</p>
+  <p class="stand">Stand: Dezember 2026</p>
 
   <h2>1. Einleitung</h2>
   <p>
@@ -57,7 +57,7 @@
     </tr>
     <tr>
       <td>Arbeitszeitdaten</td>
-      <td>Datum, Arbeitsbeginn, Arbeitsende, Pausen, Eintragstyp</td>
+      <td>Datum, Arbeitsbeginn, Arbeitsende, Pausen, Eintragstyp, Home-Office-Kennzeichen, selbst eingegebene Arbeitsorte, Arbeitszeit-Profile</td>
       <td>Nein (auch lokal)</td>
     </tr>
     <tr>
@@ -80,9 +80,19 @@
       <td>Boolean-Flag in der Datenbank (kein Zahlungsmittel)</td>
       <td>Ja</td>
     </tr>
+    <tr>
+      <td>Kaufdaten (Premium im Web)</td>
+      <td>Kunden-ID bei RevenueCat, gekauftes Produkt, Abo-Status und Kaufzeitpunkt; Zahlungsdaten erfasst nur der Zahlungsdienstleister Stripe</td>
+      <td>Ja</td>
+    </tr>
+    <tr>
+      <td>Fehlerberichte</td>
+      <td>Fehlermeldung und Programmstelle, aufgerufene Seite, Browser und Betriebssystem, Zeitpunkt; technisch bedingt die IP-Adresse</td>
+      <td>Nein</td>
+    </tr>
   </table>
 
-  <p>Es werden keine Zahlungsdaten, Standortdaten oder besondere Kategorien personenbezogener Daten (Art. 9 DSGVO) verarbeitet.</p>
+  <p>Zahlungsdaten (z. B. Kartennummer oder Kontoverbindung) erhalten wir nicht; sie verarbeitet ausschließlich der Zahlungsdienstleister (Abschnitt 8). Es werden keine GPS-Standortdaten und keine besonderen Kategorien personenbezogener Daten (Art. 9 DSGVO) verarbeitet.</p>
 
   <h2>4. Rechtsgrundlagen der Verarbeitung</h2>
   <p>Die Verarbeitung Ihrer Daten erfolgt auf folgenden Rechtsgrundlagen:</p>
@@ -112,6 +122,14 @@
       <td>Lokale Speicherung ohne Anmeldung (localStorage)</td>
       <td>Art. 6 Abs. 1 lit. f DSGVO – Berechtigtes Interesse (technisch notwendige Funktionalität)</td>
     </tr>
+    <tr>
+      <td>Kauf und Verwaltung von Premium im Web (RevenueCat, Stripe)</td>
+      <td>Art. 6 Abs. 1 lit. b DSGVO – Erfüllung des Kaufvertrags; Art. 6 Abs. 1 lit. c DSGVO – Aufbewahrungspflichten</td>
+    </tr>
+    <tr>
+      <td>Fehleranalyse (Sentry), Auslieferung über Cloudflare, Besucherstatistik</td>
+      <td>Art. 6 Abs. 1 lit. f DSGVO – Berechtigtes Interesse (stabiler, sicherer Betrieb, datensparsame Reichweitenmessung)</td>
+    </tr>
   </table>
 
   <h2>5. Zwecke der Verarbeitung</h2>
@@ -131,7 +149,8 @@
   Es erfolgt keine Übertragung an unsere Server.</p>
 
   <p><strong>Cloud-Speicherung (bei Anmeldung):</strong><br />
-  Ihre Daten werden in Google Firebase Firestore gespeichert. Die Speicherung erfolgt für die
+  Ihre Daten werden über unsere eigene Programmierschnittstelle (API, Abschnitt 8) in Google Firebase
+  Firestore gespeichert; Berichte und Auswertungen berechnet unser Server. Die Speicherung erfolgt für die
   Dauer der aktiven Nutzung Ihres Kontos. Nach Löschung Ihres Accounts werden alle zugehörigen
   Daten in Firebase innerhalb von 30 Tagen unwiderruflich gelöscht.</p>
 
@@ -171,26 +190,85 @@
     <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">https://policies.google.com/privacy</a>
   </p>
 
-  <h2>8. Weitergabe von Daten an Dritte</h2>
+  <h2>8. Hosting, Cloudflare, Besucherstatistik, Fehleranalyse und Zahlungen</h2>
+  <p>
+    <strong>Hosting:</strong> Die Website und die Programmierschnittstelle (API) der App, über die angemeldete
+    Nutzer ihre Daten speichern und Berichte berechnen lassen, laufen auf Servern der Hetzner Online GmbH,
+    Industriestr. 25, 91710 Gunzenhausen, in Deutschland. Beim Aufruf werden technisch bedingt Zugriffsdaten
+    verarbeitet (IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse, Browser und Betriebssystem). Rechtsgrundlage
+    ist Art. 6 Abs. 1 lit. f DSGVO (sicherer und fehlerfreier Betrieb) bzw. für die Verarbeitung Ihrer
+    Arbeitszeitdaten Art. 6 Abs. 1 lit. b DSGVO. Mit Hetzner besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.
+  </p>
+  <p>
+    <strong>Cloudflare:</strong> Website und API werden über das Netzwerk der Cloudflare, Inc., 101 Townsend St.,
+    San Francisco, CA 94107, USA, ausgeliefert. Cloudflare arbeitet als Reverse-Proxy und Content-Delivery-Netzwerk:
+    Alle Anfragen laufen über Server von Cloudflare, die Inhalte zwischenspeichern und Angriffe (z. B. DDoS) abwehren.
+    Dabei verarbeitet Cloudflare die genannten Zugriffsdaten, insbesondere Ihre IP-Adresse. Rechtsgrundlage ist
+    unser berechtigtes Interesse an einer schnellen und sicheren Auslieferung (Art. 6 Abs. 1 lit. f DSGVO).
+    Mit Cloudflare besteht ein Vertrag zur Auftragsverarbeitung; Cloudflare ist nach dem EU-US Data Privacy
+    Framework zertifiziert (Art. 45 DSGVO).
+  </p>
+  <p>
+    <strong>Besucherstatistik (Cloudflare Web Analytics):</strong> Zur statistischen Auswertung der Websitenutzung
+    lädt Ihr Browser beim Aufruf ein kleines Skript von „static.cloudflareinsights.com“, das Informationen zum
+    Seitenaufruf an Cloudflare übermittelt: aufgerufene Seite, Referrer-URL, Datum und Uhrzeit, Browser- und
+    Gerätetyp, Bildschirmgröße sowie Ladezeiten. Technisch bedingt wird dabei Ihre IP-Adresse übertragen.
+    Cloudflare Web Analytics setzt keine Cookies, speichert nichts in Ihrem Browser und bildet keine Nutzungsprofile;
+    wir erhalten ausschließlich zusammengefasste Statistiken (z. B. Anzahl der Seitenaufrufe). Rechtsgrundlage ist
+    unser berechtigtes Interesse an einer datensparsamen Reichweitenmessung (Art. 6 Abs. 1 lit. f DSGVO).
+    Sie können dem jederzeit widersprechen, z. B. indem Sie Skripte von „cloudflareinsights.com“ mit einem
+    Inhaltsblocker unterbinden. Weitere Informationen:
+    <a href="https://www.cloudflare.com/de-de/privacypolicy/" target="_blank" rel="noopener">https://www.cloudflare.com/de-de/privacypolicy/</a>
+  </p>
+
+  <p>
+    <strong>Fehleranalyse (Sentry):</strong> Um Programmfehler in der Web-App und der API schnell zu erkennen und zu
+    beheben, nutzen wir den Dienst Sentry der Functional Software, Inc., 45 Fremont Street, 8th Floor, San Francisco,
+    CA 94105, USA. Tritt ein Fehler auf, wird ein Fehlerbericht übermittelt (Fehlermeldung und Programmstelle,
+    aufgerufene Seite, Browser und Betriebssystem, Zeitpunkt); technisch bedingt wird dabei Ihre IP-Adresse übertragen.
+    Name, E-Mail-Adresse oder Ihre Arbeitszeitdaten werden nicht bewusst an Sentry übermittelt
+    (die Übertragung personenbezogener Standardangaben ist deaktiviert). Die Daten werden in der EU-Region von Sentry
+    gespeichert. Sentry setzt in der Web-App keine Cookies. Rechtsgrundlage ist unser berechtigtes Interesse an einem
+    stabilen und fehlerfreien Dienst (Art. 6 Abs. 1 lit. f DSGVO). Mit Sentry besteht ein Vertrag zur
+    Auftragsverarbeitung. Weitere Informationen:
+    <a href="https://sentry.io/privacy/" target="_blank" rel="noopener">https://sentry.io/privacy/</a>
+  </p>
+  <p>
+    <strong>Zahlungsabwicklung (RevenueCat und Stripe):</strong> Den Kauf von Premium in der Web-App wickeln wir über
+    RevenueCat (RevenueCat, Inc., USA) ab. RevenueCat verwaltet Käufe und Abos und verarbeitet dazu eine
+    Kunden-ID, das gekaufte Produkt, den Abo-Status und den Kaufzeitpunkt. Die eigentliche Zahlung verarbeitet der
+    Zahlungsdienstleister Stripe (Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Grand Canal Dock,
+    Dublin, D02 H210, Irland); Ihre Zahlungsdaten geben Sie direkt dort ein, wir erhalten sie nicht. Rechtsgrundlage
+    ist die Erfüllung des Vertrags über Premium (Art. 6 Abs. 1 lit. b DSGVO) sowie gesetzliche Aufbewahrungspflichten
+    (Art. 6 Abs. 1 lit. c DSGVO). Soweit Daten in die USA übermittelt werden, erfolgt dies auf Grundlage des EU-US
+    Data Privacy Framework bzw. von EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Weitere Informationen:
+    <a href="https://www.revenuecat.com/privacy/" target="_blank" rel="noopener">https://www.revenuecat.com/privacy/</a>
+    und <a href="https://stripe.com/de/privacy" target="_blank" rel="noopener">https://stripe.com/de/privacy</a>
+  </p>
+
+  <h2>9. Weitergabe von Daten an Dritte</h2>
   <p>
     Ihre Daten werden nicht an Dritte weitergegeben, verkauft oder für Werbezwecke genutzt.
     Eine Weitergabe erfolgt ausschließlich:
   </p>
   <ul>
     <li>An Google im Rahmen der oben beschriebenen Auftragsverarbeitung</li>
+    <li>An Hetzner, Cloudflare und Sentry im Rahmen der oben beschriebenen Auftragsverarbeitung (Abschnitt 8)</li>
+    <li>An RevenueCat und Stripe zur Abwicklung eines Premium-Kaufs (Abschnitt 8)</li>
     <li>Bei gesetzlicher Verpflichtung (z.B. behördliche Anfragen)</li>
     <li>Mit Ihrer ausdrücklichen Einwilligung</li>
   </ul>
 
-  <h2>9. Lokale Gerätespeicherung (§ 25 TTDSG)</h2>
+  <h2>10. Lokale Gerätespeicherung (§ 25 TTDSG)</h2>
   <p>
     Die App nutzt den Browser-localStorage ausschließlich zur Speicherung Ihrer eigenen
     Arbeitszeitdaten, Einstellungen und UI-Präferenzen (z.B. Dark Mode). Diese Speicherung ist
     technisch für die Bereitstellung des von Ihnen gewünschten Dienstes unbedingt erforderlich.
-    Es werden keine Tracking- oder Analyse-Cookies eingesetzt.
+    Es werden keine Tracking- oder Analyse-Cookies eingesetzt; die Besucherstatistik (Abschnitt 8) kommt ohne
+    Cookies und ohne Speicherung im Browser aus.
   </p>
 
-  <h2>10. Ihre Rechte als betroffene Person</h2>
+  <h2>11. Ihre Rechte als betroffene Person</h2>
   <p>Sie haben gegenüber uns folgende Rechte bezüglich Ihrer personenbezogenen Daten:</p>
   <ul>
     <li><strong>Auskunft</strong> (Art. 15 DSGVO): Welche Daten wir über Sie gespeichert haben</li>
@@ -205,7 +283,7 @@
     <a href="mailto:Franksp20.fs@gmail.com">Franksp20.fs@gmail.com</a>
   </p>
 
-  <h2>11. Beschwerderecht bei der Aufsichtsbehörde</h2>
+  <h2>12. Beschwerderecht bei der Aufsichtsbehörde</h2>
   <p>
     Sie haben das Recht, sich bei einer Datenschutz-Aufsichtsbehörde über die Verarbeitung
     Ihrer Daten zu beschweren (Art. 77 DSGVO). Die zuständige Aufsichtsbehörde für den
@@ -220,28 +298,28 @@
     Web: <a href="https://www.ldi.nrw.de" target="_blank" rel="noopener">https://www.ldi.nrw.de</a>
   </p>
 
-  <h2>12. Account-Löschung</h2>
+  <h2>13. Account-Löschung</h2>
   <p>
     Sie können Ihren Account und alle zugehörigen Daten (Arbeitszeiteinträge, Überstundensaldo,
     Einstellungen) jederzeit in den App-Einstellungen unter „Konto löschen" unwiderruflich
     löschen. Die Löschung der Daten in Firebase erfolgt innerhalb von 30 Tagen.
   </p>
 
-  <h2>13. Datensicherheit</h2>
+  <h2>14. Datensicherheit</h2>
   <p>
     Die Übertragung Ihrer Daten zu Firebase erfolgt ausschließlich verschlüsselt über HTTPS/TLS.
     Firebase Firestore-Sicherheitsregeln stellen sicher, dass jeder Nutzer ausschließlich auf
     seine eigenen Daten zugreifen kann.
   </p>
 
-  <h2>14. Änderungen dieser Datenschutzerklärung</h2>
+  <h2>15. Änderungen dieser Datenschutzerklärung</h2>
   <p>
     Wir behalten uns vor, diese Datenschutzerklärung anzupassen, um Änderungen der Rechtslage
     oder der App Rechnung zu tragen. Das Datum der jeweils aktuellen Fassung ist oben ausgewiesen.
     Bei wesentlichen Änderungen informieren wir Sie über die App.
   </p>
 
-  <h2>15. Kontakt</h2>
+  <h2>16. Kontakt</h2>
   <p>
     Bei Fragen zum Datenschutz:<br />
     <a href="mailto:Franksp20.fs@gmail.com">Franksp20.fs@gmail.com</a>

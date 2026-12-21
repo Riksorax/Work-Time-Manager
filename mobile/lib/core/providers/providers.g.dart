@@ -219,6 +219,51 @@ final class FirestoreDataSourceProvider extends $FunctionalProvider<
 String _$firestoreDataSourceHash() =>
     r'8c794a60f391c62f58c6da49f2a8d5576a9b093f';
 
+/// Erreichbarkeit der Backend-API (#580, Plan 4.4), eine Instanz je Prozess.
+
+@ProviderFor(apiReachability)
+const apiReachabilityProvider = ApiReachabilityProvider._();
+
+/// Erreichbarkeit der Backend-API (#580, Plan 4.4), eine Instanz je Prozess.
+
+final class ApiReachabilityProvider extends $FunctionalProvider<ApiReachability,
+    ApiReachability, ApiReachability> with $Provider<ApiReachability> {
+  /// Erreichbarkeit der Backend-API (#580, Plan 4.4), eine Instanz je Prozess.
+  const ApiReachabilityProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'apiReachabilityProvider',
+          isAutoDispose: false,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$apiReachabilityHash();
+
+  @$internal
+  @override
+  $ProviderElement<ApiReachability> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ApiReachability create(Ref ref) {
+    return apiReachability(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ApiReachability value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ApiReachability>(value),
+    );
+  }
+}
+
+String _$apiReachabilityHash() => r'49bd2aeec2fb4ec79ade9e188324c29057ad9dfc';
+
 @ProviderFor(httpClient)
 const httpClientProvider = HttpClientProvider._();
 
@@ -258,7 +303,7 @@ final class HttpClientProvider
   }
 }
 
-String _$httpClientHash() => r'7ec49beae0f15115de79f9aa98dbd250130e26d8';
+String _$httpClientHash() => r'4eceacd661a5da9cad21e6f034af6db5b23f4b99';
 
 @ProviderFor(apiClient)
 const apiClientProvider = ApiClientProvider._();
@@ -679,6 +724,60 @@ final class AuthRepositoryProvider
 
 String _$authRepositoryHash() => r'c70898d31a286230167c40d06d08c12c7429da5d';
 
+/// Warteschlange der noch nicht gespeicherten Einstellungs-Änderungen (#597),
+/// eine Instanz je Prozess: das Senden bleibt über Neuaufbauten von
+/// [settingsRepository] (Profil-/Nutzerwechsel) hinweg serialisiert.
+
+@ProviderFor(settingsSyncQueue)
+const settingsSyncQueueProvider = SettingsSyncQueueProvider._();
+
+/// Warteschlange der noch nicht gespeicherten Einstellungs-Änderungen (#597),
+/// eine Instanz je Prozess: das Senden bleibt über Neuaufbauten von
+/// [settingsRepository] (Profil-/Nutzerwechsel) hinweg serialisiert.
+
+final class SettingsSyncQueueProvider extends $FunctionalProvider<
+    SettingsSyncQueue,
+    SettingsSyncQueue,
+    SettingsSyncQueue> with $Provider<SettingsSyncQueue> {
+  /// Warteschlange der noch nicht gespeicherten Einstellungs-Änderungen (#597),
+  /// eine Instanz je Prozess: das Senden bleibt über Neuaufbauten von
+  /// [settingsRepository] (Profil-/Nutzerwechsel) hinweg serialisiert.
+  const SettingsSyncQueueProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'settingsSyncQueueProvider',
+          isAutoDispose: false,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$settingsSyncQueueHash();
+
+  @$internal
+  @override
+  $ProviderElement<SettingsSyncQueue> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SettingsSyncQueue create(Ref ref) {
+    return settingsSyncQueue(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SettingsSyncQueue value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SettingsSyncQueue>(value),
+    );
+  }
+}
+
+String _$settingsSyncQueueHash() => r'f898fd8d8f7a6875c5b1346cd2e6757de5b61ba8';
+
 @ProviderFor(settingsRepository)
 const settingsRepositoryProvider = SettingsRepositoryProvider._();
 
@@ -721,7 +820,7 @@ final class SettingsRepositoryProvider extends $FunctionalProvider<
 }
 
 String _$settingsRepositoryHash() =>
-    r'0a21e2101dcd6ec890a44c8ddd8a31d979f5100a';
+    r'c8b20561f3958d9ebd4fae6828fb2c8525e1a3ba';
 
 @ProviderFor(workRepository)
 const workRepositoryProvider = WorkRepositoryProvider._();
@@ -762,7 +861,111 @@ final class WorkRepositoryProvider
   }
 }
 
-String _$workRepositoryHash() => r'f3376fefe33d50129e6b958abc0fb29eeb0cf412';
+String _$workRepositoryHash() => r'7d038c01e122c12a5391701e095a12723e2900a4';
+
+/// Zeitzone des Geräts für Backend-Anfragen (#537), im Test überschreibbar.
+
+@ProviderFor(deviceTimeZone)
+const deviceTimeZoneProvider = DeviceTimeZoneProvider._();
+
+/// Zeitzone des Geräts für Backend-Anfragen (#537), im Test überschreibbar.
+
+final class DeviceTimeZoneProvider
+    extends $FunctionalProvider<DeviceTimeZone, DeviceTimeZone, DeviceTimeZone>
+    with $Provider<DeviceTimeZone> {
+  /// Zeitzone des Geräts für Backend-Anfragen (#537), im Test überschreibbar.
+  const DeviceTimeZoneProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'deviceTimeZoneProvider',
+          isAutoDispose: false,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$deviceTimeZoneHash();
+
+  @$internal
+  @override
+  $ProviderElement<DeviceTimeZone> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  DeviceTimeZone create(Ref ref) {
+    return deviceTimeZone(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DeviceTimeZone value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DeviceTimeZone>(value),
+    );
+  }
+}
+
+String _$deviceTimeZoneHash() => r'fb1375a42d157b63b7f763bafe42e312035bfe3d';
+
+/// Home-Office und Insights (#537) vom Backend. Ohne Anmeldung ohne
+/// `ApiClient` (#598): die Tabs sind dann gesperrt, Aufrufe werfen
+/// `NotSignedInException`. Login- und Profilwechsel bauen eine neue, gebundene
+/// Instanz.
+
+@ProviderFor(analyticsRepository)
+const analyticsRepositoryProvider = AnalyticsRepositoryProvider._();
+
+/// Home-Office und Insights (#537) vom Backend. Ohne Anmeldung ohne
+/// `ApiClient` (#598): die Tabs sind dann gesperrt, Aufrufe werfen
+/// `NotSignedInException`. Login- und Profilwechsel bauen eine neue, gebundene
+/// Instanz.
+
+final class AnalyticsRepositoryProvider extends $FunctionalProvider<
+    AnalyticsRepository,
+    AnalyticsRepository,
+    AnalyticsRepository> with $Provider<AnalyticsRepository> {
+  /// Home-Office und Insights (#537) vom Backend. Ohne Anmeldung ohne
+  /// `ApiClient` (#598): die Tabs sind dann gesperrt, Aufrufe werfen
+  /// `NotSignedInException`. Login- und Profilwechsel bauen eine neue, gebundene
+  /// Instanz.
+  const AnalyticsRepositoryProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'analyticsRepositoryProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$analyticsRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AnalyticsRepository> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AnalyticsRepository create(Ref ref) {
+    return analyticsRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AnalyticsRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AnalyticsRepository>(value),
+    );
+  }
+}
+
+String _$analyticsRepositoryHash() =>
+    r'afe8f016133bf1e0ce50772a778554855824f02d';
 
 /// Verlauf der Arbeitsorte je Nutzer und Profil (#526) für die Vorschläge.
 /// Wird aus den Einträgen gespeist, die [workRepository] ohnehin liest oder
@@ -819,6 +1022,58 @@ final class WorkLocationHistoryProvider extends $FunctionalProvider<
 String _$workLocationHistoryHash() =>
     r'db28968532097b08fc5261b3b803569166634880';
 
+/// Sperre für den Saldo-Abruf während der Datenübernahme nach der Anmeldung
+/// (#536, R6); eine Instanz je Prozess.
+
+@ProviderFor(overtimeBalanceGate)
+const overtimeBalanceGateProvider = OvertimeBalanceGateProvider._();
+
+/// Sperre für den Saldo-Abruf während der Datenübernahme nach der Anmeldung
+/// (#536, R6); eine Instanz je Prozess.
+
+final class OvertimeBalanceGateProvider extends $FunctionalProvider<
+    OvertimeBalanceGate,
+    OvertimeBalanceGate,
+    OvertimeBalanceGate> with $Provider<OvertimeBalanceGate> {
+  /// Sperre für den Saldo-Abruf während der Datenübernahme nach der Anmeldung
+  /// (#536, R6); eine Instanz je Prozess.
+  const OvertimeBalanceGateProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'overtimeBalanceGateProvider',
+          isAutoDispose: false,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$overtimeBalanceGateHash();
+
+  @$internal
+  @override
+  $ProviderElement<OvertimeBalanceGate> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  OvertimeBalanceGate create(Ref ref) {
+    return overtimeBalanceGate(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(OvertimeBalanceGate value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<OvertimeBalanceGate>(value),
+    );
+  }
+}
+
+String _$overtimeBalanceGateHash() =>
+    r'4823fc60d02bb26a89c2839a4e07ea90385bcf91';
+
 @ProviderFor(overtimeRepository)
 const overtimeRepositoryProvider = OvertimeRepositoryProvider._();
 
@@ -861,7 +1116,7 @@ final class OvertimeRepositoryProvider extends $FunctionalProvider<
 }
 
 String _$overtimeRepositoryHash() =>
-    r'd45cb4f06f4abf81a872edcb28f5d71aa452124b';
+    r'7d820da4ea804b63d60817889c2f54964a748f4b';
 
 /// `null`, wenn kein Nutzer eingeloggt ist - anders als [WorkRepository]/
 /// [OvertimeRepository] ohne Local-Fallback, da Wochen-Reflexionen ein
@@ -1178,7 +1433,108 @@ final class SignOutUseCaseProvider
   }
 }
 
-String _$signOutUseCaseHash() => r'b625f35bebc61e8c1a7e7d0f6b3ba99912b8d1fc';
+String _$signOutUseCaseHash() => r'3bed81504ce4ae4cb01b282cc35b0088ecab9433';
+
+/// Lokale Daten eines Nutzers (#581), aufgeräumt nach dem Löschen des Kontos.
+
+@ProviderFor(localUserDataRepository)
+const localUserDataRepositoryProvider = LocalUserDataRepositoryProvider._();
+
+/// Lokale Daten eines Nutzers (#581), aufgeräumt nach dem Löschen des Kontos.
+
+final class LocalUserDataRepositoryProvider extends $FunctionalProvider<
+    LocalUserDataRepository,
+    LocalUserDataRepository,
+    LocalUserDataRepository> with $Provider<LocalUserDataRepository> {
+  /// Lokale Daten eines Nutzers (#581), aufgeräumt nach dem Löschen des Kontos.
+  const LocalUserDataRepositoryProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'localUserDataRepositoryProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$localUserDataRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<LocalUserDataRepository> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LocalUserDataRepository create(Ref ref) {
+    return localUserDataRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LocalUserDataRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LocalUserDataRepository>(value),
+    );
+  }
+}
+
+String _$localUserDataRepositoryHash() =>
+    r'ff035e59ddc382583241e9869f9e52c9d269368e';
+
+/// Leert den lokalen Firestore-Cache beim nächsten Start nach dem Löschen
+/// des Kontos (#589). Der Start selbst nutzt die Klasse direkt in `main.dart`.
+
+@ProviderFor(firestoreCacheReset)
+const firestoreCacheResetProvider = FirestoreCacheResetProvider._();
+
+/// Leert den lokalen Firestore-Cache beim nächsten Start nach dem Löschen
+/// des Kontos (#589). Der Start selbst nutzt die Klasse direkt in `main.dart`.
+
+final class FirestoreCacheResetProvider extends $FunctionalProvider<
+    FirestoreCacheReset,
+    FirestoreCacheReset,
+    FirestoreCacheReset> with $Provider<FirestoreCacheReset> {
+  /// Leert den lokalen Firestore-Cache beim nächsten Start nach dem Löschen
+  /// des Kontos (#589). Der Start selbst nutzt die Klasse direkt in `main.dart`.
+  const FirestoreCacheResetProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'firestoreCacheResetProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$firestoreCacheResetHash();
+
+  @$internal
+  @override
+  $ProviderElement<FirestoreCacheReset> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FirestoreCacheReset create(Ref ref) {
+    return firestoreCacheReset(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FirestoreCacheReset value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FirestoreCacheReset>(value),
+    );
+  }
+}
+
+String _$firestoreCacheResetHash() =>
+    r'adda8ddebebe88ccbf7daf5db28cbf714ffa23db';
 
 @ProviderFor(deleteAccountUseCase)
 const deleteAccountUseCaseProvider = DeleteAccountUseCaseProvider._();
@@ -1220,7 +1576,7 @@ final class DeleteAccountUseCaseProvider
 }
 
 String _$deleteAccountUseCaseHash() =>
-    r'5747087227f34cde6bc13863f0b2071d4c66c123';
+    r'8e6d2f59188cd5b0b45e6752fbee3d593b94ec26';
 
 @ProviderFor(reauthenticateUseCase)
 const reauthenticateUseCaseProvider = ReauthenticateUseCaseProvider._();

@@ -21,6 +21,7 @@ import { toDateKey } from '../../shared/utils/german-holidays.util';
 import { DEFAULT_SETTINGS, WorkEntry, WorkEntryType } from '../../shared/models/index';
 import de from '../../../../public/i18n/de.json';
 import en from '../../../../public/i18n/en.json';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 // Ende-zu-Ende im Dashboard (#385): echter DashboardService + echter OpenEntryService + echte Component, nur Repos gefakt.
 // Feste lokale Daten: Sa 2026-10-03 09:00, Fr 2026-10-02 22:00 offen. Flush nur über Microtasks/Timer-Advance, nie setTimeout.
@@ -91,10 +92,10 @@ describe('Dashboard Fortsetzen Ende-zu-Ende (#385)', () => {
           emptyEntry: (d: Date): WorkEntry => mk(toDateKey(d), d.getDate(), { date: d }),
           saveEntry: async (e: WorkEntry) => { writes.push(e); entries.set(e.id, e); },
         } },
-        { provide: OvertimeService, useValue: {
+        { provide: OvertimeService, useValue: withLegacyBalance({
           getOvertime: async () => stored, getLastUpdateDate: async () => null,
           saveOvertime: async (ms: number) => { stored = ms; }, saveLastUpdateDate: async () => undefined,
-        } },
+        }) },
         { provide: SettingsService, useValue: {
           getSettings: () => of({ ...DEFAULT_SETTINGS }),
           getSettingsOnce: async () => ({ ...DEFAULT_SETTINGS }),

@@ -2,6 +2,7 @@ using System.Text;
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.Firestore;
 using Google.Cloud.Firestore.V1;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace WorkTimeManager.Api.Firestore;
 
@@ -25,6 +26,14 @@ public static class FirestoreServiceCollectionExtensions
         services.AddSingleton<SettingsRepository>();
         services.AddSingleton<ProfileRepository>();
         services.AddSingleton<WorkProfileRepository>();
+
+        // Gleitzeit-Saldo im Backend (#536): ohne server_config/overtime_ledger inaktiv.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<OvertimeLedgerRepository>();
+        services.AddSingleton<ServerConfigRepository>();
+        services.AddSingleton<IOvertimeLedgerConfigSource>(sp => sp.GetRequiredService<ServerConfigRepository>());
+        services.AddSingleton<IOvertimeBalanceStore, FirestoreOvertimeBalanceStore>();
+        services.AddSingleton<OvertimeBalanceService>();
 
         return services;
     }

@@ -16,23 +16,24 @@ import { WorkProfileService } from '../../core/services/work-profile';
 import { createFakeWorkProfile, FakeWorkProfile } from '../../shared/testing/work-profile-fake';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { DEFAULT_SETTINGS, UserSettings } from '../../shared/models/index';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 describe('SettingsPageService.setVacationDays', () => {
-  let saveSettings: ReturnType<typeof vi.fn>;
+  let updateSettings: ReturnType<typeof vi.fn>;
   let refresh: ReturnType<typeof vi.fn>;
   let svc: SettingsPageService;
 
   beforeEach(() => {
-    saveSettings = vi.fn().mockResolvedValue(undefined);
+    updateSettings = vi.fn().mockResolvedValue(undefined);
     refresh = vi.fn();
     TestBed.configureTestingModule({
       providers: [
-        { provide: SettingsService, useValue: { getSettings: () => of(DEFAULT_SETTINGS), saveSettings } },
+        { provide: SettingsService, useValue: { getSettings: () => of(DEFAULT_SETTINGS), updateSettings } },
         { provide: LeaveBalanceService, useValue: { refresh } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: ProfileService, useValue: { isPremium: signal(false) } },
-        { provide: OvertimeService, useValue: {
-          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) } },
+        { provide: OvertimeService, useValue: withLegacyBalance({
+          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) }) },
         { provide: ThemeService, useValue: { isDarkMode: signal(false) } },
         { provide: LanguageService, useValue: { locale: signal('de') } },
         { provide: DataSyncService, useValue: { isSyncing: signal(false) } },
@@ -48,31 +49,31 @@ describe('SettingsPageService.setVacationDays', () => {
 
   it('speichert den Anspruch und lädt danach die Urlaubsübersicht neu', async () => {
     await svc.setVacationDays(25);
-    expect(saveSettings).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, vacationDaysPerYear: 25 });
+    expect(updateSettings).toHaveBeenCalledWith({ vacationDaysPerYear: 25 });
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('reicht Speicherfehler weiter und lädt nicht neu', async () => {
-    saveSettings.mockRejectedValue(new Error('fail'));
+    updateSettings.mockRejectedValue(new Error('fail'));
     await expect(svc.setVacationDays(25)).rejects.toThrow('fail');
     expect(refresh).not.toHaveBeenCalled();
   });
 });
 
 describe('SettingsPageService.setBundesland', () => {
-  let saveSettings: ReturnType<typeof vi.fn>;
+  let updateSettings: ReturnType<typeof vi.fn>;
   let svc: SettingsPageService;
 
   function create(current: UserSettings): void {
-    saveSettings = vi.fn().mockResolvedValue(undefined);
+    updateSettings = vi.fn().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       providers: [
-        { provide: SettingsService, useValue: { getSettings: () => of(current), saveSettings } },
+        { provide: SettingsService, useValue: { getSettings: () => of(current), updateSettings } },
         { provide: LeaveBalanceService, useValue: { refresh: vi.fn() } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: ProfileService, useValue: { isPremium: signal(false) } },
-        { provide: OvertimeService, useValue: {
-          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) } },
+        { provide: OvertimeService, useValue: withLegacyBalance({
+          getOvertime: vi.fn().mockResolvedValue(0), getLastUpdateDate: vi.fn().mockResolvedValue(null) }) },
         { provide: ThemeService, useValue: { isDarkMode: signal(false) } },
         { provide: LanguageService, useValue: { locale: signal('de') } },
         { provide: DataSyncService, useValue: { isSyncing: signal(false) } },
@@ -88,41 +89,40 @@ describe('SettingsPageService.setBundesland', () => {
 
   const withBayern: UserSettings = { ...DEFAULT_SETTINGS, bundesland: 'bayern', weeklyTargetHours: 35 };
 
-  it('speichert ein Bundesland ohne clearBundesland', async () => {
+  it('speichert nur das Bundesland', async () => {
     create(withBayern);
     await svc.setBundesland('sachsen');
-    expect(saveSettings).toHaveBeenCalledTimes(1);
-    expect(saveSettings).toHaveBeenCalledWith({ ...withBayern, bundesland: 'sachsen' });
-    expect(saveSettings.mock.calls[0][1]).toBeUndefined();
+    expect(updateSettings).toHaveBeenCalledTimes(1);
+    expect(updateSettings).toHaveBeenCalledWith({ bundesland: 'sachsen' });
   });
 
-  it('sendet bei Abwahl clearBundesland', async () => {
+  it('Abwahl sendet bundesland null (Core macht daraus "")', async () => {
     create(withBayern);
     await svc.setBundesland(null);
-    expect(saveSettings).toHaveBeenCalledWith({ ...withBayern, bundesland: null }, { clearBundesland: true });
+    expect(updateSettings).toHaveBeenCalledWith({ bundesland: null });
   });
 
   it('reicht Speicherfehler weiter', async () => {
     create(withBayern);
-    saveSettings.mockRejectedValue(new Error('fail'));
+    updateSettings.mockRejectedValue(new Error('fail'));
     await expect(svc.setBundesland('berlin')).rejects.toThrow('fail');
   });
 
-  it.each([['bayern', withBayern], ['null', { ...DEFAULT_SETTINGS, bundesland: null }]] as const)(
-    'andere Setter senden nie clearBundesland (Bundesland %s)',
-    async (_l, current) => {
-      create(current);
-      await svc.setTargetHours(30);
-      await svc.setVacationDays(20);
-      await svc.setWorkdays([1, 2]);
-      await svc.saveSettings({ ...current });
-      expect(saveSettings).toHaveBeenCalledTimes(4);
-      for (const [arg, opts] of saveSettings.mock.calls) {
-        expect(arg.bundesland).toBe(current.bundesland);
-        expect(opts).toBeUndefined();
-      }
-    },
-  );
+  it('jeder Setter sendet nur sein Feld, nie den Stand der anderen (#597)', async () => {
+    create(withBayern);
+    await svc.setTargetHours(30);
+    await svc.setVacationDays(20);
+    await svc.setWorkdays([3, 1, 1]);
+    await svc.setShowWorkLocationOnDashboard(true);
+    await svc.setShowHomeOfficeOnDashboard(false);
+    expect(updateSettings.mock.calls.map(c => c[0])).toEqual([
+      { weeklyTargetHours: 30 },
+      { vacationDaysPerYear: 20 },
+      { workdays: [1, 3] },
+      { showWorkLocationOnDashboard: true },
+      { showHomeOfficeOnDashboard: false },
+    ]);
+  });
 });
 
 describe('SettingsPageService Profilbindung des Saldos (#380)', () => {
@@ -164,7 +164,7 @@ describe('SettingsPageService Profilbindung des Saldos (#380)', () => {
         { provide: LeaveBalanceService, useValue: { refresh: vi.fn() } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: ProfileService, useValue: { isPremium: signal(false) } },
-        { provide: OvertimeService, useValue: { getOvertime, getLastUpdateDate } },
+        { provide: OvertimeService, useValue: withLegacyBalance({ getOvertime, getLastUpdateDate }) },
         { provide: ThemeService, useValue: { isDarkMode: signal(false) } },
         { provide: LanguageService, useValue: { locale: signal('de') } },
         { provide: DataSyncService, useValue: { isSyncing: signal(false) } },

@@ -5,6 +5,7 @@ import 'package:flutter_work_time/core/utils/logger.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 
 import '../../domain/entities/break_entity.dart';
+import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/entities/work_entry_entity.dart';
 import '../../domain/repositories/work_repository.dart';
 import '../../domain/utils/work_locations.dart';
@@ -307,7 +308,11 @@ class LocalWorkRepositoryImpl implements WorkRepository {
   }
 
   /// Gibt alle lokal gespeicherten Arbeitseinträge zurück (für Sync)
-  Future<List<WorkEntryEntity>> getAllLocalEntries() async {
+  Future<List<WorkEntryEntity>> getAllLocalEntries() async =>
+      readAllLocalEntries();
+
+  /// Synchrone Variante von [getAllLocalEntries] (Gast-Saldo, #536).
+  List<WorkEntryEntity> readAllLocalEntries() {
     final monthKeys = _prefs.getStringList(_monthlyKeysKey) ?? [];
     final allEntries = <WorkEntryEntity>[];
 
@@ -356,4 +361,11 @@ class LocalWorkRepositoryImpl implements WorkRepository {
     await _prefs.remove(_monthlyKeysKey);
     logger.i('[LocalWorkRepository] Alle lokalen Einträge gelöscht');
   }
+
+  /// Liest immer direkt (#580: ohne eigenen Offline-Speicher).
+  @override
+  OvertimeFreshness get entriesFreshness => OvertimeFreshness.current;
+
+  @override
+  DateTime? get entriesFetchedAt => null;
 }

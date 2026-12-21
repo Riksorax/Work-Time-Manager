@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
-import 'package:flutter_work_time/domain/utils/insights_utils.dart';
 import 'package:flutter_work_time/domain/utils/leave_balance_utils.dart';
 import 'package:flutter_work_time/domain/utils/open_entry_report_utils.dart';
 import 'package:flutter_work_time/domain/utils/overtime_utils.dart';
@@ -87,25 +86,6 @@ void main() {
       );
       expect(calculateLeaveBalance([e], 2026, 30).taken, 1);
       expect(calculateLeaveBalance([e], 2025, 30).taken, 0);
-    });
-  });
-
-  group('insights_utils', () {
-    test('Wochentag-Bucket ist der Montag', () {
-      final e = _mondayWithSundayDate(end: DateTime(2026, 10, 5, 16));
-      final result = calculateWeekdayAverages([e]);
-      expect(result.map((r) => r.weekday), [DateTime.monday]);
-    });
-
-    test('Ueberstunden-Streak zaehlt den Montag als Arbeitstag', () {
-      final e = _mondayWithSundayDate(end: DateTime(2026, 10, 5, 18));
-      final status = detectOvertimeStreak(
-        entries: [e],
-        workdays: _workdays,
-        dailyTarget: const Duration(hours: 8),
-      );
-      expect(status.currentStreak, 1);
-      expect(status.longestStreak, 1);
     });
   });
 

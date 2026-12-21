@@ -10,6 +10,7 @@ import { WorkProfileService } from '../../core/services/work-profile';
 import { createFakeWorkProfile } from '../../shared/testing/work-profile-fake';
 import { entryDto, mapWorkEntryDtos } from '../../shared/testing/mapped-entries';
 import { DEFAULT_SETTINGS, UserSettings, WorkEntry, WorkEntryType } from '../../shared/models/index';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 /**
  * Zonen-Regressionstests (#407), Komposition Mapper -> DashboardService: das Backend-DTO eines heutigen Eintrags läuft
@@ -48,12 +49,12 @@ describe('DashboardService mit gemapptem Eintrag (#407)', () => {
           emptyEntry: (d: Date) => ({ id: 'x', date: d, breaks: [], isManuallyEntered: false, type: WorkEntryType.Work }),
           saveEntry,
         } },
-        { provide: OvertimeService, useValue: {
+        { provide: OvertimeService, useValue: withLegacyBalance({
           getOvertime: vi.fn().mockResolvedValue(0),
           getLastUpdateDate: vi.fn().mockResolvedValue(null),
           saveOvertime: vi.fn().mockResolvedValue(undefined),
           saveLastUpdateDate: vi.fn().mockResolvedValue(undefined),
-        } },
+        }) },
         { provide: SettingsService, useValue: {
           getSettings: () => new BehaviorSubject<UserSettings>({ ...DEFAULT_SETTINGS, bundesland: null }).asObservable(),
           saveSettings: vi.fn(),

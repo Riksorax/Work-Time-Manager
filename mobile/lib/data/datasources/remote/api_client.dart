@@ -7,10 +7,19 @@ import 'package:uuid/uuid.dart';
 import 'package:flutter_work_time/core/config/api_config.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
+import 'package:flutter_work_time/core/utils/startup_timer.dart';
 import '../../../domain/entities/break_entity.dart';
+import '../../../domain/entities/home_office_report.dart';
+import '../../../domain/entities/insights_report.dart';
 import '../../../domain/entities/trend_report.dart';
 import '../../../domain/entities/yearly_comparison.dart';
 import '../../../domain/entities/yearly_leave_report.dart';
+import '../../../domain/entities/overtime_balance.dart';
+import '../../models/home_office_report_model.dart';
+import '../../models/overtime_balance_model.dart';
+import '../../models/overtime_correction_model.dart';
+import '../../../domain/entities/overtime_correction_result.dart';
+import '../../models/insights_report_model.dart';
 import '../../models/trend_report_model.dart';
 import '../../models/yearly_comparison_model.dart';
 import '../../models/yearly_leave_report_model.dart';
@@ -46,6 +55,10 @@ class ApiClient {
     final user = _auth.currentUser;
     if (user == null) throw NotSignedInException(op);
     final String? token;
+    // Startzeit-Messung (#596): Token-Zeit getrennt von der HTTP-Zeit
+    // (`StartupTimingClient`), nur in der Startphase; [op] ist ein fester
+    // Methodenname, keine Nutzerdaten.
+    final startupSpan = StartupTimer.instance.spanStart();
     try {
       token = await user.getIdToken();
     } on firebase.FirebaseAuthException catch (e) {
@@ -53,6 +66,8 @@ class ApiClient {
       // abgemeldet: derselbe Fall wie oben, nur einen Moment später.
       if (e.code == 'no-current-user') throw NotSignedInException(op);
       rethrow;
+    } finally {
+      StartupTimer.instance.spanEnd('token $op', startupSpan);
     }
     return {
       'Content-Type': 'application/json',
@@ -138,6 +153,34 @@ class ApiClient {
       _fail('saveOvertime', res);
   }
 
+  /// Saldo mit Modus zum Bezugstag [date] (#536):
+  /// `GET /api/overtime/balance?date=yyyy-MM-dd&tz=<IANA>`. [date] ist der
+  /// lokale Kalendertag des Clients (nur seine Kalenderfelder gehen in die
+  /// Anfrage), [timeZone] die Gerätezone (braucht das Backend nur bei der
+  /// Umstellung). Dieser Aufruf ist die einzige Stelle, an der das Backend
+  /// ein berechtigtes Profil umstellt.
+  ///
+  /// 404/405 (älterer API-Stand ohne den Endpunkt) werfen [ApiException]
+  /// ohne Log: der Aufrufer fällt dann auf den alten Weg zurück, das ist kein
+  /// Fehler. Andere Status werden wie üblich geloggt.
+  Future<OvertimeBalance> getOvertimeBalance(DateTime date, String timeZone,
+      {String? profileId}) async {
+    const op = 'getOvertimeBalance';
+    final base = _uri('/overtime/balance', profileId);
+    final uri = base.replace(queryParameters: {
+      ...base.queryParameters,
+      'date': localDayKey(date),
+      'tz': timeZone,
+    });
+    final res = await _http.get(uri, headers: await _headers(op));
+    if (res.statusCode == 404 || res.statusCode == 405) {
+      throw ApiException(op, res.statusCode);
+    }
+    if (res.statusCode != 200) _fail(op, res);
+    return overtimeBalanceFromJson(jsonDecode(res.body) as Map<String, dynamic>,
+        requestedDate: date);
+  }
+
   // ── Settings ────────────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>?> getSettings({String? profileId}) async {
@@ -158,6 +201,113 @@ class ApiClient {
       _fail('putSettings', res);
   }
 
+  /// Teil-Update der Einstellungen (#597): `PATCH /api/settings`. Das
+  /// Backend merged nur die gesendeten Felder (kein Lesen vorher), zwei
+  /// Änderungen verschiedener Felder überschreiben sich also nicht.
+  /// [effectiveDate] ist der lokale Kalendertag der Änderung (`yyyy-MM-dd`,
+  /// nur Kalenderfelder). Liefert die vollständigen Einstellungen nach dem
+  /// Merge (Form wie [getSettings]).
+  ///
+  /// Fehler werfen [ApiException] mit `code`/`field` aus den Problem-Details
+  /// und werden hier **nicht** geloggt: der Body kann Einstellungswerte
+  /// enthalten, und ob ein Fehler erwartbar ist, entscheidet der Aufrufer
+  /// (`SettingsRepositoryImpl`).
+  Future<Map<String, dynamic>> patchSettings(Map<String, dynamic> fields,
+      {String? profileId, DateTime? effectiveDate}) async {
+    const op = 'patchSettings';
+    final res = await _http.patch(
+      _uri('/settings', profileId),
+      headers: await _headers(op),
+      body: jsonEncode({
+        ...fields,
+        if (effectiveDate != null) 'effectiveDate': localDayKey(effectiveDate),
+      }),
+    );
+    if (res.statusCode == 200) {
+      return jsonDecode(res.body) as Map<String, dynamic>;
+    }
+    _problem(op, res);
+  }
+
+  /// [ApiException] mit `code`/`field` aus den Problem-Details; der Body
+  /// wird nicht geloggt (kann Eingaben enthalten), das entscheidet der
+  /// Aufrufer.
+  Never _problem(String op, http.Response res) {
+    String? problem(String key) {
+      try {
+        final json = jsonDecode(res.body);
+        final value = json is Map ? json[key] : null;
+        return value is String ? value : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    throw ApiException(op, res.statusCode,
+        code: problem('code'), field: problem('field'));
+  }
+
+  // ── Korrekturbuchungen (#536, M4) ─────────────────────────────────────────
+
+  Uri _correctionsUri(String? profileId, [String? id]) => _uri(
+      id == null
+          ? '/overtime/corrections'
+          : '/overtime/corrections/${Uri.encodeComponent(id)}',
+      profileId);
+
+  /// `GET /api/overtime/corrections`: absteigend nach Tag, dann Anlagezeit.
+  /// Fehler (z. B. 409 `ledger_inactive`) als [ApiException] mit `code`.
+  Future<List<OvertimeCorrection>> getOvertimeCorrections(
+      {String? profileId}) async {
+    const op = 'getOvertimeCorrections';
+    final res = await _http.get(_correctionsUri(profileId),
+        headers: await _headers(op));
+    if (res.statusCode != 200) _problem(op, res);
+    return overtimeCorrectionsFromJson(jsonDecode(res.body));
+  }
+
+  /// `POST /api/overtime/corrections`: genau eins von [amount] und
+  /// [targetBalance] („Saldo anpassen“, das Backend rechnet die Differenz
+  /// zum Saldo am Ende von [date]). [date] ist der lokale Kalendertag, nur
+  /// seine Kalenderfelder gehen in die Anfrage. 201 (gebucht) und 200
+  /// (Differenz 0, `correction: null`) liefern das Ergebnis, alles andere
+  /// [ApiException] mit `code`/`field`.
+  Future<OvertimeCorrectionResult> addOvertimeCorrection({
+    required DateTime date,
+    Duration? amount,
+    Duration? targetBalance,
+    String? note,
+    String? profileId,
+  }) async {
+    const op = 'addOvertimeCorrection';
+    assert((amount == null) != (targetBalance == null));
+    final trimmed = note?.trim();
+    final res = await _http.post(
+      _correctionsUri(profileId),
+      headers: await _headers(op),
+      body: jsonEncode({
+        'date': localDayKey(date),
+        if (amount != null) 'amountMs': amount.inMilliseconds,
+        if (targetBalance != null)
+          'targetBalanceMs': targetBalance.inMilliseconds,
+        if (trimmed != null && trimmed.isNotEmpty) 'note': trimmed,
+      }),
+    );
+    if (res.statusCode != 200 && res.statusCode != 201) _problem(op, res);
+    return overtimeCorrectionResultFromJson(
+        jsonDecode(res.body) as Map<String, dynamic>,
+        requestedDate: date);
+  }
+
+  /// `DELETE /api/overtime/corrections/{id}`: 204, sonst [ApiException]
+  /// (404 `not_found`, 409 `ledger_inactive`).
+  Future<void> deleteOvertimeCorrection(String id, {String? profileId}) async {
+    const op = 'deleteOvertimeCorrection';
+    final res = await _http.delete(_correctionsUri(profileId, id),
+        headers: await _headers(op));
+    if (res.statusCode != 204 && res.statusCode != 200) _problem(op, res);
+  }
+
   // ── Reports (Roh-JSON; Zeiten in ms) ──────────────────────────────────────
 
   Future<Map<String, dynamic>> getDailyReport(int year, int month, int day,
@@ -169,9 +319,24 @@ class ApiClient {
       _getJson(
           '/reports/weekly/$year/$month/$day', 'getWeeklyReport', profileId);
 
+  /// Monatsbericht. [date] ist der Bezugstag des Clients (lokaler
+  /// Kalendertag, #536): bei einem umgestellten Profil ist
+  /// `totalOvertimeMs` der Saldo am Ende dieses Tags; ohne [date] nimmt das
+  /// Backend heute in Europe/Berlin.
   Future<Map<String, dynamic>> getMonthlyReport(int year, int month,
-          {String? profileId}) =>
-      _getJson('/reports/monthly/$year/$month', 'getMonthlyReport', profileId);
+      {String? profileId, DateTime? date}) async {
+    const op = 'getMonthlyReport';
+    final base = _uri('/reports/monthly/$year/$month', profileId);
+    final uri = date == null
+        ? base
+        : base.replace(queryParameters: {
+            ...base.queryParameters,
+            'date': localDayKey(date),
+          });
+    final res = await _http.get(uri, headers: await _headers(op));
+    if (res.statusCode != 200) _fail(op, res);
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
 
   /// Urlaubsbilanz eines Kalenderjahres (`GET /api/reports/yearly/{year}`,
   /// #535): `year`, `vacationDaysPerYear`, `vacationDaysTaken`,
@@ -233,6 +398,36 @@ class ApiClient {
         requestedYear: year);
   }
 
+  /// Home-Office-Auswertung eines Kalenderjahres (#537):
+  /// `GET /api/reports/home-office/{year}`. Gelesen über die Lesegrenze
+  /// `homeOfficeReportFromJson` (zwölf Monate, Tage als Kalendertage).
+  Future<HomeOfficeReport> getHomeOfficeReport(int year,
+      {String? profileId}) async {
+    final json = await _getJson(
+        '/reports/home-office/$year', 'getHomeOfficeReport', profileId);
+    return homeOfficeReportFromJson(json, requestedYear: year);
+  }
+
+  /// Arbeitszeit-Insights (#537): `GET /api/reports/insights/{y}/{m}/{d}?tz=`.
+  /// [date] ist der Bezugstag des Clients (lokaler Kalendertag aus
+  /// `todayProvider`); nur seine Kalenderfelder gehen in den Pfad. [timeZone]
+  /// (IANA-Name, Pflicht) bestimmt die Startstunde der Heatmap.
+  Future<InsightsReport> getInsightsReport(DateTime date, String timeZone,
+      {String? profileId}) async {
+    final base = _uri(
+        '/reports/insights/${date.year}/${date.month}/${date.day}', profileId);
+    final uri = base.replace(queryParameters: {
+      ...base.queryParameters,
+      'tz': timeZone,
+    });
+    const op = 'getInsightsReport';
+    final res = await _http.get(uri, headers: await _headers(op));
+    if (res.statusCode != 200) _fail(op, res);
+    final window = insightsWindow(date);
+    return insightsReportFromJson(jsonDecode(res.body) as Map<String, dynamic>,
+        fallbackFrom: window.from, fallbackTo: window.to);
+  }
+
   Future<Map<String, dynamic>> _getJson(String path, String op,
       [String? profileId]) async {
     final res =
@@ -243,7 +438,14 @@ class ApiClient {
 
   // ── Mapping ───────────────────────────────────────────────────────────────
 
-  Map<String, dynamic> _entryToJson(WorkEntryModel m) => {
+  Map<String, dynamic> _entryToJson(WorkEntryModel m) => entryToJson(m);
+
+  WorkEntryModel _entryFromJson(Map<String, dynamic> j) => entryFromJson(j);
+
+  /// Schreibformat eines Eintrags (`PUT /api/work-entries`). Öffentlich für
+  /// den Offline-Speicher (#580, `CachingWorkRepository`), der Einträge im
+  /// selben JSON ablegt und über [entryFromJson] wieder liest.
+  static Map<String, dynamic> entryToJson(WorkEntryEntity m) => {
         'id': m.id,
         // Anders als `isHomeOffice` nur bei gesetztem Feld (#526): `null`
         // (Schnelleintrag, Batch, Neu-Eintrag) lässt gespeicherte Orte
@@ -272,7 +474,9 @@ class ApiClient {
             .toList(),
       };
 
-  WorkEntryModel _entryFromJson(Map<String, dynamic> j) => WorkEntryModel(
+  /// Lesegrenze für Einträge der API (#418); auch für den Offline-Speicher
+  /// (#580), damit gemerkte Einträge denselben Weg gehen wie frische.
+  static WorkEntryModel entryFromJson(Map<String, dynamic> j) => WorkEntryModel(
         id: j['id'] as String,
         // `date` ist die UTC-Mitternacht des Kalendertags (Backend: Offset 0,
         // `...Z` oder `...+00:00`). Der Tag kommt aus der Id (`yyyy-MM-dd`),

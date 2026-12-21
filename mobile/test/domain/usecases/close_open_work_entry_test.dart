@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 import 'package:flutter_work_time/domain/entities/break_entity.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/services/break_calculator_service.dart';
 import 'package:flutter_work_time/domain/usecases/close_open_work_entry.dart';
@@ -558,6 +559,45 @@ void main() {
     expect(overtimeB.savedOvertimes, isEmpty);
     expect(workB.store[dayKey(friday)]!.workEnd, isNull);
   });
+
+  group('Modus ledger (#536)', () {
+    OvertimeBalance ledger(DateTime d) => OvertimeBalance(
+        mode: OvertimeMode.ledger, date: d, balance: const Duration(hours: 1));
+
+    test('nur der Eintrag wird gespeichert, kein Saldo-Delta', () async {
+      overtime.ledgerBalance = ledger;
+      final e = openEntry(friday);
+      seed(e);
+      final result = await build()(
+          entry: e, end: DateTime(2026, 10, 2, 16), dailyTarget: eight);
+      expect(result, CloseOpenEntryResult.closed);
+      expect(work.saved.single.workEnd, DateTime(2026, 10, 2, 16));
+      expect(overtime.saveOvertimeCalls, 0);
+      expect(log, ['A:entry:${dayKey(friday)}:08:00-16:00']);
+    });
+
+    test('Modus unbekannt: fragt den Saldo zum heutigen Tag ab', () async {
+      final repo = _UnknownModeOvertime(ledger);
+      final e = openEntry(friday);
+      seed(e);
+      final result = await CloseOpenWorkEntry(work, repo, clock: () => now)(
+          entry: e, end: DateTime(2026, 10, 2, 16), dailyTarget: eight);
+      expect(result, CloseOpenEntryResult.closed);
+      expect(repo.balanceDates, [saturday]);
+      expect(repo.saveOvertimeCalls, 0);
+    });
+
+    test('Eintrag-Fehler: failed, kein Saldo-Rollback', () async {
+      overtime.ledgerBalance = ledger;
+      final e = openEntry(friday);
+      seed(e);
+      work.failSaves = true;
+      final result = await build()(
+          entry: e, end: DateTime(2026, 10, 2, 16), dailyTarget: eight);
+      expect(result, CloseOpenEntryResult.failed);
+      expect(overtime.saveOvertimeCalls, 0);
+    });
+  });
 }
 
 /// `getOvertime()` liefert einen veralteten Wert, `ensureOvertimeLoaded()` den
@@ -568,4 +608,13 @@ class _StaleGetOvertime extends FakeOvertimeRepository {
 
   @override
   Duration getOvertime() => staleValue;
+}
+
+class _UnknownModeOvertime extends FakeOvertimeRepository {
+  _UnknownModeOvertime(OvertimeBalance Function(DateTime) l) {
+    ledgerBalance = l;
+  }
+
+  @override
+  OvertimeMode? get knownMode => null;
 }

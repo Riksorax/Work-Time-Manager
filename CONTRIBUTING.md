@@ -187,6 +187,18 @@ Langbeschreibung und, falls vorhanden, die Phone-Screenshots aus `images/phoneSc
   ```
 - **Neue Secrets/Variablen** vor dem Merge in den GitHub-Einstellungen anlegen
   (Liste unten, „Secrets und Variablen“).
+- **Gleitzeit-Saldo im Backend (#536), Umstellung über `server_config/overtime_ledger`:** Das
+  Backend ist ohne dieses Dokument inaktiv (alles wie vor #536). Reihenfolge:
+  1. API-Deploy (Push auf `main`) und die Rules (oben) deployen; die Rules sperren
+     `overtime/ledger` für Client-Schreibzugriffe und `server_config` ganz.
+  2. Erst **danach** in der Firebase-Konsole `server_config/overtime_ledger` anlegen: `enabled`
+     (Boolean `true`), `testerUids` (Array von Strings, zunächst nur Tester), **kein** `activeFrom`.
+  3. Rollout für alle (Januar): `activeFrom` als String `yyyy-MM-dd` (Tag des Play-Rollouts) setzen,
+     kein Timestamp. Danach `app_config/version` auf `min_version: 1.10.0`, `force_update: true`.
+  4. Not-Aus: `enabled: false` stoppt neue Umstellungen (wirkt nach höchstens 5 min, Cache im
+     Backend); umgestellte Profile bleiben umgestellt. Rückweg für ein einzelnes Profil:
+     `users/{uid}[/profiles/{id}]/overtime/ledger` löschen, dann gilt wieder der eingefrorene
+     Saldo aus `overtime/balance`.
 - **Cloud Functions** (`web/functions/`) werden ebenfalls nicht automatisch deployt. Nach einer
   Änderung aus `web/` ausführen:
   ```bash

@@ -62,6 +62,10 @@
           "breaks": []
         }
       ],
+      "ledger": {
+        "startDate": "2026-06-01",
+        "startMinutes": 0
+      },
       "expected": {
         "daily": {
           "targetMs": 28800000,
@@ -146,6 +150,23 @@
               "date": "2026-06-05T00:00:00+00:00",
               "workedMs": 32400000,
               "netWorkedMs": 32400000
+            }
+          ]
+        },
+        "balance": {
+          "date": "2026-06-03",
+          "balanceMs": 0,
+          "referenceDayMs": 0,
+          "startDate": "2026-06-01",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2026-06",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": 0
             }
           ]
         }
@@ -913,6 +934,10 @@
           ]
         }
       ],
+      "ledger": {
+        "startDate": "2026-06-08",
+        "startMinutes": 30
+      },
       "expected": {
         "daily": {
           "targetMs": 28800000,
@@ -924,10 +949,10 @@
           "start": "2026-06-08T00:00:00+00:00",
           "end": "2026-06-14T00:00:00+00:00",
           "totalWorkedMs": 28800000,
-          "totalBreaksMs": 1800000,
-          "workDays": 2,
-          "avgPerDayMs": 13500000,
-          "overtimeMs": -30600000,
+          "totalBreaksMs": 0,
+          "workDays": 1,
+          "avgPerDayMs": 28800000,
+          "overtimeMs": 0,
           "days": [
             {
               "date": "2026-06-09T00:00:00+00:00",
@@ -937,24 +962,24 @@
             {
               "date": "2026-06-10T00:00:00+00:00",
               "workedMs": 0,
-              "netWorkedMs": -1800000
+              "netWorkedMs": 0
             }
           ]
         },
         "monthly": {
           "month": "2026-06-01T00:00:00+00:00",
           "totalWorkedMs": 28800000,
-          "totalBreaksMs": 1800000,
-          "workDays": 2,
-          "avgPerDayMs": 13500000,
-          "avgPerWeekMs": 27000000,
-          "monthlyOvertimeMs": -30600000,
+          "totalBreaksMs": 0,
+          "workDays": 1,
+          "avgPerDayMs": 28800000,
+          "avgPerWeekMs": 28800000,
+          "monthlyOvertimeMs": 0,
           "totalOvertimeMs": 0,
           "weeks": [
             {
               "weekNumber": 24,
               "totalWorkedMs": 28800000,
-              "netWorkedMs": 27000000
+              "netWorkedMs": 28800000
             }
           ],
           "days": [
@@ -966,7 +991,26 @@
             {
               "date": "2026-06-10T00:00:00+00:00",
               "workedMs": 0,
-              "netWorkedMs": -1800000
+              "netWorkedMs": 0
+            }
+          ]
+        },
+        "balance": {
+          "date": "2026-06-10",
+          "balanceMs": 1800000,
+          "referenceDayMs": 0,
+          "startDate": "2026-06-08",
+          "startBalanceMs": 1800000,
+          "correctionsMs": 0,
+          "openEntryDates": [
+            "2026-06-10"
+          ],
+          "months": [
+            {
+              "month": "2026-06",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": 1800000
             }
           ]
         }
@@ -1519,6 +1563,10 @@
           "breaks": []
         }
       ],
+      "ledger": {
+        "startDate": "2026-12-28",
+        "startMinutes": -45
+      },
       "expected": {
         "daily": {
           "targetMs": 28800000,
@@ -1593,6 +1641,29 @@
               "date": "2027-01-04T00:00:00+00:00",
               "workedMs": 28800000,
               "netWorkedMs": 28800000
+            }
+          ]
+        },
+        "balance": {
+          "date": "2027-01-01",
+          "balanceMs": -17100000,
+          "referenceDayMs": 0,
+          "startDate": "2026-12-28",
+          "startBalanceMs": -2700000,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2026-12",
+              "overtimeMs": -14400000,
+              "correctionsMs": 0,
+              "endBalanceMs": -17100000
+            },
+            {
+              "month": "2027-01",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": -17100000
             }
           ]
         }
@@ -1977,6 +2048,10 @@
           "breaks": []
         }
       ],
+      "ledger": {
+        "startDate": "2026-06-01",
+        "startMinutes": 0
+      },
       "expected": {
         "daily": {
           "targetMs": 20580000,
@@ -2041,6 +2116,23 @@
               "date": "2026-06-07T00:00:00+00:00",
               "workedMs": 10800000,
               "netWorkedMs": 10800000
+            }
+          ]
+        },
+        "balance": {
+          "date": "2026-06-07",
+          "balanceMs": -1560000,
+          "referenceDayMs": -9780000,
+          "startDate": "2026-06-01",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2026-06",
+              "overtimeMs": -1560000,
+              "correctionsMs": 0,
+              "endBalanceMs": -1560000
             }
           ]
         }
@@ -2421,6 +2513,10 @@
           "breaks": []
         }
       ],
+      "ledger": {
+        "startDate": "2026-06-01",
+        "startMinutes": 0
+      },
       "expected": {
         "daily": {
           "targetMs": 0,
@@ -2477,6 +2573,23 @@
               "netWorkedMs": 0
             }
           ]
+        },
+        "balance": {
+          "date": "2026-06-01",
+          "balanceMs": 28800000,
+          "referenceDayMs": 28800000,
+          "startDate": "2026-06-01",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2026-06",
+              "overtimeMs": 28800000,
+              "correctionsMs": 0,
+              "endBalanceMs": 28800000
+            }
+          ]
         }
       }
     },
@@ -2496,6 +2609,10 @@
       "storedOvertimeMs": 0,
       "referenceDate": "2026-06-10",
       "entries": [],
+      "ledger": {
+        "startDate": "2026-06-01",
+        "startMinutes": 90
+      },
       "expected": {
         "daily": {
           "targetMs": 28800000,
@@ -2524,6 +2641,23 @@
           "totalOvertimeMs": 0,
           "weeks": [],
           "days": []
+        },
+        "balance": {
+          "date": "2026-06-10",
+          "balanceMs": 5400000,
+          "referenceDayMs": 0,
+          "startDate": "2026-06-01",
+          "startBalanceMs": 5400000,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2026-06",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": 5400000
+            }
+          ]
         }
       }
     },
@@ -2750,6 +2884,10 @@
           "breaks": []
         }
       ],
+      "ledger": {
+        "startDate": "2026-06-22",
+        "startMinutes": 0
+      },
       "expected": {
         "daily": {
           "targetMs": 28800000,
@@ -2806,7 +2944,1444 @@
               "netWorkedMs": 28800000
             }
           ]
+        },
+        "balance": {
+          "date": "2026-06-28",
+          "balanceMs": 6300000,
+          "referenceDayMs": 2700000,
+          "startDate": "2026-06-22",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2026-06",
+              "overtimeMs": 6300000,
+              "correctionsMs": 0,
+              "endBalanceMs": 6300000
+            }
+          ]
         }
+      }
+    }
+  ],
+  "balanceCases": [
+    {
+      "name": "saldo-stichtag-mitten-im-monat",
+      "description": "Stichtag Mi 20.01.2027, Startwert +2 h; Einträge am 18./19.01. liegen vor dem Stichtag und zählen nicht.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-01-22",
+      "entries": [
+        {
+          "id": "2027-01-18",
+          "date": "2027-01-18T00:00:00Z",
+          "workStart": "2027-01-18T08:00:00Z",
+          "workEnd": "2027-01-18T18:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": [
+            {
+              "id": "b1",
+              "name": "Pause",
+              "isAutomatic": false,
+              "start": "2027-01-20T12:00:00Z",
+              "end": "2027-01-20T12:30:00Z"
+            }
+          ]
+        },
+        {
+          "id": "2027-01-21",
+          "date": "2027-01-21T00:00:00Z",
+          "workStart": "2027-01-21T08:00:00Z",
+          "workEnd": "2027-01-21T16:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-22",
+          "date": "2027-01-22T00:00:00Z",
+          "workStart": "2027-01-22T08:00:00Z",
+          "workEnd": "2027-01-22T15:30:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-20",
+        "startMinutes": 120
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-22",
+          "balanceMs": 7200000,
+          "referenceDayMs": -1800000,
+          "startDate": "2027-01-20",
+          "startBalanceMs": 7200000,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": 7200000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-offener-eintrag-am-bezugstag",
+      "description": "Offener Eintrag am Bezugstag (Start, kein Ende, abgeschlossene Pause, manuelle Überstunden) zählt nicht; referenceDayMs 0.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-01-20",
+      "entries": [
+        {
+          "id": "2027-01-18",
+          "date": "2027-01-18T00:00:00Z",
+          "workStart": "2027-01-18T08:00:00Z",
+          "workEnd": "2027-01-18T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T17:30:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": [
+            {
+              "id": "b1",
+              "name": "Pause",
+              "isAutomatic": false,
+              "start": "2027-01-19T12:00:00Z",
+              "end": "2027-01-19T12:30:00Z"
+            }
+          ]
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": null,
+          "type": "work",
+          "manualOvertimeMinutes": 15,
+          "breaks": [
+            {
+              "id": "b1",
+              "name": "Pause",
+              "isAutomatic": false,
+              "start": "2027-01-20T10:00:00Z",
+              "end": "2027-01-20T10:30:00Z"
+            }
+          ]
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-18",
+        "startMinutes": 0
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-20",
+          "balanceMs": 7200000,
+          "referenceDayMs": 0,
+          "startDate": "2027-01-18",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [
+            "2027-01-20"
+          ],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 7200000,
+              "correctionsMs": 0,
+              "endBalanceMs": 7200000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-offener-eintrag-am-vortag",
+      "description": "Offener Eintrag am Montag (über Mitternacht vergessen) zählt nicht und steht in openEntryDates; Dienstag abgeschlossen.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-01-19",
+      "entries": [
+        {
+          "id": "2027-01-18",
+          "date": "2027-01-18T00:00:00Z",
+          "workStart": "2027-01-18T08:00:00Z",
+          "workEnd": null,
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": [
+            {
+              "id": "b1",
+              "name": "Pause",
+              "isAutomatic": false,
+              "start": "2027-01-18T12:00:00Z",
+              "end": "2027-01-18T12:30:00Z"
+            }
+          ]
+        },
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-18",
+        "startMinutes": 0
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-19",
+          "balanceMs": 3600000,
+          "referenceDayMs": 3600000,
+          "startDate": "2027-01-18",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [
+            "2027-01-18"
+          ],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 3600000,
+              "correctionsMs": 0,
+              "endBalanceMs": 3600000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-zwei-abwesenheiten-am-selben-tag",
+      "description": "Zwei Einträge desselben Tags (Urlaub mit +10 min und Krank, gleiche id, nur rechnerisch möglich): der Tag zählt einmal, manuelle Überstunden beider Einträge zählen.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-01-21",
+      "entries": [
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": null,
+          "workEnd": null,
+          "type": "vacation",
+          "manualOvertimeMinutes": 10,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": null,
+          "workEnd": null,
+          "type": "sick",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-21",
+          "date": "2027-01-21T00:00:00Z",
+          "workStart": "2027-01-21T08:00:00Z",
+          "workEnd": "2027-01-21T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-18",
+        "startMinutes": 0
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-21",
+          "balanceMs": 4200000,
+          "referenceDayMs": 3600000,
+          "startDate": "2027-01-18",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 4200000,
+              "correctionsMs": 0,
+              "endBalanceMs": 4200000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-korrekturen",
+      "description": "Korrekturen vor dem Stichtag und nach dem Bezugstag zählen nicht; am Stichtag (+30 min) und am Bezugstag (−45 min, negativ) zählen.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-01-20",
+      "entries": [
+        {
+          "id": "2027-01-18",
+          "date": "2027-01-18T00:00:00Z",
+          "workStart": "2027-01-18T08:00:00Z",
+          "workEnd": "2027-01-18T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T16:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T16:15:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-18",
+        "startMinutes": 0,
+        "corrections": [
+          {
+            "id": "vor-stichtag",
+            "date": "2027-01-15",
+            "minutes": 600
+          },
+          {
+            "id": "am-stichtag",
+            "date": "2027-01-18",
+            "minutes": 30,
+            "note": "Abgleich Zeiterfassung"
+          },
+          {
+            "id": "am-bezugstag",
+            "date": "2027-01-20",
+            "minutes": -45
+          },
+          {
+            "id": "nach-bezugstag",
+            "date": "2027-01-21",
+            "minutes": 90
+          }
+        ]
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-20",
+          "balanceMs": 3600000,
+          "referenceDayMs": 900000,
+          "startDate": "2027-01-18",
+          "startBalanceMs": 0,
+          "correctionsMs": -900000,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 4500000,
+              "correctionsMs": -900000,
+              "endBalanceMs": 3600000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-monats-und-jahreswechsel",
+      "description": "Verlauf Dezember 2026 bis Februar 2027 (Startwert −30 min): Urlaub an Silvester, Neujahr als Feiertag, Korrektur im Januar.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-02-01",
+      "entries": [
+        {
+          "id": "2026-12-28",
+          "date": "2026-12-28T00:00:00Z",
+          "workStart": "2026-12-28T08:00:00Z",
+          "workEnd": "2026-12-28T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2026-12-29",
+          "date": "2026-12-29T00:00:00Z",
+          "workStart": "2026-12-29T08:00:00Z",
+          "workEnd": "2026-12-29T16:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2026-12-30",
+          "date": "2026-12-30T00:00:00Z",
+          "workStart": "2026-12-30T08:00:00Z",
+          "workEnd": "2026-12-30T15:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2026-12-31",
+          "date": "2026-12-31T00:00:00Z",
+          "workStart": null,
+          "workEnd": null,
+          "type": "vacation",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-01",
+          "date": "2027-01-01T00:00:00Z",
+          "workStart": null,
+          "workEnd": null,
+          "type": "holiday",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-04",
+          "date": "2027-01-04T00:00:00Z",
+          "workStart": "2027-01-04T08:00:00Z",
+          "workEnd": "2027-01-04T18:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-02-01",
+          "date": "2027-02-01T00:00:00Z",
+          "workStart": "2027-02-01T08:00:00Z",
+          "workEnd": "2027-02-01T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2026-12-28",
+        "startMinutes": -30,
+        "corrections": [
+          {
+            "id": "januar",
+            "date": "2027-01-15",
+            "minutes": 60
+          }
+        ]
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-02-01",
+          "balanceMs": 12600000,
+          "referenceDayMs": 3600000,
+          "startDate": "2026-12-28",
+          "startBalanceMs": -1800000,
+          "correctionsMs": 3600000,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2026-12",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": -1800000
+            },
+            {
+              "month": "2027-01",
+              "overtimeMs": 7200000,
+              "correctionsMs": 3600000,
+              "endBalanceMs": 9000000
+            },
+            {
+              "month": "2027-02",
+              "overtimeMs": 3600000,
+              "correctionsMs": 0,
+              "endBalanceMs": 12600000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-abwesenheit-mit-manuellen-ueberstunden",
+      "description": "Urlaub (+60 min manuell), Feiertag, Krank am Samstag (−15 min manuell): Abwesenheit ist neutral, nur die manuellen Überstunden zählen.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-01-23",
+      "entries": [
+        {
+          "id": "2027-01-18",
+          "date": "2027-01-18T00:00:00Z",
+          "workStart": null,
+          "workEnd": null,
+          "type": "vacation",
+          "manualOvertimeMinutes": 60,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": null,
+          "workEnd": null,
+          "type": "holiday",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-23",
+          "date": "2027-01-23T00:00:00Z",
+          "workStart": null,
+          "workEnd": null,
+          "type": "sick",
+          "manualOvertimeMinutes": -15,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-18",
+        "startMinutes": 0
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-23",
+          "balanceMs": 2700000,
+          "referenceDayMs": -900000,
+          "startDate": "2027-01-18",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 2700000,
+              "correctionsMs": 0,
+              "endBalanceMs": 2700000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-soll-aenderung",
+      "description": "Soll-Historie: bis Mi 20.01. 40 h Mo–Fr (8 h), ab Do 21.01. 30 h Mo–Do (450 min); der Freitag ist danach frei (alles Überstunden). Aktuelle Einstellungen = 30 h Mo–Do.",
+      "settings": {
+        "weeklyTargetHours": 30,
+        "workdays": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "referenceDate": "2027-01-22",
+      "entries": [
+        {
+          "id": "2027-01-18",
+          "date": "2027-01-18T00:00:00Z",
+          "workStart": "2027-01-18T08:00:00Z",
+          "workEnd": "2027-01-18T16:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T16:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-21",
+          "date": "2027-01-21T00:00:00Z",
+          "workStart": "2027-01-21T08:00:00Z",
+          "workEnd": "2027-01-21T16:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-22",
+          "date": "2027-01-22T00:00:00Z",
+          "workStart": "2027-01-22T08:00:00Z",
+          "workEnd": "2027-01-22T12:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-18",
+        "startMinutes": 0,
+        "targetHistory": [
+          {
+            "from": "2027-01-18",
+            "weeklyTargetHours": 40,
+            "workdays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "from": "2027-01-21",
+            "weeklyTargetHours": 30,
+            "workdays": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-22",
+          "balanceMs": 16200000,
+          "referenceDayMs": 14400000,
+          "startDate": "2027-01-18",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 16200000,
+              "correctionsMs": 0,
+              "endBalanceMs": 16200000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-arbeitstage-mo-so",
+      "description": "40 h an sieben Tagen (343 min): Arbeit Mo und Sa, Urlaub am Sonntag.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "referenceDate": "2027-01-24",
+      "entries": [
+        {
+          "id": "2027-01-18",
+          "date": "2027-01-18T00:00:00Z",
+          "workStart": "2027-01-18T08:00:00Z",
+          "workEnd": "2027-01-18T16:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-23",
+          "date": "2027-01-23T00:00:00Z",
+          "workStart": "2027-01-23T09:00:00Z",
+          "workEnd": "2027-01-23T14:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-24",
+          "date": "2027-01-24T00:00:00Z",
+          "workStart": null,
+          "workEnd": null,
+          "type": "vacation",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-18",
+        "startMinutes": 0
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-24",
+          "balanceMs": 5640000,
+          "referenceDayMs": 0,
+          "startDate": "2027-01-18",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 5640000,
+              "correctionsMs": 0,
+              "endBalanceMs": 5640000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-keine-arbeitstage",
+      "description": "Keine Arbeitstage: Tagessoll 0, Arbeit zählt ganz als Überstunden, Urlaub nur mit manuellen Überstunden (+5 min).",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": []
+      },
+      "referenceDate": "2027-01-21",
+      "entries": [
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T12:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-21",
+          "date": "2027-01-21T00:00:00Z",
+          "workStart": null,
+          "workEnd": null,
+          "type": "vacation",
+          "manualOvertimeMinutes": 5,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-18",
+        "startMinutes": 0
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-21",
+          "balanceMs": 14700000,
+          "referenceDayMs": 300000,
+          "startDate": "2027-01-18",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 14700000,
+              "correctionsMs": 0,
+              "endBalanceMs": 14700000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-leerer-zeitraum",
+      "description": "Keine Einträge, Startwert +45 min, Verlauf über zwei Monate.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-02-03",
+      "entries": [],
+      "ledger": {
+        "startDate": "2027-01-18",
+        "startMinutes": 45
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-02-03",
+          "balanceMs": 2700000,
+          "referenceDayMs": 0,
+          "startDate": "2027-01-18",
+          "startBalanceMs": 2700000,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": 2700000
+            },
+            {
+              "month": "2027-02",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": 2700000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-startwert-negativ",
+      "description": "Negativer Startwert (−754 min), ein Tag +1 h, ein Tag −1 h.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-01-21",
+      "entries": [
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-21",
+          "date": "2027-01-21T00:00:00Z",
+          "workStart": "2027-01-21T08:00:00Z",
+          "workEnd": "2027-01-21T15:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-20",
+        "startMinutes": -754
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-21",
+          "balanceMs": -45240000,
+          "referenceDayMs": -3600000,
+          "startDate": "2027-01-20",
+          "startBalanceMs": -45240000,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 0,
+              "correctionsMs": 0,
+              "endBalanceMs": -45240000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saldo-bezugstag-vor-stichtag",
+      "description": "Bezugstag vor dem Stichtag: Saldo = Startwert, keine Monate, Einträge und Korrekturen zählen nicht.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-01-19",
+      "entries": [
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-18",
+          "date": "2027-01-18T00:00:00Z",
+          "workStart": "2027-01-18T08:00:00Z",
+          "workEnd": null,
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-20",
+        "startMinutes": 60,
+        "corrections": [
+          {
+            "id": "k",
+            "date": "2027-01-20",
+            "minutes": 30
+          }
+        ]
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-19",
+          "balanceMs": 3600000,
+          "referenceDayMs": 0,
+          "startDate": "2027-01-20",
+          "startBalanceMs": 3600000,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": []
+        }
+      }
+    },
+    {
+      "name": "saldo-zeitzonen",
+      "description": "Tag aus der id, nie aus den Instants: Auckland-Tag (20.01., Start 19.01. 19:00 UTC), Los-Angeles-Tag (21.01., Ende 22.01. 01:30 UTC); der LA-Eintrag vom 19.01. (Instants am 20.01. UTC) liegt vor dem Stichtag.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "referenceDate": "2027-01-21",
+      "entries": [
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-20T02:00:00Z",
+          "workEnd": "2027-01-20T06:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-19T19:00:00Z",
+          "workEnd": "2027-01-20T04:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-21",
+          "date": "2027-01-21T00:00:00Z",
+          "workStart": "2027-01-21T16:00:00Z",
+          "workEnd": "2027-01-22T01:30:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "ledger": {
+        "startDate": "2027-01-20",
+        "startMinutes": 0
+      },
+      "expected": {
+        "balance": {
+          "date": "2027-01-21",
+          "balanceMs": 9000000,
+          "referenceDayMs": 5400000,
+          "startDate": "2027-01-20",
+          "startBalanceMs": 0,
+          "correctionsMs": 0,
+          "openEntryDates": [],
+          "months": [
+            {
+              "month": "2027-01",
+              "overtimeMs": 9000000,
+              "correctionsMs": 0,
+              "endBalanceMs": 9000000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "activation": [
+    {
+      "name": "activation",
+      "description": "Doppelzählung (R1): Umstellungstag abgeschlossen (+1 h) und danach gespeichert → Tagesanteil vom alten Saldo abziehen; der Saldo bleibt 754 min.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "activationDate": "2027-01-20",
+      "tz": "Europe/Berlin",
+      "legacyMinutes": 754,
+      "legacyLastUpdated": "2027-01-20T17:05:00Z",
+      "entries": [
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "expected": {
+        "startDate": "2027-01-20",
+        "startMinutes": 694,
+        "startAdjustmentMinutes": -60,
+        "referenceDayIncluded": true,
+        "balanceMs": 45240000
+      }
+    },
+    {
+      "name": "activation-gespeichert-vor-ende",
+      "description": "lastUpdated am Umstellungstag, aber vor workEnd: Tag nicht im alten Saldo, Startwert = alter Saldo; der Tag kommt dazu.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "activationDate": "2027-01-20",
+      "tz": "Europe/Berlin",
+      "legacyMinutes": 754,
+      "legacyLastUpdated": "2027-01-20T12:00:00Z",
+      "entries": [
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "expected": {
+        "startDate": "2027-01-20",
+        "startMinutes": 754,
+        "startAdjustmentMinutes": 0,
+        "referenceDayIncluded": false,
+        "balanceMs": 48840000
+      }
+    },
+    {
+      "name": "activation-gespeichert-am-vortag",
+      "description": "lastUpdated am Vortag: Startwert = alter Saldo.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "activationDate": "2027-01-20",
+      "tz": "Europe/Berlin",
+      "legacyMinutes": 754,
+      "legacyLastUpdated": "2027-01-19T18:00:00Z",
+      "entries": [
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "expected": {
+        "startDate": "2027-01-20",
+        "startMinutes": 754,
+        "startAdjustmentMinutes": 0,
+        "referenceDayIncluded": false,
+        "balanceMs": 48840000
+      }
+    },
+    {
+      "name": "activation-offener-tag",
+      "description": "Umstellungstag offen: zählt nicht, Startwert = alter Saldo, Saldo unverändert.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "activationDate": "2027-01-20",
+      "tz": "Europe/Berlin",
+      "legacyMinutes": 754,
+      "legacyLastUpdated": "2027-01-20T09:00:00Z",
+      "entries": [
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": null,
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "expected": {
+        "startDate": "2027-01-20",
+        "startMinutes": 754,
+        "startAdjustmentMinutes": 0,
+        "referenceDayIncluded": false,
+        "balanceMs": 45240000
+      }
+    },
+    {
+      "name": "activation-ohne-saldo-dokument",
+      "description": "Kein overtime/balance (neues Konto): Startwert 0.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "activationDate": "2027-01-20",
+      "tz": "Europe/Berlin",
+      "legacyMinutes": null,
+      "legacyLastUpdated": null,
+      "entries": [
+        {
+          "id": "2027-01-19",
+          "date": "2027-01-19T00:00:00Z",
+          "workStart": "2027-01-19T08:00:00Z",
+          "workEnd": "2027-01-19T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        },
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T17:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "expected": {
+        "startDate": "2027-01-20",
+        "startMinutes": 0,
+        "startAdjustmentMinutes": 0,
+        "referenceDayIncluded": false,
+        "balanceMs": 3600000
+      }
+    },
+    {
+      "name": "activation-zeitzone-los-angeles",
+      "description": "Arbeit 08–17 Uhr Los Angeles (16:00–01:00 UTC), lastUpdated 01:30 UTC am 21.01. = 17:30 Uhr am 20.01. in LA → im alten Saldo.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "activationDate": "2027-01-20",
+      "tz": "America/Los_Angeles",
+      "legacyMinutes": 100,
+      "legacyLastUpdated": "2027-01-21T01:30:00Z",
+      "entries": [
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T16:00:00Z",
+          "workEnd": "2027-01-21T01:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "expected": {
+        "startDate": "2027-01-20",
+        "startMinutes": 40,
+        "startAdjustmentMinutes": -60,
+        "referenceDayIncluded": true,
+        "balanceMs": 6000000
+      }
+    },
+    {
+      "name": "activation-zeitzone-berlin-gleicher-zeitpunkt",
+      "description": "Dieselben Daten wie in Los Angeles, Zone Berlin: lastUpdated liegt dort am 21.01. → nicht im alten Saldo.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "activationDate": "2027-01-20",
+      "tz": "Europe/Berlin",
+      "legacyMinutes": 100,
+      "legacyLastUpdated": "2027-01-21T01:30:00Z",
+      "entries": [
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T16:00:00Z",
+          "workEnd": "2027-01-21T01:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "expected": {
+        "startDate": "2027-01-20",
+        "startMinutes": 100,
+        "startAdjustmentMinutes": 0,
+        "referenceDayIncluded": false,
+        "balanceMs": 9600000
+      }
+    },
+    {
+      "name": "activation-zeitzone-auckland",
+      "description": "Arbeit 08–17 Uhr Auckland (19.01. 19:00 bis 20.01. 04:00 UTC, Abzug 30 min Pause), lastUpdated 04:10 UTC = 17:10 Uhr am 20.01. in Auckland.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "activationDate": "2027-01-20",
+      "tz": "Pacific/Auckland",
+      "legacyMinutes": 200,
+      "legacyLastUpdated": "2027-01-20T04:10:00Z",
+      "entries": [
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-19T19:00:00Z",
+          "workEnd": "2027-01-20T04:00:00Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": [
+            {
+              "id": "b1",
+              "name": "Pause",
+              "isAutomatic": true,
+              "start": "2027-01-19T23:00:00Z",
+              "end": "2027-01-19T23:30:00Z"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "startDate": "2027-01-20",
+        "startMinutes": 170,
+        "startAdjustmentMinutes": -30,
+        "referenceDayIncluded": true,
+        "balanceMs": 12000000
+      }
+    },
+    {
+      "name": "activation-sekunden-gerundet",
+      "description": "Ende 17:00:30 → Tag +60,5 min; 100 − 60,5 = 39,5 → kaufmännisch 40 min.",
+      "settings": {
+        "weeklyTargetHours": 40,
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "activationDate": "2027-01-20",
+      "tz": "Europe/Berlin",
+      "legacyMinutes": 100,
+      "legacyLastUpdated": "2027-01-20T18:00:00Z",
+      "entries": [
+        {
+          "id": "2027-01-20",
+          "date": "2027-01-20T00:00:00Z",
+          "workStart": "2027-01-20T08:00:00Z",
+          "workEnd": "2027-01-20T17:00:30Z",
+          "type": "work",
+          "manualOvertimeMinutes": null,
+          "breaks": []
+        }
+      ],
+      "expected": {
+        "startDate": "2027-01-20",
+        "startMinutes": 40,
+        "startAdjustmentMinutes": -60,
+        "referenceDayIncluded": true,
+        "balanceMs": 6030000
       }
     }
   ]

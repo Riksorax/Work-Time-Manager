@@ -8,6 +8,14 @@ import { YearlyLeaveReport } from '../../domain/models/leave.models';
 import { DailyStat, MonthlyReport, WeeklyReport } from '../../domain/models/reports.models';
 import { OvertimeForecast, TrendGranularity, TrendReport } from '../../domain/models/trend.models';
 import { YearlyComparison } from '../../domain/models/yearly-comparison.models';
+import { HomeOfficeReport } from '../../domain/models/home-office.models';
+import { InsightsReport } from '../../domain/models/insights.models';
+import {
+  OvertimeBalance,
+  OvertimeCorrectionEntry,
+  OvertimeCorrectionRequest,
+  OvertimeCorrectionResult,
+} from '../../domain/models/overtime-balance.models';
 import { calendarDateFromUtcMidnight, parseEntryId } from '../../shared/utils/entry-day.util';
 import {
   roundToMinute,
@@ -17,6 +25,15 @@ import {
 
 /** PUT-/settings-Body: wie `UserSettings`, `bundesland` zusätzlich `""` (= löschen). */
 export type SettingsPayload = Omit<UserSettings, 'bundesland'> & { bundesland: Bundesland | '' | null };
+
+/**
+ * PATCH-/settings-Body (#597): nur gesetzte Felder werden gemergt, `bundesland: ""` löscht. `effectiveDate` ist der lokale
+ * Bezugstag (`yyyy-MM-dd`) einer Soll-Änderung; das Backend prüft ihn, wertet ihn aber erst mit der Soll-Historie (#536) aus.
+ */
+export type SettingsPatchPayload = Partial<Omit<UserSettings, 'bundesland'>> & {
+  bundesland?: Bundesland | '';
+  effectiveDate?: string;
+};
 
 // ─── Backend-DTO-Formen (JSON, camelCase, ISO-8601-Daten, Zeiten in ms) ──────
 
@@ -41,6 +58,15 @@ interface BreakDto {
   end: string | null;
 }
 interface OvertimeDto { minutes: number; lastUpdated: string | null; }
+interface OvertimeBalanceDto {
+  mode: string; date: string; balanceMs: number; referenceDayMs: number;
+  startDate?: string | null; startBalanceMs?: number | null; correctionsMs?: number;
+  openEntryDates?: string[] | null;
+  months?: { month: string; overtimeMs: number; correctionsMs: number; endBalanceMs: number }[] | null;
+  lastUpdated?: string | null;
+}
+interface OvertimeCorrectionDto { id: string; date: string; amountMs: number; note?: string | null; createdAt?: string | null; }
+interface OvertimeCorrectionResultDto { correction: OvertimeCorrectionDto | null; balance: OvertimeBalanceDto; }
 interface ProfileDto { uid: string; isPremium: boolean; }
 interface WorkProfileDto { id: string; name: string; }
 interface DailyStatDto { targetMs: number; workedMs: number; overtimeMs: number; }
@@ -77,6 +103,33 @@ interface TrendReportDto {
 function calendarDayFromIso(value: string | null | undefined): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
+/** `OvertimeBalanceDto` → `OvertimeBalance` (#536): unbekannter Modus = legacy, fehlende Listen = `[]`. */
+function mapBalance(dto: OvertimeBalanceDto, date: string): OvertimeBalance {
+  return {
+    mode: dto.mode === 'ledger' ? 'ledger' : 'legacy',
+    date: dto.date ?? date,
+    balanceMs: dto.balanceMs ?? 0,
+    referenceDayMs: dto.referenceDayMs ?? 0,
+    startDate: dto.startDate ?? null,
+    startBalanceMs: dto.startBalanceMs ?? null,
+    correctionsMs: dto.correctionsMs ?? 0,
+    openEntryDates: dto.openEntryDates ?? [],
+    months: dto.months ?? [],
+    lastUpdated: dto.lastUpdated ? new Date(dto.lastUpdated) : null,
+  };
+}
+
+/** `OvertimeCorrectionDto` → `OvertimeCorrectionEntry` (#536, W4): fehlende Notiz = `null`. */
+function mapCorrection(dto: OvertimeCorrectionDto): OvertimeCorrectionEntry {
+  return {
+    id: dto.id,
+    date: dto.date,
+    amountMs: dto.amountMs,
+    note: dto.note ?? null,
+    createdAt: dto.createdAt ? new Date(dto.createdAt) : null,
+  };
 }
 
 function mapForecast(dto: OvertimeForecastDto | null | undefined): OvertimeForecast | null {
@@ -155,6 +208,54 @@ export class ApiClient {
     );
   }
 
+  /**
+   * Gleitzeit-Saldo (#536, Plan 1.3): `GET /overtime/balance?date=&tz=&profileId=`. `date` = lokaler Kalendertag des Clients
+   * (`yyyy-MM-dd`), `timeZone` = IANA-Zone (nur bei der Umstellung genutzt). Der Aufruf stellt ein berechtigtes Profil um
+   * (einzige Stelle). Unbekannter Modus gilt als `legacy`; fehlende Listen werden zu `[]`.
+   */
+  async getOvertimeBalance(date: string, timeZone: string, profileId?: string): Promise<OvertimeBalance> {
+    const params = (this._params(profileId) ?? new HttpParams()).set('date', date).set('tz', timeZone);
+    const dto = await firstValueFrom(this.http.get<OvertimeBalanceDto>(`${this.base}/overtime/balance`, { params }));
+    return mapBalance(dto, date);
+  }
+
+  /**
+   * Korrekturbuchungen (#536, W4): `GET /overtime/corrections?profileId=`, absteigend wie vom Backend geliefert. Ein nicht
+   * umgestelltes Profil antwortet 409 `ledger_inactive`; Fehler werden als `HttpErrorResponse` geworfen.
+   */
+  async getOvertimeCorrections(profileId?: string): Promise<OvertimeCorrectionEntry[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<OvertimeCorrectionDto[] | null>(`${this.base}/overtime/corrections`, { params: this._params(profileId) }),
+    );
+    return (dtos ?? []).map(mapCorrection);
+  }
+
+  /**
+   * Korrektur buchen (#536, W4): `POST /overtime/corrections`, Body nur mit gesetzten Feldern (`date`, genau eins von
+   * `amountMs`/`targetBalanceMs`, `note` nur mit Text). 201/200 → `{ correction, balance }` (`correction` `null` bei Differenz 0).
+   * Fehler (Problem-Details mit `code`/`field`) werden als `HttpErrorResponse` geworfen.
+   */
+  async addOvertimeCorrection(req: OvertimeCorrectionRequest, profileId?: string): Promise<OvertimeCorrectionResult> {
+    const body: Record<string, unknown> = { date: req.date };
+    if (req.amountMs !== undefined) body['amountMs'] = req.amountMs;
+    if (req.targetBalanceMs !== undefined) body['targetBalanceMs'] = req.targetBalanceMs;
+    if (req.note) body['note'] = req.note;
+    const dto = await firstValueFrom(
+      this.http.post<OvertimeCorrectionResultDto>(`${this.base}/overtime/corrections`, body, { params: this._params(profileId) }),
+    );
+    return {
+      correction: dto.correction ? mapCorrection(dto.correction) : null,
+      balance: mapBalance(dto.balance, req.date),
+    };
+  }
+
+  /** Korrektur löschen (#536, W4): `DELETE /overtime/corrections/{id}` → 204; 404 `not_found`, 409 `ledger_inactive`. */
+  async deleteOvertimeCorrection(id: string, profileId?: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(
+      `${this.base}/overtime/corrections/${encodeURIComponent(id)}`, { params: this._params(profileId) },
+    ));
+  }
+
   // ── Settings ──────────────────────────────────────────────────────────────
 
   async getSettings(profileId?: string): Promise<UserSettings> {
@@ -174,6 +275,17 @@ export class ApiClient {
     };
     return firstValueFrom(
       this.http.put<UserSettings>(`${this.base}/settings`, payload, { params: this._params(profileId) })
+        .pipe(map(() => void 0))
+    );
+  }
+
+  /**
+   * Teil-Update (#597): `PATCH /settings` mit genau den übergebenen Feldern, ohne vorheriges Lesen. Fehler (400 als
+   * Problem Details mit `code`) werden als `HttpErrorResponse` geworfen.
+   */
+  patchSettings(patch: SettingsPatchPayload, profileId?: string): Promise<void> {
+    return firstValueFrom(
+      this.http.patch<UserSettings>(`${this.base}/settings`, patch, { params: this._params(profileId) })
         .pipe(map(() => void 0))
     );
   }
@@ -227,8 +339,14 @@ export class ApiClient {
     );
   }
 
-  getMonthlyReport(year: number, month: number, profileId?: string): Observable<MonthlyReport> {
-    return this.http.get<MonthlyReportDto>(`${this.base}/reports/monthly/${year}/${month}`, { params: this._params(profileId) }).pipe(
+  /**
+   * `date` (#536, `yyyy-MM-dd`): lokaler Bezugstag für `totalOvertimeMs` eines umgestellten Profils (Saldo am Ende dieses
+   * Tags); ohne `date` nimmt das Backend heute in Europe/Berlin.
+   */
+  getMonthlyReport(year: number, month: number, profileId?: string, date?: string): Observable<MonthlyReport> {
+    let params = this._params(profileId);
+    if (date) params = (params ?? new HttpParams()).set('date', date);
+    return this.http.get<MonthlyReportDto>(`${this.base}/reports/monthly/${year}/${month}`, { params }).pipe(
       map(dto => ({
         month: calendarDateFromUtcMidnight(new Date(dto.month)),
         totalWorked: dto.totalWorkedMs,
@@ -311,6 +429,39 @@ export class ApiClient {
     let params = this._params(profileId) ?? new HttpParams();
     if (until) params = params.set('until', until);
     return this.http.get<YearlyComparison>(`${this.base}/reports/yearly-comparison/${year}`, { params });
+  }
+
+  /**
+   * Home-Office-Jahresauswertung (#537): `year` 2000–2100. Zählregel nur im Backend; fehlende Listen (älteres Backend)
+   * werden zu `[]`, ein fehlender Anteil zu `null`.
+   */
+  getHomeOfficeReport(year: number, profileId?: string): Observable<HomeOfficeReport> {
+    return this.http.get<HomeOfficeReport>(`${this.base}/reports/home-office/${year}`, { params: this._params(profileId) }).pipe(
+      map(dto => ({
+        ...dto,
+        homeOfficeRatio: dto.homeOfficeRatio ?? null,
+        months: dto.months ?? [],
+        homeOfficeDates: dto.homeOfficeDates ?? [],
+      })),
+    );
+  }
+
+  /**
+   * Arbeitszeit-Insights (#537): drei ganze Kalendermonate bis einschließlich des Monats von `date` (lokaler Kalendertag,
+   * das Backend nutzt keine Server-Uhr). `timeZone` (IANA, Pflicht) bestimmt die Startstunde der Heatmap. Fehlende Listen
+   * (älteres Backend) werden zu `[]`; `from`/`to` bleiben Kalendertage `yyyy-MM-dd` (nie über eine Zeitzone gelesen).
+   */
+  getInsightsReport(date: Date, timeZone: string, profileId?: string): Observable<InsightsReport> {
+    const params = (this._params(profileId) ?? new HttpParams()).set('tz', timeZone);
+    const url = `${this.base}/reports/insights/${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+    return this.http.get<InsightsReport>(url, { params }).pipe(
+      map(dto => ({
+        ...dto,
+        weekdayAverages: dto.weekdayAverages ?? [],
+        startTimeHeatmap: dto.startTimeHeatmap ?? [],
+        overtimeStreak: dto.overtimeStreak ?? { currentStreak: 0, longestStreak: 0, isWarning: false, warningThresholdDays: 5 },
+      })),
+    );
   }
 
   private _params(profileId?: string): HttpParams | undefined {

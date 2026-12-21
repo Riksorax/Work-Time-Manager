@@ -151,6 +151,15 @@ abstract class SettingsRepository {
 
   /// Speichert, ob das Dashboard den Home-Office-Schalter zeigt.
   Future<void> setShowHomeOfficeOnDashboard(bool value);
+
+  /// Wartet, bis die lokal geänderten Einstellungen beim Server gespeichert
+  /// sind (#597), höchstens [timeout]. Kehrt auch zurück, wenn das Speichern
+  /// scheitert (z. B. ohne Netz); wirft nie. Berichte rufen das vor dem
+  /// API-Aufruf, damit sie nicht mit dem alten Soll rechnen.
+  ///
+  /// `null`, wenn nichts aussteht (Gast, rein lokale Implementierungen,
+  /// alles gespeichert): der Aufrufer macht dann ohne Pause weiter.
+  Future<void>? whenSynced({Duration timeout = const Duration(seconds: 5)});
 }
 
 /// Standard für [SettingsRepository.getShowWorkLocationOnDashboard] (wie

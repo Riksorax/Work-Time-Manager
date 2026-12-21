@@ -9,10 +9,10 @@ import '../../core/providers/clock_provider.dart';
 import '../../core/providers/providers.dart'
     show
         activeWorkProfileIdProvider,
+        analyticsRepositoryProvider,
         apiClientProvider,
         pdfReportServiceProvider,
-        workProfilesProvider,
-        workRepositoryProvider;
+        workProfilesProvider;
 import '../../core/providers/subscription_provider.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/services/pdf_report_service.dart';
@@ -24,12 +24,12 @@ import '../../domain/entities/work_entry_extensions.dart';
 import '../../domain/utils/date_utils.dart';
 import '../../domain/utils/entry_day.dart';
 import '../../domain/utils/german_holidays.dart';
-import '../../domain/utils/home_office_stats.dart';
 import '../../domain/utils/iso_week.dart';
 import '../../domain/utils/open_entry_report_utils.dart';
 import '../../domain/utils/weekday_labels.dart';
 import '../../l10n/app_localizations.dart';
 import '../utils/holiday_name_localizer.dart';
+import '../utils/user_error_message.dart';
 import '../widgets/common/paywall_launcher.dart';
 import '../widgets/common/responsive_center.dart';
 import '../widgets/premium_blur_gate.dart';
@@ -43,7 +43,10 @@ import '../view_models/reports_view_model.dart';
 import '../view_models/settings_view_model.dart';
 import '../view_models/yearly_report_view_model.dart';
 import '../view_models/auth_view_model.dart';
+import '../widgets/common/error_snack_bar.dart';
 import '../widgets/common/load_failure_notice.dart';
+import '../widgets/common/offline_auto_reload.dart';
+import '../utils/offline_stand.dart';
 import '../widgets/common/loading_indicator.dart';
 import '../widgets/common/overtime_freshness_hint.dart';
 import '../widgets/common/sheet_insets.dart';
@@ -149,16 +152,31 @@ class _ReportsPageState extends ConsumerState<ReportsPage>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          DailyReportView(
-              onEntryTap: (entry) => _showEditWorkEntryModal(entry, context)),
-          const WeeklyReportView(),
-          const MonthlyReportView(),
-          const YearlyReportView(),
-          const InsightsView(),
-        ],
+      // Offline laden die Berichte von selbst neu (#580, Plan 4.4), solange
+      // die Seite sichtbar ist.
+      body: Consumer(
+        builder: (context, ref, child) {
+          final (failure, loading) = ref.watch(reportsViewModelProvider
+              .select((s) => (s.loadFailure, s.isLoading)));
+          return OfflineAutoReload(
+            offline: failure == ReportsLoadFailure.offline,
+            loading: loading,
+            reloadOnDayChange: true,
+            onReload: () => ref.read(reportsViewModelProvider.notifier).retry(),
+            child: child!,
+          );
+        },
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            DailyReportView(
+                onEntryTap: (entry) => _showEditWorkEntryModal(entry, context)),
+            const WeeklyReportView(),
+            const MonthlyReportView(),
+            const YearlyReportView(),
+            const InsightsView(),
+          ],
+        ),
       ),
     );
   }
@@ -306,6 +324,13 @@ class DailyReportView extends ConsumerWidget {
           ],
         );
 
+        // Ohne Netz aus dem Offline-Speicher (#580): Einträge nur lesen,
+        // Kennzahlen rechnet angemeldet nur das Backend („—“).
+        final readOnly = reportsState.showsCachedEntries;
+        Widget kpiValue(String text, {TextStyle? style}) => readOnly
+            ? UnknownOvertimeValue(style: style)
+            : Text(text, style: style);
+
         final dailyDetails = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -321,68 +346,69 @@ class DailyReportView extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(l10n.noDataForDay),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16.0),
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            width: 280,
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                final newEntry = WorkEntryEntity(
-                                  id: DateFormat('yyyy-MM-dd')
-                                      .format(selectedDay),
-                                  date: selectedDay,
-                                  workStart: null,
-                                  workEnd: null,
-                                  breaks: [],
-                                  isManuallyEntered: true,
-                                  description: null,
-                                  manualOvertime: null,
-                                );
-                                onEntryTap(newEntry);
-                              },
-                              icon: const Icon(Icons.add),
-                              label: Text(l10n.addEntryAction),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: 280,
-                            child: ElevatedButton.icon(
-                              onPressed: () async {
-                                if (reportsState.selectedDates.isNotEmpty) {
-                                  await _handleBatchQuickEntry(context, ref,
-                                      reportsState, reportsNotifier);
-                                } else {
-                                  await _handleQuickEntry(
-                                      context, ref, selectedDay);
-                                }
-                              },
-                              icon: const Icon(Icons.flash_on),
-                              label: reportsState.selectedDates.isNotEmpty
-                                  ? Text(l10n.quickEntryTitleBatch(
-                                      reportsState.selectedDates.length))
-                                  : Text(l10n.quickEntryButton),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .secondaryContainer,
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .onSecondaryContainer,
+                    if (!readOnly)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16.0),
+                        child: Column(
+                          children: [
+                            SizedBox(
+                              width: 280,
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  final newEntry = WorkEntryEntity(
+                                    id: DateFormat('yyyy-MM-dd')
+                                        .format(selectedDay),
+                                    date: selectedDay,
+                                    workStart: null,
+                                    workEnd: null,
+                                    breaks: [],
+                                    isManuallyEntered: true,
+                                    description: null,
+                                    manualOvertime: null,
+                                  );
+                                  onEntryTap(newEntry);
+                                },
+                                icon: const Icon(Icons.add),
+                                label: Text(l10n.addEntryAction),
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: 280,
+                              child: ElevatedButton.icon(
+                                onPressed: () async {
+                                  if (reportsState.selectedDates.isNotEmpty) {
+                                    await _handleBatchQuickEntry(context, ref,
+                                        reportsState, reportsNotifier);
+                                  } else {
+                                    await _handleQuickEntry(
+                                        context, ref, selectedDay);
+                                  }
+                                },
+                                icon: const Icon(Icons.flash_on),
+                                label: reportsState.selectedDates.isNotEmpty
+                                    ? Text(l10n.quickEntryTitleBatch(
+                                        reportsState.selectedDates.length))
+                                    : Text(l10n.quickEntryButton),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .secondaryContainer,
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .onSecondaryContainer,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
               )
             else ...[
               // Batch-Button auch wenn aktueller Tag bereits Einträge hat
-              if (reportsState.selectedDates.isNotEmpty)
+              if (!readOnly && reportsState.selectedDates.isNotEmpty)
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12.0),
@@ -422,7 +448,7 @@ class DailyReportView extends ConsumerWidget {
                                   : l10n.targetDayLabel,
                               style:
                                   const TextStyle(fontWeight: FontWeight.bold)),
-                          Text(
+                          kpiValue(
                             isExtraDay
                                 ? '-' // Deutliche Kennzeichnung: kein Tages-Soll
                                 : '${dailyTarget.inHours.toString().padLeft(2, '0')}:${dailyTarget.inMinutes.remainder(60).toString().padLeft(2, '0')}',
@@ -435,7 +461,7 @@ class DailyReportView extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(l10n.actualDayLabel),
-                          Text(
+                          kpiValue(
                             '${totalWorked.inHours.toString().padLeft(2, '0')}:${totalWorked.inMinutes.remainder(60).toString().padLeft(2, '0')}',
                           ),
                         ],
@@ -447,7 +473,7 @@ class DailyReportView extends ConsumerWidget {
                           Text(l10n.balanceDayLabel,
                               style:
                                   const TextStyle(fontWeight: FontWeight.bold)),
-                          Text(
+                          kpiValue(
                             _formatDuration(dayOvertime),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
@@ -498,20 +524,21 @@ class DailyReportView extends ConsumerWidget {
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                             ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit),
-                                  onPressed: () => onEntryTap(entry),
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.delete,
-                                      color: Colors.red.shade700),
-                                  onPressed: () =>
-                                      _confirmDelete(context, ref, entry),
-                                ),
-                              ],
-                            )
+                            if (!readOnly)
+                              Row(
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.edit),
+                                    onPressed: () => onEntryTap(entry),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(Icons.delete,
+                                        color: Colors.red.shade700),
+                                    onPressed: () =>
+                                        _confirmDelete(context, ref, entry),
+                                  ),
+                                ],
+                              )
                           ],
                         ),
                         if (!isSpecialType && displayEntry.isHomeOffice)
@@ -594,7 +621,7 @@ class DailyReportView extends ConsumerWidget {
                             padding: EdgeInsets.only(top: 8.0),
                             child: _IncompleteEntryHint(),
                           )
-                        else
+                        else if (!readOnly)
                           Padding(
                             padding: const EdgeInsets.only(top: 8.0),
                             child: Text(
@@ -620,9 +647,27 @@ class DailyReportView extends ConsumerWidget {
 
         // Ohne ladbare Einträge (#573): Kalender bleibt, statt Nullwerten
         // ein Hinweis mit „Erneut versuchen“.
-        final Widget detailsWidget =
-            reportsState.loadFailure == ReportsLoadFailure.none
-                ? dailyDetails
+        // Mit Offline-Speicher (#580): Hinweis mit Stand, darunter die
+        // gemerkten Einträge des Tages.
+        final cachedAt = readOnly ? reportsState.entriesFetchedAt : null;
+        final Widget detailsWidget = reportsState.loadFailure ==
+                ReportsLoadFailure.none
+            ? dailyDetails
+            : cachedAt != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      LoadFailureNotice(
+                        key: const ValueKey('reportsCachedNotice'),
+                        compact: true,
+                        offline: true,
+                        message: l10n.reportsOfflineCachedText(
+                            formatOfflineStand(context, cachedAt)),
+                        onRetry: () => reportsNotifier.retry(),
+                      ),
+                      dailyDetails,
+                    ],
+                  )
                 : _ReportsLoadFailureNotice(failure: reportsState.loadFailure);
 
         return ResponsiveCenter(
@@ -991,6 +1036,20 @@ void _navigateToMonth(WidgetRef ref, {required int year, required int month}) {
 
 final _pdfReportService = PdfReportService();
 
+/// Fehler eines PDF-Exports (#582): ins Log ohne Ausnahmetext (erwartbare
+/// Netzwerkfehler nur `logger.i`), dem Nutzer eine verständliche Meldung
+/// („Keine Verbindung …“ bzw. `pdfExportFailed`) statt des Fehlertexts.
+void _showPdfExportError(ScaffoldMessengerState messenger,
+    AppLocalizations l10n, String what, Object error, StackTrace stackTrace,
+    {required bool show}) {
+  logUserFacingError('[PDF-Export] $what fehlgeschlagen', error, stackTrace);
+  if (!show) return;
+  messenger.showSnackBar(
+    errorSnackBar(messenger.context,
+        userErrorMessage(l10n, error, general: l10n.pdfExportFailed)),
+  );
+}
+
 Future<void> _exportWeeklyReportPdf({
   required BuildContext context,
   required PdfReportService service,
@@ -1022,16 +1081,9 @@ Future<void> _exportWeeklyReportPdf({
       // Arbeitsorte der geladenen Einträge (#526), nur Anzeige.
       dailyLocations: dailyLocations,
     );
-  } catch (e) {
-    logger.e('[PDF-Export] Wochenbericht fehlgeschlagen: $e');
-    if (context.mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).pdfExportFailed('$e')),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+  } catch (e, st) {
+    _showPdfExportError(messenger, l10n, 'Wochenbericht', e, st,
+        show: context.mounted);
   }
 }
 
@@ -1065,16 +1117,9 @@ Future<void> _exportMonthlyReportPdf({
       // Arbeitsorte der geladenen Einträge (#526), nur Anzeige.
       dailyLocations: dailyLocations,
     );
-  } catch (e) {
-    logger.e('[PDF-Export] Monatsbericht fehlgeschlagen: $e');
-    if (context.mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).pdfExportFailed('$e')),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+  } catch (e, st) {
+    _showPdfExportError(messenger, l10n, 'Monatsbericht', e, st,
+        show: context.mounted);
   }
 }
 
@@ -1108,22 +1153,15 @@ Future<void> _exportYearlyReportPdf({
           ),
       ],
     );
-  } catch (e) {
-    logger.e('[PDF-Export] Jahresbericht fehlgeschlagen: $e');
-    if (context.mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).pdfExportFailed('$e')),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+  } catch (e, st) {
+    _showPdfExportError(messenger, l10n, 'Jahresbericht', e, st,
+        show: context.mounted);
   }
 }
 
 /// Exportiert die Home-Office-Auswertung eines Monats als PDF (siehe #282).
-/// Liest den Monat über das Repository des aktiven Profils; die Zählregel
-/// liegt in `calculateHomeOfficeStats`.
+/// Die Werte kommen aus `analyticsRepositoryProvider` (#537, #598) vom
+/// Backend (`months[]` und `homeOfficeDates` des Monats).
 Future<void> _exportHomeOfficeMonthPdf({
   required BuildContext context,
   required WidgetRef ref,
@@ -1132,37 +1170,29 @@ Future<void> _exportHomeOfficeMonthPdf({
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
   final locale = Localizations.localeOf(context).toString();
-  final repository = ref.read(workRepositoryProvider);
+  final repository = ref.read(analyticsRepositoryProvider);
+  final service = ref.read(pdfReportServiceProvider);
   try {
-    final entries =
-        await repository.getWorkEntriesForMonth(month.year, month.month);
-    final stats = calculateHomeOfficeStats(entries);
-    await _pdfReportService.exportHomeOfficeReport(
+    final result = await repository.homeOfficeMonth(month.year, month.month);
+    await service.exportHomeOfficeReport(
       l10n: l10n,
       locale: locale,
       periodLabel: DateFormat.yMMMM(locale).format(month),
       fileSuffix: DateFormat('yyyy-MM').format(month),
-      homeOfficeDays: stats.homeOfficeDays,
-      officeDays: stats.officeDays,
-      totalWorkDays: stats.totalDays,
-      ratio: stats.ratio,
-      homeOfficeDates: stats.homeOfficeDates,
+      homeOfficeDays: result.counts.homeOfficeDays,
+      officeDays: result.counts.officeDays,
+      totalWorkDays: result.counts.totalDays,
+      ratio: result.counts.ratio,
+      homeOfficeDates: result.dates,
     );
-  } catch (e) {
-    logger.e('[PDF-Export] Home-Office-Auswertung fehlgeschlagen: $e');
-    if (context.mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).pdfExportFailed('$e')),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+  } catch (e, st) {
+    _showPdfExportError(messenger, l10n, 'Home-Office-Auswertung', e, st,
+        show: context.mounted);
   }
 }
 
 /// Exportiert die Home-Office-Auswertung eines Jahres als PDF (siehe #282).
-/// Lädt die 12 Monate parallel.
+/// Ein Aufruf ans Backend (#537).
 Future<void> _exportHomeOfficeYearPdf({
   required BuildContext context,
   required WidgetRef ref,
@@ -1171,45 +1201,32 @@ Future<void> _exportHomeOfficeYearPdf({
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
   final locale = Localizations.localeOf(context).toString();
-  final repository = ref.read(workRepositoryProvider);
+  final repository = ref.read(analyticsRepositoryProvider);
+  final service = ref.read(pdfReportServiceProvider);
   try {
-    final entriesPerMonth = await Future.wait([
-      for (var m = 1; m <= 12; m++) repository.getWorkEntriesForMonth(year, m),
-    ]);
-    final total = calculateHomeOfficeStats([
-      for (final entries in entriesPerMonth) ...entries,
-    ]);
-    final perMonth = <(String, int, int, double?)>[];
-    for (var m = 1; m <= 12; m++) {
-      final stats = calculateHomeOfficeStats(entriesPerMonth[m - 1]);
-      perMonth.add((
-        DateFormat.MMMM(locale).format(DateTime(year, m)),
-        stats.homeOfficeDays,
-        stats.officeDays,
-        stats.ratio,
-      ));
-    }
-    await _pdfReportService.exportHomeOfficeReport(
+    final report = await repository.homeOfficeYear(year);
+    await service.exportHomeOfficeReport(
       l10n: l10n,
       locale: locale,
       periodLabel: '$year',
       fileSuffix: '$year',
-      homeOfficeDays: total.homeOfficeDays,
-      officeDays: total.officeDays,
-      totalWorkDays: total.totalDays,
-      ratio: total.ratio,
-      perMonth: perMonth,
+      homeOfficeDays: report.total.homeOfficeDays,
+      officeDays: report.total.officeDays,
+      totalWorkDays: report.total.totalDays,
+      ratio: report.total.ratio,
+      perMonth: [
+        for (var m = 1; m <= 12; m++)
+          (
+            DateFormat.MMMM(locale).format(DateTime(year, m)),
+            report.month(m).homeOfficeDays,
+            report.month(m).officeDays,
+            report.month(m).ratio,
+          ),
+      ],
     );
-  } catch (e) {
-    logger.e('[PDF-Export] Home-Office-Auswertung fehlgeschlagen: $e');
-    if (context.mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).pdfExportFailed('$e')),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+  } catch (e, st) {
+    _showPdfExportError(messenger, l10n, 'Home-Office-Auswertung', e, st,
+        show: context.mounted);
   }
 }
 
@@ -1242,22 +1259,9 @@ Future<void> _exportLeaveReportPdf({
       profileName: profileName,
     );
   } catch (e, st) {
-    if (isExpectedLoadFailure(e)) {
-      // Verbindungsabbruch/abgemeldet ist kein App-Fehler (#506, #522).
-      logger.i('[PDF-Export] Urlaubsauswertung nicht ladbar: ${errorLabel(e)}');
-    } else {
-      logger.e(
-          '[PDF-Export] Urlaubsauswertung fehlgeschlagen: ${errorLabel(e)}',
-          stackTrace: st);
-    }
-    if (context.mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).pdfExportFailed('$e')),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+    // Verbindungsabbruch/abgemeldet ist kein App-Fehler (#506, #522).
+    _showPdfExportError(messenger, l10n, 'Urlaubsauswertung', e, st,
+        show: context.mounted);
   }
 }
 
@@ -1952,14 +1956,13 @@ class InsightsView extends ConsumerStatefulWidget {
 class _InsightsViewState extends ConsumerState<InsightsView> {
   // Siehe _YearlyReportViewState: TabBarView baut alle Tabs sofort auf, der
   // Ladevorgang wird daher erst ausgelöst, wenn der Tab tatsächlich sichtbar
-  // wäre (eingeloggt + Premium).
-  bool _loadTriggered = false;
-
+  // wäre (eingeloggt + Premium). `ensureLoaded` lädt nur einmal je Aufbau des
+  // ViewModels; nach einem Login-/Profilwechsel (#537) fordert die sichtbare
+  // Ansicht so neu an.
   void _loadIfNeeded() {
-    if (_loadTriggered) return;
-    _loadTriggered = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(insightsViewModelProvider.notifier).loadInsights();
+      if (!mounted) return;
+      ref.read(insightsViewModelProvider.notifier).ensureLoaded();
     });
   }
 
@@ -2031,6 +2034,18 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
             const Padding(
               padding: EdgeInsets.all(24.0),
               child: LoadingIndicator(),
+            )
+          else if (insightsState.loadFailure != ReportsLoadFailure.none)
+            // Ladefehler (#537): Hinweis mit „Erneut versuchen“ statt leerer
+            // Werte, kein Offline-Ersatz.
+            LoadFailureNotice(
+              key: const ValueKey('insightsLoadFailure'),
+              offline: insightsState.loadFailure == ReportsLoadFailure.offline,
+              message: insightsState.loadFailure == ReportsLoadFailure.offline
+                  ? l10n.reportsOfflineText
+                  : l10n.reportsLoadErrorText,
+              onRetry: () =>
+                  ref.read(insightsViewModelProvider.notifier).retry(),
             )
           else if (insightsState.hasNoData)
             Padding(

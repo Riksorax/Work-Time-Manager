@@ -129,9 +129,23 @@ public static class ReportCalculator
 
         long worked = 0;
         long manualMs = 0;
+        var absenceCounted = false;
         foreach (var entry in dayEntries)
         {
-            worked += entry.Type != "work" ? target : NetWorkMs(entry);
+            if (entry.Type != "work")
+            {
+                // Mehrere Abwesenheiten am selben Tag zählen einmal (#536 F4).
+                if (!absenceCounted) worked += target;
+                absenceCounted = true;
+            }
+            else if (IsCountedWork(entry))
+            {
+                worked += NetWorkMs(entry);
+            }
+            else
+            {
+                continue; // ohne Start oder Ende: zählt nicht, auch keine manuellen Überstunden (#536 F4)
+            }
             manualMs += (entry.ManualOvertimeMinutes ?? 0) * 60_000L;
         }
 
@@ -464,9 +478,11 @@ public static class ReportCalculator
 
     /// <summary>
     /// Rechenregel der Berichte: Arbeit brutto (Start→Ende) und Pausen getrennt, Urlaub/Krank/Feiertag mit dem
-    /// Tagessoll; Soll = (Tage mit Arbeit mit Start an einem Vertrags-Wochentag ∪ jeder Tag mit Urlaub/Krank/Feiertag,
-    /// auch an einem freien Tag, #535) × Tagessoll, jeder Tag höchstens einmal; manuelle Überstunden zusätzlich.
-    /// Filtert nicht — der Aufrufer übergibt die Einträge des Zeitraums.
+    /// Tagessoll (je Tag einmal, auch bei mehreren Abwesenheitseinträgen); Soll = (Tage mit abgeschlossener Arbeit an einem
+    /// Vertrags-Wochentag ∪ jeder Tag mit Urlaub/Krank/Feiertag, auch an einem freien Tag, #535) × Tagessoll, jeder Tag
+    /// höchstens einmal; manuelle Überstunden zusätzlich. Arbeitseinträge ohne Start oder Ende zählen nicht (weder Ist, Soll,
+    /// Pausen noch manuelle Überstunden), ihr Tag steht mit 0 in der Tagesliste (#536 F4, gleiche Regel wie der Saldo in
+    /// <see cref="OvertimeBalanceCalculator"/>). Filtert nicht — der Aufrufer übergibt die Einträge des Zeitraums.
     /// </summary>
     private static PeriodTotals SumPeriod(IEnumerable<WorkEntryDto> entries, SettingsDto settings)
     {
@@ -482,22 +498,29 @@ public static class ReportCalculator
             var key = DatePart(entry.Date);
             long worked, breaks = 0;
 
+            long manual = (entry.ManualOvertimeMinutes ?? 0) * 60_000L;
             if (entry.Type != "work")
             {
-                worked = daily;
+                // Mehrere Abwesenheiten am selben Tag zählen einmal (#536 F4).
+                worked = absenceDays.Add(key) ? daily : 0;
                 workDays.Add(key);
-                absenceDays.Add(key);
             }
-            else
+            else if (IsCountedWork(entry))
             {
                 breaks = SumBreakMs(entry);
                 worked = GrossWorkMs(entry);
-                if (entry.WorkStart is not null) workDays.Add(key);
+                workDays.Add(key);
+            }
+            else
+            {
+                // Ohne Start oder Ende zählt der Eintrag nicht (#536 F4); der Tag steht mit 0 in der Liste.
+                worked = 0;
+                manual = 0;
             }
 
             totalWorked += worked;
             totalBreaks += breaks;
-            manualMs += (entry.ManualOvertimeMinutes ?? 0) * 60_000L;
+            manualMs += manual;
             dayMap[key] = dayMap.GetValueOrDefault(key) + worked;
             dayBreaks[key] = dayBreaks.GetValueOrDefault(key) + breaks;
         }
@@ -513,12 +536,16 @@ public static class ReportCalculator
     /// (#535). Rundung wie <c>roundMsToMinute</c> im Web: kaufmännisch, .5 von der Null weg. Ohne
     /// Arbeitstage ist das Soll 0 (keine Division durch null).
     /// </summary>
-    private static long DailyTargetMs(SettingsDto s)
+    internal static long DailyTargetMs(SettingsDto s)
     {
         if (s.Workdays.Count == 0) return 0;
         var minutes = s.WeeklyTargetHours * 3_600_000 / s.Workdays.Count / 60_000;
         return (long)Math.Round(minutes, MidpointRounding.AwayFromZero) * 60_000L;
     }
+
+    /// <summary>Arbeitseintrag mit Start und Ende; nur solche zählen in Berichten und Saldo (#536 F4).</summary>
+    private static bool IsCountedWork(WorkEntryDto entry) =>
+        entry.Type == "work" && entry.WorkStart is not null && entry.WorkEnd is not null;
 
     private static long SumBreakMs(WorkEntryDto entry) =>
         entry.Breaks.Where(b => b.End is not null)

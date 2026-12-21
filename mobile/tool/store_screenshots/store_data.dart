@@ -4,9 +4,10 @@
 // zum festen Stichtag [storeNow]. Alle Bilder lesen aus diesem einen
 // Datensatz: das Dashboard und die lokalen Berichte über das
 // In-Memory-Repository, die Backend-Antworten (Trend, Jahreswerte,
-// Jahresvergleich, Urlaubsbilanz) über [StoreApi], das sie mit der
+// Jahresvergleich, Urlaubsbilanz, Insights) über [StoreApi], das sie mit der
 // kanonischen Berichtsrechnung der App (`report_calculator.dart`, Port des
-// Backends) aus denselben Einträgen bildet. Keine echten Nutzerdaten.
+// Backends) aus denselben Einträgen bildet; die Insights sind feste Werte
+// (#598). Keine echten Nutzerdaten.
 
 import 'dart:math';
 
@@ -16,6 +17,7 @@ import 'package:flutter_work_time/data/models/trend_report_model.dart';
 import 'package:flutter_work_time/data/models/yearly_comparison_model.dart';
 import 'package:flutter_work_time/domain/entities/break_entity.dart';
 import 'package:flutter_work_time/domain/entities/bundesland.dart';
+import 'package:flutter_work_time/domain/entities/insights_report.dart';
 import 'package:flutter_work_time/domain/entities/trend_report.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/entities/yearly_comparison.dart';
@@ -447,5 +449,64 @@ class StoreApi extends Fake implements ApiClient {
       'vacationDaysRemaining': storeVacationDaysPerYear - taken,
       'sickDays': inYear.where((e) => e.type == WorkEntryType.sick).length,
     };
+  }
+
+  // ── Insights (#537) ────────────────────────────────────────────────────
+
+  /// Feste Werte (#598): die App rechnet Insights nicht mehr selbst. Sie
+  /// stammen 1:1 aus der früheren lokalen Rechnung (`calculateInsightsReport`,
+  /// paritätsgeprüft gegen das Backend) über genau diesen Datensatz zum Stichtag
+  /// [storeToday] (Fenster 01.09.–30.11.2026, 40 h Mo–Fr); de und en ergeben
+  /// dieselben Zahlen. Damit bleiben die Store-Bilder unverändert. Ändern sich
+  /// Datensatz oder Stichtag, die Werte über das Backend neu bestimmen.
+  @override
+  Future<InsightsReport> getInsightsReport(DateTime date, String timeZone,
+      {String? profileId}) async {
+    final window = insightsWindow(date);
+    return InsightsReport(
+      from: window.from,
+      to: window.to,
+      dailyTarget: const Duration(hours: 8),
+      weekdayAverages: const [
+        WeekdayAverage(
+            weekday: 1,
+            averageWorkDuration: Duration(microseconds: 29466666666),
+            deviationFromOverallAverage: Duration(microseconds: 613333333),
+            sampleCount: 9),
+        WeekdayAverage(
+            weekday: 2,
+            averageWorkDuration: Duration(microseconds: 28900000000),
+            deviationFromOverallAverage: Duration(microseconds: 46666667),
+            sampleCount: 9),
+        WeekdayAverage(
+            weekday: 3,
+            averageWorkDuration: Duration(microseconds: 29900000000),
+            deviationFromOverallAverage: Duration(microseconds: 1046666667),
+            sampleCount: 9),
+        WeekdayAverage(
+            weekday: 4,
+            averageWorkDuration: Duration(microseconds: 28433333333),
+            deviationFromOverallAverage: Duration(microseconds: -420000000),
+            sampleCount: 9),
+        WeekdayAverage(
+            weekday: 5,
+            averageWorkDuration: Duration(microseconds: 27566666666),
+            deviationFromOverallAverage: Duration(microseconds: -1286666667),
+            sampleCount: 9),
+      ],
+      burnoutStatus: const BurnoutStatus(
+          currentStreak: 2, longestStreak: 9, isWarning: false),
+      warningThresholdDays: 5,
+      heatmap: const [
+        StartTimeBucket(
+            startHour: 7,
+            averageOvertime: Duration(microseconds: -196551724),
+            sampleCount: 29),
+        StartTimeBucket(
+            startHour: 8,
+            averageOvertime: Duration(microseconds: 506250000),
+            sampleCount: 16),
+      ],
+    );
   }
 }

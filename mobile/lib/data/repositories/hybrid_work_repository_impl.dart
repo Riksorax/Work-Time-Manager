@@ -1,3 +1,4 @@
+import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/entities/work_entry_entity.dart';
 import '../../domain/repositories/work_repository.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
@@ -73,6 +74,18 @@ class HybridWorkRepositoryImpl implements WorkRepository {
   Future<void> deleteWorkEntry(String entryId) async {
     await _activeRepository.deleteWorkEntry(entryId);
   }
+
+  /// Herkunft der zuletzt gelesenen Einträge (#580), vom aktiven Repository
+  /// (angemeldet `CachingWorkRepository`, Gast immer `current`).
+  @override
+  OvertimeFreshness get entriesFreshness => isUsingFirebase
+      ? _firebaseRepository.entriesFreshness
+      : _localRepository.entriesFreshness;
+
+  @override
+  DateTime? get entriesFetchedAt => isUsingFirebase
+      ? _firebaseRepository.entriesFetchedAt
+      : _localRepository.entriesFetchedAt;
 
   /// Gibt true zurück, wenn Firebase verwendet wird
   bool get isUsingFirebase => _userId != null && _userId!.isNotEmpty;

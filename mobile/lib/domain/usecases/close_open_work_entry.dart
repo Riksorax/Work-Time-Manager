@@ -1,6 +1,7 @@
 import 'package:flutter_work_time/core/utils/logger.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 
+import '../entities/overtime_balance.dart';
 import '../entities/work_entry_entity.dart';
 import '../repositories/overtime_repository.dart';
 import '../repositories/work_repository.dart';
@@ -45,6 +46,11 @@ enum CloseOpenEntryResult {
 /// Backend es bei jedem Saldo-Write, daher `keepLastUpdated: true` (Backend ab
 /// #408; eine ältere API ignoriert das Feld und setzt es weiterhin, #406).
 ///
+/// Saldo-Modus `ledger` (#536, Plan 2.3): kein Saldo-Write und kein
+/// Rück-Delta, nur der Eintrag; das Backend zählt den Tag, sobald er beendet
+/// ist (das Dashboard lädt danach über `reloadAfterRetroClose` neu). Der Modus
+/// ist der zuletzt bekannte des Repositorys, sonst ein Abruf zu heute.
+///
 /// Alle Zugriffe laufen über die Repositories des Konstruktors, also im
 /// Profil, in dem der Use Case gebaut wurde.
 class CloseOpenWorkEntry {
@@ -87,6 +93,11 @@ class CloseOpenWorkEntry {
       );
       closed = BreakCalculatorService.calculateAndApplyBreaks(closed);
 
+      if (await _mode() == OvertimeMode.ledger) {
+        await _workRepository.saveWorkEntry(closed);
+        return CloseOpenEntryResult.closed;
+      }
+
       final net = workEnd.difference(closed.workStart!) - closed.totalBreakTime;
       final storedOvertime = await _overtimeRepository.ensureOvertimeLoaded();
       // Manuelle Überstunden zählen mit (#538, wie Web `retroDeltaMs`).
@@ -125,6 +136,15 @@ class CloseOpenWorkEntry {
       logger.e('[OpenEntries] Saldo-Rollback fehlgeschlagen (${e.runtimeType})',
           stackTrace: st);
     }
+  }
+
+  Future<OvertimeMode> _mode() async {
+    final known = _overtimeRepository.knownMode;
+    if (known != null) return known;
+    final now = _clock();
+    return (await _overtimeRepository
+            .loadBalance(DateTime(now.year, now.month, now.day)))
+        .mode;
   }
 
   bool _isValidEnd(WorkEntryEntity entry, DateTime workEnd) =>

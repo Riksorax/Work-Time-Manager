@@ -7,6 +7,7 @@ import 'package:flutter_work_time/core/providers/providers.dart';
 import 'package:flutter_work_time/core/providers/settings_sync_provider.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/domain/entities/bundesland.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
 import 'package:flutter_work_time/domain/entities/overtime_freshness.dart';
 import 'package:flutter_work_time/domain/repositories/overtime_repository.dart';
 import 'package:flutter_work_time/domain/repositories/settings_repository.dart';
@@ -38,6 +39,11 @@ void main() {
     when(overtime.ensureOvertimeLoaded())
         .thenAnswer((_) async => Duration.zero);
     when(overtime.ensureLastUpdateLoaded()).thenAnswer((_) async => null);
+    when(overtime.loadBalance(any)).thenAnswer((inv) async =>
+        OvertimeBalance.legacy(
+            date: inv.positionalArguments.first as DateTime,
+            balance: Duration.zero));
+    when(overtime.knownMode).thenReturn(null);
     when(overtime.overtimeFreshness).thenReturn(OvertimeFreshness.current);
     when(settings.getTargetWeeklyHours()).thenReturn(40);
     when(settings.getWorkdays()).thenReturn([1, 2, 3, 4, 5]);
@@ -78,8 +84,8 @@ void main() {
   test(
       'Laden ohne angemeldeten Nutzer (beim Abmelden): kein Fehlerzustand, '
       'lokale Einstellungen mit unbekanntem Saldo (#573)', () async {
-    when(overtime.ensureOvertimeLoaded())
-        .thenThrow(const NotSignedInException('getOvertime'));
+    when(overtime.loadBalance(any))
+        .thenThrow(const NotSignedInException('getOvertimeBalance'));
 
     await init();
 
@@ -91,8 +97,8 @@ void main() {
   });
 
   test('anderer Ladefehler bleibt ein Fehlerzustand', () async {
-    when(overtime.ensureOvertimeLoaded())
-        .thenThrow(const ApiException('getOvertime', 503));
+    when(overtime.loadBalance(any))
+        .thenThrow(const ApiException('getOvertimeBalance', 503));
 
     await init();
 

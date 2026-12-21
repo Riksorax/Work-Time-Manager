@@ -6,6 +6,7 @@ import { SettingsService } from '../../core/services/settings';
 import { AuthService } from '../../core/auth/auth';
 import { toDateKey } from '../utils/german-holidays.util';
 import { DEFAULT_SETTINGS, UserSettings, WorkEntry, WorkEntryType } from '../models';
+import { withLegacyBalance } from './overtime-balance-fake';
 
 /**
  * Test-Welt für das Dashboard (#426): zwei Arbeitszeit-Profile (`WORLD_A` = Standard, `WORLD_B`), alle Zugriffe der
@@ -217,7 +218,7 @@ export function dashboardWorldProviders(
         world.reads.push({ kind, pid: id });
         return id;
       };
-      return {
+      return withLegacyBalance({
         getOvertime: async (pid?: string) => {
           world.calls.getOvertime++;
           const id = readId('overtime', pid);
@@ -242,7 +243,7 @@ export function dashboardWorldProviders(
           world.log.push(`lastUpdate:${resolved}`);
           await world.gate('saveLastUpdate', () => { world.data[resolved].lastUpdate = date; });
         },
-      };
+      });
     } },
     { provide: SettingsService, useFactory: () => {
       const p = profile();

@@ -9,7 +9,10 @@ import 'package:flutter_work_time/data/datasources/remote/api_client.dart';
 import 'package:flutter_work_time/data/models/work_entry_model.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 
+import 'package:logger/logger.dart';
+
 import '../../../support/fake_signed_in_auth.dart';
+import '../../../support/reported_logs.dart';
 
 /// Zeichnet den letzten Request auf, statt echte HTTP-Aufrufe zu machen.
 class _RecordingHttpClient extends Fake implements http.Client {
@@ -31,6 +34,17 @@ class _RecordingHttpClient extends Fake implements http.Client {
     return nextResponse;
   }
 
+  String? lastMethod;
+
+  @override
+  Future<http.Response> patch(Uri url,
+      {Map<String, String>? headers, Object? body, Encoding? encoding}) async {
+    lastMethod = 'PATCH';
+    lastUri = url;
+    lastBody = body;
+    return nextResponse;
+  }
+
   @override
   Future<http.Response> delete(Uri url,
       {Map<String, String>? headers, Object? body, Encoding? encoding}) async {
@@ -40,6 +54,9 @@ class _RecordingHttpClient extends Fake implements http.Client {
 }
 
 void main() {
+  final logs = <LogEvent>[];
+  captureLogs(logs);
+
   late _RecordingHttpClient http_;
   late FakeSignedInAuth auth;
   late ApiClient api;
@@ -214,6 +231,71 @@ void main() {
       http_.nextResponse = http.Response('', 204);
       await api.putSettings({}, profileId: 'p1');
       expect(http_.lastUri!.queryParameters, {'profileId': 'p1'});
+    });
+  });
+
+  group('ApiClient — patchSettings (#597)', () {
+    Map<String, dynamic> body() =>
+        jsonDecode(http_.lastBody! as String) as Map<String, dynamic>;
+
+    test('PATCH mit nur den Feldern, Antwort = Einstellungen nach dem Merge',
+        () async {
+      http_.nextResponse =
+          http.Response('{"weeklyTargetHours":35,"workdays":[1,2,3]}', 200);
+      final result = await api.patchSettings({'vacationDaysPerYear': 25});
+      expect(http_.lastMethod, 'PATCH');
+      expect(http_.lastUri!.path, '/api/settings');
+      expect(http_.lastUri!.queryParameters, isEmpty);
+      expect(body(), {'vacationDaysPerYear': 25});
+      expect(result['weeklyTargetHours'], 35);
+    });
+
+    test('effectiveDate als lokaler Kalendertag yyyy-MM-dd', () async {
+      http_.nextResponse = http.Response('{}', 200);
+      await api.patchSettings({'weeklyTargetHours': 30},
+          effectiveDate: DateTime(2026, 3, 2, 23, 59));
+      expect(body(), {'weeklyTargetHours': 30, 'effectiveDate': '2026-03-02'});
+    });
+
+    test('Zusatzprofil: profileId als Query', () async {
+      http_.nextResponse = http.Response('{}', 200);
+      await api.patchSettings({
+        'workdays': [1]
+      }, profileId: 'p1');
+      expect(http_.lastUri!.queryParameters, {'profileId': 'p1'});
+      await api.patchSettings({
+        'workdays': [1]
+      }, profileId: 'default');
+      expect(http_.lastUri!.queryParameters, isEmpty);
+    });
+
+    test('400: ApiException mit code und field, nichts an Crashlytics',
+        () async {
+      http_.nextResponse = http.Response(
+          '{"title":"x","code":"invalid_value","field":"weeklyTargetHours",'
+          '"detail":"geheim 999"}',
+          400);
+      await expectLater(
+        api.patchSettings({'weeklyTargetHours': 999}),
+        throwsA(isA<ApiException>()
+            .having((e) => e.statusCode, 'statusCode', 400)
+            .having((e) => e.code, 'code', 'invalid_value')
+            .having((e) => e.field, 'field', 'weeklyTargetHours')),
+      );
+      expect(reported(logs, 'patchSettings'), isEmpty);
+      expect(logs.map((e) => '${e.message}').join(), isNot(contains('999')));
+    });
+
+    test('500 ohne JSON: ApiException ohne code', () async {
+      http_.nextResponse = http.Response('kaputt', 500);
+      await expectLater(
+        api.patchSettings({
+          'workdays': [1]
+        }),
+        throwsA(isA<ApiException>()
+            .having((e) => e.statusCode, 'statusCode', 500)
+            .having((e) => e.code, 'code', isNull)),
+      );
     });
   });
 

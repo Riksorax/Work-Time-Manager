@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 import 'package:flutter_work_time/domain/entities/weekly_reflection_entity.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart';
 
 import '../../models/work_entry_model.dart';
 import 'api_client.dart';
@@ -95,20 +97,56 @@ class ApiDataSource implements FirestoreDataSource {
     // Beenden, #385/#406).
   }
 
-  // ── Settings → immer über die Backend-API (Read-Modify-Write, alle Profile) ─
+  @override
+  Future<OvertimeBalance> getOvertimeBalance(
+          String userId, DateTime date, String timeZone,
+          {String? profileId}) =>
+      _api.getOvertimeBalance(date, timeZone, profileId: profileId);
+
+  @override
+  Future<List<OvertimeCorrection>> getOvertimeCorrections(String userId,
+          {String? profileId}) =>
+      _api.getOvertimeCorrections(profileId: profileId);
+
+  @override
+  Future<OvertimeCorrectionResult> addOvertimeCorrection(String userId,
+          {required DateTime date,
+          required Duration targetBalance,
+          String? note,
+          String? profileId}) =>
+      _api.addOvertimeCorrection(
+          date: date,
+          targetBalance: targetBalance,
+          note: note,
+          profileId: profileId);
+
+  @override
+  Future<void> deleteOvertimeCorrection(String userId, String id,
+          {String? profileId}) =>
+      _api.deleteOvertimeCorrection(id, profileId: profileId);
+
+  // ── Settings → immer über die Backend-API (Teil-Update, alle Profile) ────
 
   @override
   Future<Map<String, dynamic>?> getSettings(String userId,
           {String? profileId}) =>
       _api.getSettings(profileId: profileId);
 
+  /// Seit #597 ein Teil-Update (`PATCH`) statt Lesen-Ändern-Schreiben
+  /// (GET + PUT): zwei schnelle Änderungen verschiedener Felder können sich
+  /// so nicht mehr überholen.
   @override
   Future<void> saveSettings(String userId, Map<String, dynamic> settings,
       {String? profileId}) async {
-    final current =
-        await _api.getSettings(profileId: profileId) ?? <String, dynamic>{};
-    await _api.putSettings({...current, ...settings}, profileId: profileId);
+    await _api.patchSettings(settings, profileId: profileId);
   }
+
+  @override
+  Future<Map<String, dynamic>?> patchSettings(
+          String userId, Map<String, dynamic> fields,
+          {String? profileId, DateTime? effectiveDate}) =>
+      _api.patchSettings(fields,
+          profileId: profileId, effectiveDate: effectiveDate);
 
   // ── Weekly Reflection → an Firestore-DataSource delegiert (kein Backend-
   //    Endpoint, siehe #137) ─────────────────────────────────────────────────

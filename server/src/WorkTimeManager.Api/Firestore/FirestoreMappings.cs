@@ -122,6 +122,164 @@ internal static class FirestoreMappings
         LastUpdated = doc.LastUpdated?.ToDateTimeOffset(),
     };
 
+    // ── Overtime-Ledger (#536) ──────────────────────────────────────────────
+
+    private const long MinuteMs = 60_000L;
+
+    /// <summary>Kalendertag <c>yyyy-MM-dd</c> (Format der Leitung und des Ledgers).</summary>
+    public static string DayString(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>Liest einen Kalendertag <c>yyyy-MM-dd</c>; sonst <c>null</c>.</summary>
+    public static DateOnly? ParseDay(string? value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? day
+            : null;
+
+    /// <summary>
+    /// Fachliche Felder des Ledgers für <see cref="Domain.OvertimeBalanceCalculator"/>. Korrekturen und Soll-Einträge mit
+    /// ungültigem Tag werden übersprungen (das Backend schreibt sie nie so). Ungültiger Stichtag: Ausnahme.
+    /// </summary>
+    public static Domain.OvertimeLedger ToDomain(OvertimeLedgerDocument doc)
+    {
+        var start = ParseDay(doc.StartDate)
+            ?? throw new InvalidOperationException($"overtime/ledger: ungültiger startDate '{doc.StartDate}'.");
+        var corrections = (doc.Corrections ?? new())
+            .Where(kvp => kvp.Value is not null && ParseDay(kvp.Value.Date) is not null)
+            .Select(kvp => new Domain.OvertimeCorrection(
+                kvp.Key, ParseDay(kvp.Value.Date)!.Value, kvp.Value.Minutes * MinuteMs, kvp.Value.Note))
+            .ToList();
+        return new Domain.OvertimeLedger(start, doc.StartMinutes * MinuteMs, corrections, ToDomain(doc.TargetHistory));
+    }
+
+    /// <summary>Soll-Historie aus dem Dokument (ungültige Einträge übersprungen), aufsteigend nach Tag.</summary>
+    public static IReadOnlyList<Domain.TargetPeriod> ToDomain(IEnumerable<TargetPeriodData>? history) =>
+        (history ?? Enumerable.Empty<TargetPeriodData>())
+            .Where(p => p is not null && ParseDay(p.From) is not null)
+            .Select(p => new Domain.TargetPeriod(
+                ParseDay(p.From)!.Value, p.WeeklyTargetHours, (IReadOnlyList<int>?)p.Workdays ?? Array.Empty<int>()))
+            .OrderBy(p => p.From)
+            .ToList();
+
+    /// <summary>Soll-Historie als Firestore-Liste (<c>overtime/ledger.targetHistory</c>).</summary>
+    public static List<TargetPeriodData> ToDocument(IEnumerable<Domain.TargetPeriod> history) =>
+        history.OrderBy(p => p.From)
+            .Select(p => new TargetPeriodData
+            {
+                From = DayString(p.From),
+                WeeklyTargetHours = p.WeeklyTargetHours,
+                Workdays = p.Workdays.ToList(),
+            })
+            .ToList();
+
+    /// <summary>
+    /// Neues Ledger bei der Umstellung (Plan 2.4): Startwert und Stichtag aus <paramref name="activation"/>, alter Saldo
+    /// als Nachweis, erster Eintrag der Soll-Historie = <paramref name="settings"/> ab dem Stichtag, keine Korrekturen.
+    /// </summary>
+    public static OvertimeLedgerDocument ToLedgerDocument(
+        Domain.OvertimeActivation activation, OvertimeDto legacy, SettingsDto settings, string source,
+        DateTimeOffset activatedAt) => new()
+    {
+        Version = OvertimeLedgerDocument.CurrentVersion,
+        StartDate = DayString(activation.StartDate),
+        StartMinutes = activation.StartMinutes,
+        ActivatedAt = Timestamp.FromDateTimeOffset(activatedAt.ToUniversalTime()),
+        LegacyMinutes = legacy.Minutes,
+        LegacyLastUpdated = ToTimestamp(legacy.LastUpdated),
+        StartAdjustmentMinutes = activation.StartAdjustmentMinutes,
+        Source = source,
+        Corrections = new(),
+        TargetHistory = ToDocument(
+            [new Domain.TargetPeriod(activation.StartDate, settings.WeeklyTargetHours, settings.Workdays.Order().ToList())]),
+    };
+
+    /// <summary>
+    /// Korrekturen für <c>GET /api/overtime/corrections</c>: absteigend nach <c>date</c>, dann <c>createdAt</c>, dann ID
+    /// (stabil). Einträge mit ungültigem Tag werden wie in <see cref="ToDomain(OvertimeLedgerDocument)"/> übersprungen.
+    /// </summary>
+    public static IReadOnlyList<OvertimeCorrectionDto> ToCorrectionDtos(OvertimeLedgerDocument doc) =>
+        (doc.Corrections ?? new())
+            .Where(kvp => kvp.Value is not null && ParseDay(kvp.Value.Date) is not null)
+            .Select(kvp => ToDto(kvp.Key, kvp.Value))
+            .OrderByDescending(c => c.Date, StringComparer.Ordinal)
+            .ThenByDescending(c => c.CreatedAt)
+            .ThenBy(c => c.Id, StringComparer.Ordinal)
+            .ToList();
+
+    public static OvertimeCorrectionDto ToDto(string id, OvertimeCorrectionData data) =>
+        new(id, data.Date, data.Minutes * MinuteMs, data.Note, data.CreatedAt.ToDateTimeOffset());
+
+    /// <summary>Neue Korrektur (<paramref name="amountMs"/> ganze Minuten, vom Aufrufer geprüft).</summary>
+    public static OvertimeCorrectionData ToCorrectionData(
+        DateOnly date, long amountMs, string? note, DateTimeOffset createdAt) => new()
+    {
+        Date = DayString(date),
+        Minutes = checked((int)(amountMs / MinuteMs)),
+        Note = note,
+        CreatedAt = Timestamp.FromDateTimeOffset(createdAt.ToUniversalTime()),
+    };
+
+    /// <summary>Antwort von <c>GET /api/overtime/balance</c> im Modus <c>ledger</c>.</summary>
+    public static OvertimeBalanceDto ToDto(Domain.OvertimeBalanceResult result) => new()
+    {
+        Mode = OvertimeBalanceDto.ModeLedger,
+        Date = DayString(result.Date),
+        BalanceMs = result.BalanceMs,
+        ReferenceDayMs = result.ReferenceDayMs,
+        StartDate = DayString(result.StartDate),
+        StartBalanceMs = result.StartBalanceMs,
+        CorrectionsMs = result.CorrectionsMs,
+        OpenEntryDates = result.OpenEntryDates.Select(DayString).ToList(),
+        Months = result.Months
+            .Select(m => new OvertimeBalanceMonthDto(m.Month, m.OvertimeMs, m.CorrectionsMs, m.EndBalanceMs))
+            .ToList(),
+        LastUpdated = null,
+    };
+
+    /// <summary>Antwort von <c>GET /api/overtime/balance</c> im Modus <c>legacy</c> (gespeicherter Saldo).</summary>
+    public static OvertimeBalanceDto ToLegacyBalanceDto(OvertimeDto legacy, DateOnly date) => new()
+    {
+        Mode = OvertimeBalanceDto.ModeLegacy,
+        Date = DayString(date),
+        BalanceMs = legacy.Minutes * MinuteMs,
+        ReferenceDayMs = 0,
+        StartDate = null,
+        StartBalanceMs = null,
+        CorrectionsMs = 0,
+        LastUpdated = legacy.LastUpdated,
+    };
+
+    /// <summary>
+    /// <c>GET /api/overtime</c> nach der Umstellung (Plan 1.3, F9): Saldo kaufmännisch auf Minuten, <c>lastUpdated</c> =
+    /// spätestes <c>workEnd</c> der gezählten Arbeitseinträge, sonst der Zeitpunkt der Umstellung.
+    /// </summary>
+    public static OvertimeDto ToOvertimeDto(Domain.OvertimeBalanceResult result, DateTimeOffset activatedAt) => new()
+    {
+        Minutes = (int)Math.Round((decimal)result.BalanceMs / MinuteMs, MidpointRounding.AwayFromZero),
+        LastUpdated = result.LastCountedWorkEnd ?? activatedAt,
+    };
+
+    /// <summary>
+    /// Steuerdokument <c>server_config/overtime_ledger</c> (Plan 0.1) aus den Rohfeldern. Fehlt es (<c>null</c>), gilt
+    /// <see cref="Domain.OvertimeLedgerConfig.Disabled"/>. <c>enabled</c> zählt nur als Bool <c>true</c>; <c>testerUids</c>
+    /// nur als Liste (Nicht-Strings und leere Einträge werden ignoriert); <c>activeFrom</c> nur als <c>yyyy-MM-dd</c>
+    /// (sonst, auch als Timestamp, nicht gesetzt: niemand stellt über den Stichtag um).
+    /// </summary>
+    public static Domain.OvertimeLedgerConfig ToOvertimeLedgerConfig(IDictionary<string, object>? fields)
+    {
+        if (fields is null) return Domain.OvertimeLedgerConfig.Disabled;
+        var enabled = fields.TryGetValue("enabled", out var e) && e is true;
+        var testers = new HashSet<string>(StringComparer.Ordinal);
+        if (fields.TryGetValue("testerUids", out var t) && t is System.Collections.IEnumerable list && t is not string)
+        {
+            foreach (var item in list)
+            {
+                if (item is string uid && uid.Trim().Length > 0) testers.Add(uid.Trim());
+            }
+        }
+        var activeFrom = fields.TryGetValue("activeFrom", out var a) && a is string s ? ParseDay(s.Trim()) : null;
+        return new Domain.OvertimeLedgerConfig(enabled, testers, activeFrom);
+    }
+
     // ── Settings ────────────────────────────────────────────────────────────
 
     public static SettingsDto ToDto(SettingsDocument doc) => new()
@@ -174,6 +332,57 @@ internal static class FirestoreMappings
         if (dto.ShowHomeOfficeOnDashboard is not null) fields.Add("showHomeOfficeOnDashboard");
         return fields.ToArray();
     }
+
+    /// <summary>
+    /// Firestore-Felder eines Teil-Updates (<c>PATCH /api/settings</c>, #597): nur die gesetzten
+    /// Felder, mit ihren Firestore-Namen. <c>bundesland: ""</c> wird zu <see cref="FieldValue.Delete"/>.
+    /// Wird mit <c>SetOptions.MergeAll</c> geschrieben, damit alle anderen Felder unberührt bleiben.
+    /// <c>effectiveDate</c> gehört nicht in die Einstellungen (nur Soll-Historie im Ledger, #536).
+    /// </summary>
+    public static Dictionary<string, object> SettingsPatchFields(SettingsPatchDto patch)
+    {
+        var fields = new Dictionary<string, object>(StringComparer.Ordinal);
+        if (patch.WeeklyTargetHours is { } hours) fields["weeklyTargetHours"] = hours;
+        if (patch.Workdays is { } workdays) fields["workdays"] = workdays.ToList();
+        if (patch.NotificationsEnabled is { } enabled) fields["notificationsEnabled"] = enabled;
+        if (patch.NotificationTime is { } time) fields["notificationTime"] = time;
+        if (patch.NotificationDays is { } days) fields["notificationDays"] = days.ToList();
+        if (patch.NotifyWorkStart is { } start) fields["notifyWorkStart"] = start;
+        if (patch.NotifyWorkEnd is { } end) fields["notifyWorkEnd"] = end;
+        if (patch.NotifyBreaks is { } breaks) fields["notifyBreaks"] = breaks;
+        if (patch.VacationDaysPerYear is { } vacation) fields["vacationDaysPerYear"] = vacation;
+        if (patch.Bundesland is { } land) fields["bundesland"] = land.Length == 0 ? FieldValue.Delete : land;
+        if (patch.ShowWorkLocationOnDashboard is { } location) fields["showWorkLocationOnDashboard"] = location;
+        if (patch.ShowHomeOfficeOnDashboard is { } homeOffice) fields["showHomeOfficeOnDashboard"] = homeOffice;
+        return fields;
+    }
+
+    /// <summary>Gültige Wochenstunden: 0-168 (endlich).</summary>
+    public static bool IsValidWeeklyTargetHours(double value) =>
+        double.IsFinite(value) && value is >= 0 and <= 168;
+
+    /// <summary>Gültige Arbeitstage: mindestens einer, nur ISO-Wochentage 1-7, ohne Duplikate.</summary>
+    public static bool IsValidWorkdays(IReadOnlyList<int> days) =>
+        days.Count > 0 && IsValidIsoWeekdays(days);
+
+    /// <summary>Gültige Benachrichtigungstage: ISO-Wochentage 1-7 ohne Duplikate (leer erlaubt).</summary>
+    public static bool IsValidNotificationDays(IReadOnlyList<int> days) => IsValidIsoWeekdays(days);
+
+    /// <summary>Gültige Benachrichtigungszeit: genau <c>HH:mm</c>, 00:00-23:59.</summary>
+    public static bool IsValidNotificationTime(string value) =>
+        value.Length == 5 && value[2] == ':'
+        && char.IsAsciiDigit(value[0]) && char.IsAsciiDigit(value[1])
+        && char.IsAsciiDigit(value[3]) && char.IsAsciiDigit(value[4])
+        && (value[0] - '0') * 10 + (value[1] - '0') <= 23
+        && (value[3] - '0') * 10 + (value[4] - '0') <= 59;
+
+    /// <summary>Gültiger Bezugstag: genau <c>yyyy-MM-dd</c>, existierender Kalendertag, Jahr 2000-2100.</summary>
+    public static bool IsValidEffectiveDate(string value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+        && date.Year is >= 2000 and <= 2100;
+
+    private static bool IsValidIsoWeekdays(IReadOnlyList<int> days) =>
+        days.All(d => d is >= 1 and <= 7) && days.Distinct().Count() == days.Count;
 
     /// <summary>Gültiger Urlaubsanspruch: nicht gesetzt oder 0-366.</summary>
     public static bool IsValidVacationDays(int? value) => value is null or >= 0 and <= 366;
