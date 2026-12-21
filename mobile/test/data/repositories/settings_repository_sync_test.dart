@@ -199,6 +199,42 @@ void main() {
       expect(reported(logs, '[SettingsRepository]'), isEmpty);
     });
 
+    test(
+        'API wieder erreichbar (#580): ausstehende Änderung wird ohne '
+        'Neustart gesendet', () async {
+      server.failPatch = transientNetworkErrors['SocketException'];
+      final c = start();
+      await settle();
+      await repoOf(c).setTargetWeeklyHours(32);
+      await repoOf(c).whenSynced();
+      expect(pending('u1'), {'weeklyTargetHours': 32.0});
+
+      // Ein anderer API-Aufruf kommt nach dem Netzwerkfehler wieder durch.
+      server.failPatch = null;
+      server.patches.clear();
+      final reachability = c.read(apiReachabilityProvider)
+        ..reportError(transientNetworkErrors['SocketException']!);
+      reachability.reportResponse();
+      await settle();
+      await repoOf(c).whenSynced();
+
+      expect(server.patches, hasLength(1));
+      expect(server.patches.single.fields, {'weeklyTargetHours': 32.0});
+      expect(pending('u1'), isEmpty);
+    });
+
+    test('API wieder erreichbar ohne ausstehende Änderung: kein Aufruf',
+        () async {
+      final c = start();
+      await settle();
+      server.patches.clear();
+      c.read(apiReachabilityProvider)
+        ..reportError(transientNetworkErrors['SocketException']!)
+        ..reportResponse();
+      await settle();
+      expect(server.patches, isEmpty);
+    });
+
     test('whenSynced kehrt nach dem Zeitlimit zurück, wenn der Server hängt',
         () async {
       final c = start();

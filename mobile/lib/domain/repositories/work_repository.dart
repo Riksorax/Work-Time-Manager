@@ -1,3 +1,4 @@
+import '../entities/overtime_freshness.dart';
 import '../entities/work_entry_entity.dart';
 
 /// Das WorkRepository ist die Schnittstelle (der Vertrag) für alle
@@ -30,4 +31,15 @@ abstract class WorkRepository {
 
   /// Löscht einen Arbeitseintrag anhand seiner ID.
   Future<void> deleteWorkEntry(String entryId);
+
+  /// Herkunft der Einträge, die der letzte Lesezugriff geliefert hat (#580):
+  /// `current` = frisch vom Server bzw. lokal (Gast), `cached` = ohne Netz
+  /// der zuletzt geladene Stand aus dem Offline-Speicher. Wirft ein
+  /// Lesezugriff, bleibt der Wert unverändert. Gemeinsames Enum mit dem Saldo
+  /// (#573); `unknown` kommt hier nicht vor (ohne Stand wirft das Lesen).
+  OvertimeFreshness get entriesFreshness;
+
+  /// Zeitpunkt, zu dem die zuletzt gelieferten Einträge vom Server geladen
+  /// wurden; nur bei [entriesFreshness] `cached` gesetzt, sonst `null`.
+  DateTime? get entriesFetchedAt;
 }

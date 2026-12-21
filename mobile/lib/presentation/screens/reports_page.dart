@@ -45,6 +45,8 @@ import '../view_models/yearly_report_view_model.dart';
 import '../view_models/auth_view_model.dart';
 import '../widgets/common/error_snack_bar.dart';
 import '../widgets/common/load_failure_notice.dart';
+import '../widgets/common/offline_auto_reload.dart';
+import '../utils/offline_stand.dart';
 import '../widgets/common/loading_indicator.dart';
 import '../widgets/common/overtime_freshness_hint.dart';
 import '../widgets/common/sheet_insets.dart';
@@ -150,16 +152,31 @@ class _ReportsPageState extends ConsumerState<ReportsPage>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          DailyReportView(
-              onEntryTap: (entry) => _showEditWorkEntryModal(entry, context)),
-          const WeeklyReportView(),
-          const MonthlyReportView(),
-          const YearlyReportView(),
-          const InsightsView(),
-        ],
+      // Offline laden die Berichte von selbst neu (#580, Plan 4.4), solange
+      // die Seite sichtbar ist.
+      body: Consumer(
+        builder: (context, ref, child) {
+          final (failure, loading) = ref.watch(reportsViewModelProvider
+              .select((s) => (s.loadFailure, s.isLoading)));
+          return OfflineAutoReload(
+            offline: failure == ReportsLoadFailure.offline,
+            loading: loading,
+            reloadOnDayChange: true,
+            onReload: () => ref.read(reportsViewModelProvider.notifier).retry(),
+            child: child!,
+          );
+        },
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            DailyReportView(
+                onEntryTap: (entry) => _showEditWorkEntryModal(entry, context)),
+            const WeeklyReportView(),
+            const MonthlyReportView(),
+            const YearlyReportView(),
+            const InsightsView(),
+          ],
+        ),
       ),
     );
   }
@@ -307,6 +324,13 @@ class DailyReportView extends ConsumerWidget {
           ],
         );
 
+        // Ohne Netz aus dem Offline-Speicher (#580): Einträge nur lesen,
+        // Kennzahlen rechnet angemeldet nur das Backend („—“).
+        final readOnly = reportsState.showsCachedEntries;
+        Widget kpiValue(String text, {TextStyle? style}) => readOnly
+            ? UnknownOvertimeValue(style: style)
+            : Text(text, style: style);
+
         final dailyDetails = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -322,68 +346,69 @@ class DailyReportView extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(l10n.noDataForDay),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16.0),
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            width: 280,
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                final newEntry = WorkEntryEntity(
-                                  id: DateFormat('yyyy-MM-dd')
-                                      .format(selectedDay),
-                                  date: selectedDay,
-                                  workStart: null,
-                                  workEnd: null,
-                                  breaks: [],
-                                  isManuallyEntered: true,
-                                  description: null,
-                                  manualOvertime: null,
-                                );
-                                onEntryTap(newEntry);
-                              },
-                              icon: const Icon(Icons.add),
-                              label: Text(l10n.addEntryAction),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: 280,
-                            child: ElevatedButton.icon(
-                              onPressed: () async {
-                                if (reportsState.selectedDates.isNotEmpty) {
-                                  await _handleBatchQuickEntry(context, ref,
-                                      reportsState, reportsNotifier);
-                                } else {
-                                  await _handleQuickEntry(
-                                      context, ref, selectedDay);
-                                }
-                              },
-                              icon: const Icon(Icons.flash_on),
-                              label: reportsState.selectedDates.isNotEmpty
-                                  ? Text(l10n.quickEntryTitleBatch(
-                                      reportsState.selectedDates.length))
-                                  : Text(l10n.quickEntryButton),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .secondaryContainer,
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .onSecondaryContainer,
+                    if (!readOnly)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16.0),
+                        child: Column(
+                          children: [
+                            SizedBox(
+                              width: 280,
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  final newEntry = WorkEntryEntity(
+                                    id: DateFormat('yyyy-MM-dd')
+                                        .format(selectedDay),
+                                    date: selectedDay,
+                                    workStart: null,
+                                    workEnd: null,
+                                    breaks: [],
+                                    isManuallyEntered: true,
+                                    description: null,
+                                    manualOvertime: null,
+                                  );
+                                  onEntryTap(newEntry);
+                                },
+                                icon: const Icon(Icons.add),
+                                label: Text(l10n.addEntryAction),
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: 280,
+                              child: ElevatedButton.icon(
+                                onPressed: () async {
+                                  if (reportsState.selectedDates.isNotEmpty) {
+                                    await _handleBatchQuickEntry(context, ref,
+                                        reportsState, reportsNotifier);
+                                  } else {
+                                    await _handleQuickEntry(
+                                        context, ref, selectedDay);
+                                  }
+                                },
+                                icon: const Icon(Icons.flash_on),
+                                label: reportsState.selectedDates.isNotEmpty
+                                    ? Text(l10n.quickEntryTitleBatch(
+                                        reportsState.selectedDates.length))
+                                    : Text(l10n.quickEntryButton),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .secondaryContainer,
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .onSecondaryContainer,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
               )
             else ...[
               // Batch-Button auch wenn aktueller Tag bereits Einträge hat
-              if (reportsState.selectedDates.isNotEmpty)
+              if (!readOnly && reportsState.selectedDates.isNotEmpty)
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12.0),
@@ -423,7 +448,7 @@ class DailyReportView extends ConsumerWidget {
                                   : l10n.targetDayLabel,
                               style:
                                   const TextStyle(fontWeight: FontWeight.bold)),
-                          Text(
+                          kpiValue(
                             isExtraDay
                                 ? '-' // Deutliche Kennzeichnung: kein Tages-Soll
                                 : '${dailyTarget.inHours.toString().padLeft(2, '0')}:${dailyTarget.inMinutes.remainder(60).toString().padLeft(2, '0')}',
@@ -436,7 +461,7 @@ class DailyReportView extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(l10n.actualDayLabel),
-                          Text(
+                          kpiValue(
                             '${totalWorked.inHours.toString().padLeft(2, '0')}:${totalWorked.inMinutes.remainder(60).toString().padLeft(2, '0')}',
                           ),
                         ],
@@ -448,7 +473,7 @@ class DailyReportView extends ConsumerWidget {
                           Text(l10n.balanceDayLabel,
                               style:
                                   const TextStyle(fontWeight: FontWeight.bold)),
-                          Text(
+                          kpiValue(
                             _formatDuration(dayOvertime),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
@@ -499,20 +524,21 @@ class DailyReportView extends ConsumerWidget {
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                             ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit),
-                                  onPressed: () => onEntryTap(entry),
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.delete,
-                                      color: Colors.red.shade700),
-                                  onPressed: () =>
-                                      _confirmDelete(context, ref, entry),
-                                ),
-                              ],
-                            )
+                            if (!readOnly)
+                              Row(
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.edit),
+                                    onPressed: () => onEntryTap(entry),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(Icons.delete,
+                                        color: Colors.red.shade700),
+                                    onPressed: () =>
+                                        _confirmDelete(context, ref, entry),
+                                  ),
+                                ],
+                              )
                           ],
                         ),
                         if (!isSpecialType && displayEntry.isHomeOffice)
@@ -595,7 +621,7 @@ class DailyReportView extends ConsumerWidget {
                             padding: EdgeInsets.only(top: 8.0),
                             child: _IncompleteEntryHint(),
                           )
-                        else
+                        else if (!readOnly)
                           Padding(
                             padding: const EdgeInsets.only(top: 8.0),
                             child: Text(
@@ -621,9 +647,27 @@ class DailyReportView extends ConsumerWidget {
 
         // Ohne ladbare Einträge (#573): Kalender bleibt, statt Nullwerten
         // ein Hinweis mit „Erneut versuchen“.
-        final Widget detailsWidget =
-            reportsState.loadFailure == ReportsLoadFailure.none
-                ? dailyDetails
+        // Mit Offline-Speicher (#580): Hinweis mit Stand, darunter die
+        // gemerkten Einträge des Tages.
+        final cachedAt = readOnly ? reportsState.entriesFetchedAt : null;
+        final Widget detailsWidget = reportsState.loadFailure ==
+                ReportsLoadFailure.none
+            ? dailyDetails
+            : cachedAt != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      LoadFailureNotice(
+                        key: const ValueKey('reportsCachedNotice'),
+                        compact: true,
+                        offline: true,
+                        message: l10n.reportsOfflineCachedText(
+                            formatOfflineStand(context, cachedAt)),
+                        onRetry: () => reportsNotifier.retry(),
+                      ),
+                      dailyDetails,
+                    ],
+                  )
                 : _ReportsLoadFailureNotice(failure: reportsState.loadFailure);
 
         return ResponsiveCenter(

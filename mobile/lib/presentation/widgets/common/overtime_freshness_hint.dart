@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/entities/overtime_freshness.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../utils/offline_stand.dart';
 
 /// Anzeige eines unbekannten Gleitzeit-Saldos (#573): ein Strich statt
 /// „+00:00“.
@@ -15,9 +16,14 @@ class OvertimeFreshnessHint extends StatelessWidget {
     super.key,
     required this.freshness,
     this.alignment = MainAxisAlignment.center,
+    this.fetchedAt,
   });
 
   final OvertimeFreshness freshness;
+
+  /// Abrufzeitpunkt des gemerkten Stands (#580): mit Wert nennt der Hinweis
+  /// das Datum („Offline – Stand vom …“), sonst „Stand vom letzten Abruf“.
+  final DateTime? fetchedAt;
   final MainAxisAlignment alignment;
 
   @override
@@ -26,8 +32,11 @@ class OvertimeFreshnessHint extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurfaceVariant;
+    final at = fetchedAt;
     final text = freshness == OvertimeFreshness.cached
-        ? l10n.overtimeStaleHint
+        ? (at == null
+            ? l10n.overtimeStaleHint
+            : l10n.overtimeStaleHintAt(formatOfflineStand(context, at)))
         : l10n.overtimeUnknownHint;
     return Padding(
       padding: const EdgeInsets.only(top: 2),

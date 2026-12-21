@@ -7,4 +7,9 @@
 abstract class LocalUserDataRepository {
   /// Entfernt alle lokalen Werte des Nutzers [userId] (alle Profile).
   Future<void> removeUserData(String userId);
+
+  /// Entfernt nur den Offline-Speicher der Arbeitseinträge des Nutzers
+  /// [userId] (alle Profile), beim Abmelden (#580, Frage F6). Der gemerkte
+  /// Saldo und alle übrigen Werte bleiben.
+  Future<void> removeOfflineWorkEntries(String userId);
 }

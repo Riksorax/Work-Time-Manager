@@ -40,6 +40,10 @@ class _FakeWorkRepository implements WorkRepository {
       [];
   @override
   Future<void> deleteWorkEntry(String entryId) async {}
+  @override
+  OvertimeFreshness get entriesFreshness => OvertimeFreshness.current;
+  @override
+  DateTime? get entriesFetchedAt => null;
 }
 
 /// Simulates a real (slow) Firestore write: the `WidgetRef`-disposal bug only
@@ -202,6 +206,8 @@ class _FakeGetTodayWorkEntry implements GetTodayWorkEntry {
   _FakeGetTodayWorkEntry(this.entry);
   @override
   Future<WorkEntryEntity> call() async => entry;
+  @override
+  WorkRepository get repository => _FakeWorkRepository();
 }
 
 /// Returns immediately with a fixed [SettingsState] so the dialog can render

@@ -660,3 +660,16 @@ A2 ─> A3 ─> A4 ─> A5 ────┼─> W2 ─> W3 ┘
   Korrekturliste mit Löschen (Bestätigung) in den Einstellungen; Fehler nach `code` (Feld, im Dialog, `errorSnackBar`);
   legacy unverändert; ARB de/en; `mobile/CLAUDE.md`. **Offen:** Gerätebild (nur Widget-Test-Bilder); Dashboard stellt bei
   `ledger_inactive` erst beim nächsten Laden auf legacy um.
+- [x] **M5** (`feature/580-offline-read-mobile`, auf M4): `CachingWorkRepository` um `WorkRepositoryImpl` (im Hybrid-Layer,
+  Schlüssel `work_entries_cache_<uid>[_<profil>]`, je Monat, höchstens 3 Monate, aktueller und Vormonat bleiben), online immer
+  API und Write-through, offline (`isTransientNetworkError`) gemerkter Stand mit `entriesFreshness`/`entriesFetchedAt`;
+  `ApiReachability` im HTTP-Client (Signal „wieder erreichbar“); `OfflineAutoReload` (15 s Backoff verdoppelt bis 5 min, nur
+  sichtbar und im Vordergrund, Rückkehr in die App, Erreichbarkeit, Tageswechsel bei den Berichten); Dashboard zeigt den
+  gemerkten Tag nur lesend mit Datum, Berichte (Tages-Tab) die gemerkten Einträge nur lesend, Kennzahlen „—“; Datum des
+  gemerkten Saldos im Hinweis (`overtimeStaleHintAt`); Abmelden entfernt den Eintrags-Speicher (F6, der gemerkte Saldo bleibt),
+  Kontolöschung über `userScopedKeyPrefixes`; ausstehende Einstellungen werden bei wiederkehrender Erreichbarkeit gesendet.
+  Kein Schreiben offline (F7). **Abweichungen:** Das Speicherformat hat zusätzlich `days` (einzeln gelesene Tage) und `readAt`
+  (für die Verdrängung); Startmarke `finish('dashboard_cached')` statt `finish('dashboard')`, damit `dashboard` frische Daten
+  bleibt. **Offen:** Gerätebild (nur Widget-Test-Bilder); Wochen-/Monats-Tab zeigen offline weiter den Hinweis aus #573
+  (ohne Datum des Eintrags-Stands); die Frische wird nach dem Lesen am Repository abgefragt (zwei parallele Lesezugriffe können
+  sich die Kennzeichnung überschreiben); das Nachsenden der Einstellungen hängt am lebenden Settings-Repository.

@@ -126,6 +126,14 @@ class FakeWorkRepository implements WorkRepository {
   Future<void> deleteWorkEntry(String entryId) async {
     store.remove(entryId);
   }
+
+  /// Herkunft der gelesenen Einträge (#580); Tests setzen `cached` samt
+  /// [entriesFetchedAt], um den Offline-Speicher nachzustellen.
+  @override
+  OvertimeFreshness entriesFreshness = OvertimeFreshness.current;
+
+  @override
+  DateTime? entriesFetchedAt;
 }
 
 /// In-Memory-[OvertimeRepository]; `saveLastUpdateDate` übernimmt den vom

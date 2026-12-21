@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_work_time/core/providers/providers.dart';
 import 'package:flutter_work_time/core/utils/timezone_utils.dart';
 import 'package:flutter_work_time/data/datasources/remote/firestore_datasource.dart';
+import 'package:flutter_work_time/data/repositories/caching_work_repository.dart';
 import 'package:flutter_work_time/data/repositories/firebase_overtime_repository_impl.dart';
 import 'package:flutter_work_time/data/repositories/local_user_data_repository_impl.dart';
 import 'package:flutter_work_time/data/repositories/settings_repository_impl.dart';
@@ -15,7 +16,9 @@ import 'package:flutter_work_time/domain/entities/bundesland.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/repositories/auth_repository.dart';
 import 'package:flutter_work_time/domain/repositories/local_user_data_repository.dart';
+import 'package:flutter_work_time/domain/repositories/work_repository.dart';
 import 'package:flutter_work_time/domain/usecases/delete_account.dart';
+import 'package:flutter_work_time/domain/usecases/sign_out.dart';
 import 'package:logger/logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -53,6 +56,29 @@ class _Auth extends Fake implements AuthRepository {
     if (cancel) return;
     signedIn = null;
   }
+
+  @override
+  Future<void> signOut() async {
+    calls++;
+    if (failWith != null) throw failWith!;
+    signedIn = null;
+  }
+}
+
+/// API-Repository, das einen Monat liefert (#580: füllt den Offline-Speicher
+/// über das echte `CachingWorkRepository`).
+class _Api extends Fake implements WorkRepository {
+  @override
+  Future<List<WorkEntryEntity>> getWorkEntriesForMonth(
+          int year, int month) async =>
+      [
+        WorkEntryEntity(
+          id: '2026-06-10',
+          date: DateTime(2026, 6, 10),
+          workStart: DateTime(2026, 6, 10, 8),
+          workEnd: DateTime(2026, 6, 10, 16),
+        ),
+      ];
 }
 
 class _User extends Fake implements firebase.User {
@@ -73,6 +99,10 @@ class _FirebaseAuth extends Fake implements firebase.FirebaseAuth {
 class _FailingLocalData implements LocalUserDataRepository {
   @override
   Future<void> removeUserData(String userId) async =>
+      throw StateError('kaputt');
+
+  @override
+  Future<void> removeOfflineWorkEntries(String userId) async =>
       throw StateError('kaputt');
 }
 
@@ -106,6 +136,14 @@ Future<void> _seedUser(SharedPreferences prefs, String uid) async {
         FirebaseOvertimeRepositoryImpl.balanceKeyFor(
             userId: uid, profileId: profile),
         '{"mode":"ledger","date":"2026-06-10","balanceMs":5700000}');
+    // Offline-Speicher der Einträge (#580).
+    await CachingWorkRepository(
+      inner: _Api(),
+      prefs: prefs,
+      userId: uid,
+      profileId: profile,
+      clock: () => DateTime(2026, 6, 10, 12),
+    ).getWorkEntriesForMonth(2026, 6);
     WorkLocationHistory(prefs, userId: uid, profileId: profile).record([
       WorkEntryEntity(
         id: '2026-06-10',
@@ -276,6 +314,65 @@ void main() {
       final before = _snapshot(prefs);
       await DeleteAccount(auth)();
       expect(_snapshot(prefs), before);
+    });
+  });
+
+  // #580, Frage F6: Abmelden entfernt nur den Offline-Speicher der Einträge
+  // (alle Profile des Nutzers); der gemerkte Saldo (#573) und alles andere
+  // bleiben.
+  group('SignOut', () {
+    SignOut useCase(_Auth auth, {LocalUserDataRepository? local}) =>
+        SignOut(auth,
+            localUserData: local ?? LocalUserDataRepositoryImpl(prefs),
+            currentUserId: () => auth.signedIn);
+
+    bool isCacheOf(String k, String uid) =>
+        k == '${CachingWorkRepository.keyPrefix}$uid' ||
+        k.startsWith('${CachingWorkRepository.keyPrefix}${uid}_');
+
+    test('abgemeldet: nur der Offline-Speicher des Nutzers ist weg', () async {
+      final auth = _Auth(_a);
+      final before = _snapshot(prefs);
+      expect(before.keys.where((k) => isCacheOf(k, _a)), hasLength(2),
+          reason: 'Standard- und Zusatzprofil');
+      await useCase(auth)();
+      final after = _snapshot(prefs);
+      expect(after, Map.of(before)..removeWhere((k, _) => isCacheOf(k, _a)));
+      // Gemerkter Saldo bleibt (#573), anderer Nutzer behält seinen Speicher.
+      expect(after['last_known_overtime_minutes_$_a'], 95);
+      expect(after[FirebaseOvertimeRepositoryImpl.balanceKeyFor(userId: _a)],
+          isNotNull);
+      expect(after.keys.where((k) => isCacheOf(k, _b)), hasLength(2));
+    });
+
+    test('Abmelden scheitert: alles bleibt, Fehler geht weiter', () async {
+      final err = Exception('kein Abmelden');
+      final auth = _Auth(_a)..failWith = err;
+      final before = _snapshot(prefs);
+      await expectLater(useCase(auth)(), throwsA(same(err)));
+      expect(_snapshot(prefs), before);
+    });
+
+    test('Aufräumen scheitert: kein Fehler für den Nutzer, logger.e', () async {
+      final auth = _Auth(_a);
+      await useCase(auth, local: _FailingLocalData())();
+      expect(auth.signedIn, isNull);
+      final r = reported(logs, '[SignOut]');
+      expect(r, hasLength(1));
+      expect(r.single.message.toString(), isNot(contains('kaputt')));
+    });
+
+    test('Provider signOutUseCaseProvider räumt den Speicher auf', () async {
+      final auth = _Auth(_a);
+      final container = ProviderContainer(overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        authRepositoryProvider.overrideWithValue(auth),
+        firebaseAuthProvider.overrideWithValue(_FirebaseAuth(auth)),
+      ]);
+      addTearDown(container.dispose);
+      await container.read(signOutUseCaseProvider)();
+      expect(prefs.getKeys().where((k) => isCacheOf(k, _a)), isEmpty);
+      expect(prefs.getKeys().where((k) => isCacheOf(k, _b)), hasLength(2));
     });
   });
 

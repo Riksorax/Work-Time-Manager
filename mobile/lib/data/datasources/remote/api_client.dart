@@ -438,7 +438,14 @@ class ApiClient {
 
   // ── Mapping ───────────────────────────────────────────────────────────────
 
-  Map<String, dynamic> _entryToJson(WorkEntryModel m) => {
+  Map<String, dynamic> _entryToJson(WorkEntryModel m) => entryToJson(m);
+
+  WorkEntryModel _entryFromJson(Map<String, dynamic> j) => entryFromJson(j);
+
+  /// Schreibformat eines Eintrags (`PUT /api/work-entries`). Öffentlich für
+  /// den Offline-Speicher (#580, `CachingWorkRepository`), der Einträge im
+  /// selben JSON ablegt und über [entryFromJson] wieder liest.
+  static Map<String, dynamic> entryToJson(WorkEntryEntity m) => {
         'id': m.id,
         // Anders als `isHomeOffice` nur bei gesetztem Feld (#526): `null`
         // (Schnelleintrag, Batch, Neu-Eintrag) lässt gespeicherte Orte
@@ -467,7 +474,9 @@ class ApiClient {
             .toList(),
       };
 
-  WorkEntryModel _entryFromJson(Map<String, dynamic> j) => WorkEntryModel(
+  /// Lesegrenze für Einträge der API (#418); auch für den Offline-Speicher
+  /// (#580), damit gemerkte Einträge denselben Weg gehen wie frische.
+  static WorkEntryModel entryFromJson(Map<String, dynamic> j) => WorkEntryModel(
         id: j['id'] as String,
         // `date` ist die UTC-Mitternacht des Kalendertags (Backend: Offset 0,
         // `...Z` oder `...+00:00`). Der Tag kommt aus der Id (`yyyy-MM-dd`),

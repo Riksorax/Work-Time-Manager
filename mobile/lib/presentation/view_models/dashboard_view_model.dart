@@ -19,6 +19,7 @@ import '../../domain/entities/work_entry_entity.dart';
 import '../../domain/entities/work_profile_entity.dart';
 import '../../domain/repositories/overtime_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
+import '../../domain/repositories/work_repository.dart';
 import '../../domain/services/break_calculator_service.dart';
 import '../../domain/usecases/save_work_entry.dart';
 import '../../domain/utils/entry_day.dart';
@@ -264,6 +265,13 @@ class DashboardViewModel extends Notifier<DashboardState> {
       }
       final workEntry = pinned ?? await getTodayWorkEntry.call();
       if (stale()) return;
+      // Ohne Netz liefert das Repository den gemerkten Stand (#580): nur
+      // anzeigen, Eingaben bleiben gesperrt wie in #573.
+      final entryRead = _entriesReadOf(() =>
+          pinnedRepository != null && pinned != null
+              ? pinnedRepository
+              : getTodayWorkEntry.repository);
+      final entryCached = entryRead.freshness == OvertimeFreshness.cached;
       startup.mark('${tag}_entry');
       // Saldo mit Modus in einem Abruf (#536; #596 K2): legacy liefert den
       // gespeicherten Wert plus `lastUpdated` (bisher zwei Aufrufe), ledger
@@ -366,10 +374,25 @@ class DashboardViewModel extends Notifier<DashboardState> {
         // Ohne Netz liefert das Repository den zuletzt bekannten Stand (#573).
         overtimeFreshness: overtimeRepository.overtimeFreshness,
         balanceMode: balance.mode,
+        loadFailure: entryCached
+            ? DashboardLoadFailure.offline
+            : DashboardLoadFailure.none,
+        entriesFreshness: entryRead.freshness,
+        entriesFetchedAt: entryRead.fetchedAt,
+        overtimeFetchedAt: balance.fetchedAt,
       );
-      _loadedOk = true;
-      startup.mark('${tag}_data');
-      if (tag == 'dash') startup.finish('dashboard');
+      if (entryCached) {
+        // Gemerkter Stand (#580): kein geladener Tag, Schreibaktionen laden
+        // erst neu (`_ensureCurrentDay`). „Dashboard zeigt Daten“ meint
+        // weiter frische Daten (#596): eigene Marke.
+        _loadedOk = false;
+        startup.mark('${tag}_cached');
+        if (tag == 'dash') startup.finish('dashboard_cached');
+      } else {
+        _loadedOk = true;
+        startup.mark('${tag}_data');
+        if (tag == 'dash') startup.finish('dashboard');
+      }
       await _recalculateStateAndSave(workEntry, save: false);
       if (stale()) return;
       _startTimerIfNeeded();
@@ -404,6 +427,24 @@ class DashboardViewModel extends Notifier<DashboardState> {
     }
   }
 
+  /// Herkunft der zuletzt gelesenen Einträge (#580). Test-Doubles ohne
+  /// diese Angabe gelten als frisch.
+  static ({OvertimeFreshness freshness, DateTime? fetchedAt}) _entriesReadOf(
+      WorkRepository Function() repository) {
+    try {
+      final repo = repository();
+      final freshness = repo.entriesFreshness;
+      return (
+        freshness: freshness,
+        fetchedAt: freshness == OvertimeFreshness.cached
+            ? repo.entriesFetchedAt
+            : null,
+      );
+    } catch (_) {
+      return (freshness: OvertimeFreshness.current, fetchedAt: null);
+    }
+  }
+
   /// „Erneut versuchen“ nach einem Ladefehler (#573): lädt den Tag neu. Wie
   /// beim Retry in `_ensureCurrentDay` gilt die normale Heuristik (der
   /// Platzhalter ist heute). Schreibt nichts.
@@ -428,6 +469,7 @@ class DashboardViewModel extends Notifier<DashboardState> {
         totalOvertime: balance.balance,
         overtimeFreshness: overtimeRepository.overtimeFreshness,
         balanceMode: balance.mode,
+        overtimeFetchedAt: balance.fetchedAt,
       );
     } catch (e) {
       if (stale()) return;
@@ -494,7 +536,9 @@ class DashboardViewModel extends Notifier<DashboardState> {
   /// muss dann abbrechen (nie in den Vortag oder einen Platzhalter schreiben).
   Future<bool> _ensureCurrentDay() async {
     if (!ref.mounted) return false;
-    if (_isRunning(state.workEntry)) return true;
+    // Ein laufender Eintrag aus dem Offline-Speicher (#580) ist nicht
+    // geladen: erst neu laden (Timer-Aktionen von außen).
+    if (_isRunning(state.workEntry) && !state.showsCachedEntry) return true;
 
     ref.read(todayProvider.notifier).refresh();
     final pending = _initRun;
@@ -628,7 +672,8 @@ class DashboardViewModel extends Notifier<DashboardState> {
         // Auto-Save alle 30 Sekunden, nie überlappend mit einer Aktion. Läuft
         // gerade eine, bleibt der Zähler >= 30 (Retry im nächsten Tick).
         _tickCounter++;
-        if (_tickCounter >= 30 && !_busy && _autoSaveRun == null) {
+        // Nie einen Eintrag aus dem Offline-Speicher speichern (#580).
+        if (_tickCounter >= 30 && !_busy && _autoSaveRun == null && _loadedOk) {
           _tickCounter = 0;
           late final Future<void> run;
           run = _autoSave().whenComplete(() {

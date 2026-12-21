@@ -219,6 +219,51 @@ final class FirestoreDataSourceProvider extends $FunctionalProvider<
 String _$firestoreDataSourceHash() =>
     r'8c794a60f391c62f58c6da49f2a8d5576a9b093f';
 
+/// Erreichbarkeit der Backend-API (#580, Plan 4.4), eine Instanz je Prozess.
+
+@ProviderFor(apiReachability)
+const apiReachabilityProvider = ApiReachabilityProvider._();
+
+/// Erreichbarkeit der Backend-API (#580, Plan 4.4), eine Instanz je Prozess.
+
+final class ApiReachabilityProvider extends $FunctionalProvider<ApiReachability,
+    ApiReachability, ApiReachability> with $Provider<ApiReachability> {
+  /// Erreichbarkeit der Backend-API (#580, Plan 4.4), eine Instanz je Prozess.
+  const ApiReachabilityProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'apiReachabilityProvider',
+          isAutoDispose: false,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$apiReachabilityHash();
+
+  @$internal
+  @override
+  $ProviderElement<ApiReachability> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ApiReachability create(Ref ref) {
+    return apiReachability(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ApiReachability value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ApiReachability>(value),
+    );
+  }
+}
+
+String _$apiReachabilityHash() => r'49bd2aeec2fb4ec79ade9e188324c29057ad9dfc';
+
 @ProviderFor(httpClient)
 const httpClientProvider = HttpClientProvider._();
 
@@ -258,7 +303,7 @@ final class HttpClientProvider
   }
 }
 
-String _$httpClientHash() => r'619710c2cd3c11673d266a991d4df9324875a3e8';
+String _$httpClientHash() => r'4eceacd661a5da9cad21e6f034af6db5b23f4b99';
 
 @ProviderFor(apiClient)
 const apiClientProvider = ApiClientProvider._();
@@ -775,7 +820,7 @@ final class SettingsRepositoryProvider extends $FunctionalProvider<
 }
 
 String _$settingsRepositoryHash() =>
-    r'61268ea5e6bfb463ed89062378d84d65323a7d9c';
+    r'c8b20561f3958d9ebd4fae6828fb2c8525e1a3ba';
 
 @ProviderFor(workRepository)
 const workRepositoryProvider = WorkRepositoryProvider._();
@@ -816,7 +861,7 @@ final class WorkRepositoryProvider
   }
 }
 
-String _$workRepositoryHash() => r'f3376fefe33d50129e6b958abc0fb29eeb0cf412';
+String _$workRepositoryHash() => r'7d038c01e122c12a5391701e095a12723e2900a4';
 
 /// Zeitzone des Geräts für Backend-Anfragen (#537), im Test überschreibbar.
 
@@ -1388,7 +1433,7 @@ final class SignOutUseCaseProvider
   }
 }
 
-String _$signOutUseCaseHash() => r'b625f35bebc61e8c1a7e7d0f6b3ba99912b8d1fc';
+String _$signOutUseCaseHash() => r'3bed81504ce4ae4cb01b282cc35b0088ecab9433';
 
 /// Lokale Daten eines Nutzers (#581), aufgeräumt nach dem Löschen des Kontos.
 

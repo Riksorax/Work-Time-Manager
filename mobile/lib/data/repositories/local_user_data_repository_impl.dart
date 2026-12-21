@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/repositories/local_user_data_repository.dart';
+import 'caching_work_repository.dart';
 
 /// Entfernt die nutzer- und profilbezogenen Schlüssel eines Nutzers aus den
 /// SharedPreferences (#581). Die vollständige Liste mit Begründung, was
@@ -36,6 +37,8 @@ class LocalUserDataRepositoryImpl implements LocalUserDataRepository {
     'last_known_overtime_updated_',
     // FirebaseOvertimeRepositoryImpl: gemerkter Saldo im Modus ledger (#536)
     'last_known_balance_',
+    // CachingWorkRepository: Offline-Speicher der Einträge (#580)
+    CachingWorkRepository.keyPrefix,
     // WorkLocationHistory (#526)
     'work_location_history_',
     // ActiveWorkProfileIdNotifier: gemerktes Profil (nur je Nutzer)
@@ -50,6 +53,19 @@ class LocalUserDataRepositoryImpl implements LocalUserDataRepository {
       if (key == base || key.startsWith('${base}_')) return true;
     }
     return false;
+  }
+
+  @override
+  Future<void> removeOfflineWorkEntries(String userId) async {
+    if (userId.isEmpty || userId == 'local') return;
+    final base = '${CachingWorkRepository.keyPrefix}$userId';
+    final keys = _prefs
+        .getKeys()
+        .where((k) => k == base || k.startsWith('${base}_'))
+        .toList();
+    for (final key in keys) {
+      await _prefs.remove(key);
+    }
   }
 
   @override

@@ -1612,5 +1612,20 @@
   "correctionSaveFailed": "Die Korrektur konnte nicht gebucht werden.",
   "@correctionSaveFailed": {"description": "Allgemeine Fehlermeldung beim Buchen einer Korrektur; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#536)."},
   "correctionDeleteFailed": "Die Korrektur konnte nicht gelöscht werden.",
-  "@correctionDeleteFailed": {"description": "Allgemeine Fehlermeldung beim Löschen einer Korrektur; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#536)."}
+  "@correctionDeleteFailed": {"description": "Allgemeine Fehlermeldung beim Löschen einer Korrektur; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#536)."},
+  "overtimeStaleHintAt": "Offline – Stand vom {date}",
+  "@overtimeStaleHintAt": {
+    "description": "Kleiner Hinweis unter dem Gleitzeit-Saldo im Dashboard, wenn ohne Netz der gemerkte Stand gezeigt wird und sein Abrufzeitpunkt bekannt ist (#580, offener Punkt aus #536 M3); date = Datum und Uhrzeit des Abrufs.",
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "dashboardOfflineCachedText": "Angezeigt wird der Stand vom {date}. Ändern geht erst wieder mit Verbindung.",
+  "@dashboardOfflineCachedText": {
+    "description": "Satz unter „Keine Verbindung“ im Dashboard, wenn der heutige Eintrag ohne Netz aus dem Offline-Speicher kommt (#580); Eingaben sind gesperrt, daneben „Erneut versuchen“. date = Datum und Uhrzeit des Abrufs.",
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "reportsOfflineCachedText": "Einträge vom Stand {date}. Auswertungen und Änderungen gibt es wieder mit Verbindung.",
+  "@reportsOfflineCachedText": {
+    "description": "Satz unter „Keine Verbindung“ im Tages-Tab der Berichte, wenn Kalender und Einträge ohne Netz aus dem Offline-Speicher kommen (#580); Kennzahlen stehen als „—“, daneben „Erneut versuchen“. date = Datum und Uhrzeit des Abrufs.",
+    "placeholders": { "date": { "type": "String" } }
+  }
 }
