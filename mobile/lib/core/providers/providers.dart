@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -15,6 +17,7 @@ import '../../core/services/version_service.dart';
 import '../../core/services/firestore_cache_reset.dart';
 import 'settings_sync_provider.dart';
 import 'clock_provider.dart';
+import '../services/api_reachability.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/utils/logger.dart';
 import '../../core/utils/startup_timer.dart';
@@ -23,6 +26,7 @@ import '../../data/datasources/remote/api_client.dart';
 import '../../data/datasources/remote/api_data_source.dart';
 import '../../data/datasources/remote/firestore_datasource.dart';
 import '../../data/repositories/auth_repository_impl.dart';
+import '../../data/repositories/caching_work_repository.dart';
 import '../../data/repositories/analytics_repository.dart';
 import '../../data/repositories/hybrid_overtime_repository_impl.dart';
 import '../../data/repositories/hybrid_work_repository_impl.dart';
@@ -97,11 +101,21 @@ FirestoreDataSource firestoreDataSource(Ref ref) {
   );
 }
 
+/// Erreichbarkeit der Backend-API (#580, Plan 4.4), eine Instanz je Prozess.
+@Riverpod(keepAlive: true)
+ApiReachability apiReachability(Ref ref) {
+  final reachability = ApiReachability();
+  ref.onDispose(reachability.dispose);
+  return reachability;
+}
+
 @Riverpod(keepAlive: true)
 http.Client httpClient(Ref ref) {
-  // Misst in der Startphase die Dauer je API-Anfrage (#596), sonst nur
+  // Misst in der Startphase die Dauer je API-Anfrage (#596) und meldet
+  // Antworten/Netzwerkfehler an die Erreichbarkeit (#580), sonst nur
   // Durchreichen.
-  final client = StartupTimingClient(http.Client());
+  final client = StartupTimingClient(
+      ReachabilityClient(http.Client(), ref.watch(apiReachabilityProvider)));
   ref.onDispose(client.close);
   return client;
 }
@@ -192,6 +206,12 @@ SettingsRepository settingsRepository(Ref ref) {
   if (userId != null) {
     var disposed = false;
     ref.onDispose(() => disposed = true);
+    // API wieder erreichbar (#580, Plan 4.4): ausstehende Änderungen senden
+    // (bei leerer Warteschlange ohne Aufruf).
+    final restored = ref.watch(apiReachabilityProvider).restored.listen((_) {
+      if (!disposed) unawaited(repo.flush());
+    });
+    ref.onDispose(restored.cancel);
     repo.syncFromFirestore().then((changed) {
       // Nur das SettingsViewModel neu laden lassen (nicht dieses Repo).
       if (changed && !disposed) {
@@ -214,11 +234,19 @@ WorkRepository workRepository(Ref ref) {
 
   final localRepository = LocalWorkRepositoryImpl(prefs);
 
+  // Angemeldet: API-Repository mit Offline-Speicher je Nutzer und Profil
+  // (#580); online liest es immer den Server.
   final firebaseRepository = userId != null
-      ? WorkRepositoryImpl(
-          dataSource: ref.watch(apiDataSourceProvider),
+      ? CachingWorkRepository(
+          inner: WorkRepositoryImpl(
+            dataSource: ref.watch(apiDataSourceProvider),
+            userId: userId,
+            profileId: profileId,
+          ),
+          prefs: prefs,
           userId: userId,
           profileId: profileId,
+          clock: ref.watch(clockProvider),
         )
       : localRepository;
 
@@ -411,7 +439,13 @@ SignInWithGoogle signInWithGoogleUseCase(Ref ref) {
 
 @riverpod
 SignOut signOutUseCase(Ref ref) {
-  return SignOut(ref.watch(authRepositoryProvider));
+  // Offline-Speicher der Einträge beim Abmelden entfernen (#580, F6); der
+  // gemerkte Saldo bleibt (#573).
+  return SignOut(
+    ref.watch(authRepositoryProvider),
+    localUserData: ref.watch(localUserDataRepositoryProvider),
+    currentUserId: () => ref.read(firebaseAuthProvider).currentUser?.uid,
+  );
 }
 
 /// Lokale Daten eines Nutzers (#581), aufgeräumt nach dem Löschen des Kontos.

@@ -12,6 +12,10 @@ class GetTodayWorkEntry {
       {DateTime Function() clock = DateTime.now})
       : _clock = clock;
 
+  /// Das gelesene Repository, z. B. für die Herkunft des Eintrags
+  /// (`entriesFreshness`, #580).
+  WorkRepository get repository => _repository;
+
   /// Führt den Use Case aus.
   Future<WorkEntryEntity> call() async {
     return await _repository.getWorkEntry(_clock());

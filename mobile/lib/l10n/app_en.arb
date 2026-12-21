@@ -592,5 +592,8 @@
   "correctionErrorLedgerInactive": "This profile's balance is still kept the previous way. Please adjust it again.",
   "correctionErrorNotFound": "This correction no longer exists.",
   "correctionSaveFailed": "The correction could not be booked.",
-  "correctionDeleteFailed": "The correction could not be deleted."
+  "correctionDeleteFailed": "The correction could not be deleted.",
+  "overtimeStaleHintAt": "Offline – as of {date}",
+  "dashboardOfflineCachedText": "Showing data as of {date}. You can make changes once you're back online.",
+  "reportsOfflineCachedText": "Entries as of {date}. Totals and changes are available once you're back online."
 }
