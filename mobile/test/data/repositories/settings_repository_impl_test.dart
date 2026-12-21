@@ -15,8 +15,10 @@ void main() {
 
   setUp(() {
     mockDs = MockFirestoreDataSource();
-    when(mockDs.saveSettings(any, any, profileId: anyNamed('profileId')))
-        .thenAnswer((_) async {});
+    when(mockDs.patchSettings(any, any,
+            profileId: anyNamed('profileId'),
+            effectiveDate: anyNamed('effectiveDate')))
+        .thenAnswer((_) async => null);
   });
 
   Future<SettingsRepositoryImpl> repo(
@@ -55,20 +57,24 @@ void main() {
     final r = await repo(uid: 'local');
     await r.setVacationDaysPerYear(12);
     expect(r.getVacationDaysPerYear(), 12);
-    verifyNever(
-        mockDs.saveSettings(any, any, profileId: anyNamed('profileId')));
+    verifyNever(mockDs.patchSettings(any, any,
+        profileId: anyNamed('profileId'),
+        effectiveDate: anyNamed('effectiveDate')));
   });
 
-  test('eingeloggt: saveSettings mit vacationDaysPerYear', () async {
+  test('eingeloggt: patchSettings mit vacationDaysPerYear', () async {
     final r = await repo(profile: 'A');
     await r.setVacationDaysPerYear(27);
-    verify(mockDs.saveSettings('u1', {'vacationDaysPerYear': 27},
-            profileId: 'A'))
+    await r.whenSynced();
+    verify(mockDs.patchSettings('u1', {'vacationDaysPerYear': 27},
+            profileId: 'A', effectiveDate: anyNamed('effectiveDate')))
         .called(1);
   });
 
   test('API-Fehler: lokaler Wert bleibt, kein Throw', () async {
-    when(mockDs.saveSettings(any, any, profileId: anyNamed('profileId')))
+    when(mockDs.patchSettings(any, any,
+            profileId: anyNamed('profileId'),
+            effectiveDate: anyNamed('effectiveDate')))
         .thenAnswer((_) async => throw Exception('offline'));
     final r = await repo();
     await r.setVacationDaysPerYear(22);
@@ -128,21 +134,23 @@ void main() {
     test('setBundesland schreibt Key mit uid und synchronisiert', () async {
       final r = await repo();
       await r.setBundesland(Bundesland.sachsen);
+      await r.whenSynced();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('bundesland_u1'), 'sachsen');
       expect(r.getBundesland(), Bundesland.sachsen);
-      verify(mockDs.saveSettings('u1', {'bundesland': 'sachsen'},
-              profileId: null))
+      verify(mockDs.patchSettings('u1', {'bundesland': 'sachsen'},
+              profileId: null, effectiveDate: anyNamed('effectiveDate')))
           .called(1);
     });
 
     test('Profil-Suffix und Profile getrennt', () async {
       final a = await repo(profile: 'p1');
       await a.setBundesland(Bundesland.bayern);
+      await a.whenSynced();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('bundesland_u1_p1'), 'bayern');
-      verify(mockDs.saveSettings('u1', {'bundesland': 'bayern'},
-              profileId: 'p1'))
+      verify(mockDs.patchSettings('u1', {'bundesland': 'bayern'},
+              profileId: 'p1', effectiveDate: anyNamed('effectiveDate')))
           .called(1);
       final b = SettingsRepositoryImpl(prefs, mockDs, 'u1', 'p2');
       expect(b.getBundesland(), isNull);
@@ -156,11 +164,13 @@ void main() {
       final r = await repo(initial: {'bundesland': 'bayern'});
       expect(r.getBundesland(), Bundesland.bayern);
       await r.setBundesland(null);
+      await r.whenSynced();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('bundesland_u1'), '');
       expect(prefs.containsKey('bundesland'), isFalse);
       expect(r.getBundesland(), isNull);
-      verify(mockDs.saveSettings('u1', {'bundesland': ''}, profileId: null))
+      verify(mockDs.patchSettings('u1', {'bundesland': ''},
+              profileId: null, effectiveDate: anyNamed('effectiveDate')))
           .called(1);
     });
 
@@ -201,16 +211,19 @@ void main() {
           (await repo(initial: {'bundesland_u1': 5})).getBundesland(), isNull);
     });
 
-    test('ausgeloggt: kein saveSettings', () async {
+    test('ausgeloggt: kein patchSettings', () async {
       final r = await repo(uid: 'local');
       await r.setBundesland(Bundesland.bayern);
       expect(r.getBundesland(), Bundesland.bayern);
-      verifyNever(
-          mockDs.saveSettings(any, any, profileId: anyNamed('profileId')));
+      verifyNever(mockDs.patchSettings(any, any,
+          profileId: anyNamed('profileId'),
+          effectiveDate: anyNamed('effectiveDate')));
     });
 
     test('API-Fehler: lokaler Wert bleibt, keine Exception', () async {
-      when(mockDs.saveSettings(any, any, profileId: anyNamed('profileId')))
+      when(mockDs.patchSettings(any, any,
+              profileId: anyNamed('profileId'),
+              effectiveDate: anyNamed('effectiveDate')))
           .thenAnswer((_) async => throw Exception('boom'));
       final r = await repo();
       await r.setBundesland(Bundesland.bayern);
@@ -245,8 +258,9 @@ void main() {
         expect(await r.syncFromFirestore(), isFalse);
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getString('bundesland_u1'), 'bayern');
-        verify(mockDs.saveSettings('u1', {'bundesland': 'bayern'},
-                profileId: null))
+        await r.whenSynced();
+        verify(mockDs.patchSettings('u1', {'bundesland': 'bayern'},
+                profileId: null, effectiveDate: anyNamed('effectiveDate')))
             .called(1);
       });
 
@@ -258,8 +272,9 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getString('bundesland_u1'), '');
         expect(r.getBundesland(), isNull);
-        verifyNever(
-            mockDs.saveSettings(any, any, profileId: anyNamed('profileId')));
+        verifyNever(mockDs.patchSettings(any, any,
+            profileId: anyNamed('profileId'),
+            effectiveDate: anyNamed('effectiveDate')));
       });
 
       test('remote null + neuer Key vorhanden -> Key leer', () async {
@@ -277,8 +292,9 @@ void main() {
         remote({'bundesland': 7});
         expect(await r.syncFromFirestore(), isFalse);
         expect(r.getBundesland(), Bundesland.bayern);
-        verifyNever(
-            mockDs.saveSettings(any, any, profileId: anyNamed('profileId')));
+        verifyNever(mockDs.patchSettings(any, any,
+            profileId: anyNamed('profileId'),
+            effectiveDate: anyNamed('effectiveDate')));
       });
 
       test('Datasource-Fehler -> false', () async {

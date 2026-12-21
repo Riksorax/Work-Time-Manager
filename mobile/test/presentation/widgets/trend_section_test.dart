@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,11 +9,12 @@ import 'package:flutter_work_time/core/providers/providers.dart';
 import 'package:flutter_work_time/core/providers/subscription_provider.dart';
 import 'package:flutter_work_time/core/theme/app_theme.dart';
 import 'package:flutter_work_time/domain/entities/user_entity.dart';
-import 'package:flutter_work_time/domain/utils/insights_utils.dart';
+import 'package:flutter_work_time/domain/entities/insights_report.dart';
 import 'package:flutter_work_time/l10n/app_localizations.dart';
 import 'package:flutter_work_time/presentation/screens/reports_page.dart';
 import 'package:flutter_work_time/presentation/state/insights_state.dart';
 import 'package:flutter_work_time/presentation/view_models/insights_view_model.dart';
+import 'package:flutter_work_time/presentation/widgets/common/load_failure_notice.dart';
 import 'package:flutter_work_time/presentation/widgets/premium_blur_gate.dart';
 import 'package:flutter_work_time/presentation/widgets/trend_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -206,6 +208,77 @@ void main() {
       expect(api.calls, hasLength(2));
       expect(find.text('Wochen-Trend'), findsOneWidget);
     });
+
+    // #599: offline „Keine Verbindung“ wie die übrigen Berichte, sonst die
+    // bisherige Meldung; nie der Ausnahmetext.
+    const texts = {
+      'de': (
+        offlineTitle: 'Keine Verbindung',
+        offlineText: 'Angemeldet lädt die App deine Berichte vom Server. '
+            'Prüfe deine Internetverbindung und versuche es erneut.',
+        error: 'Der Trend konnte nicht geladen werden.',
+        retry: 'Erneut versuchen',
+      ),
+      'en': (
+        offlineTitle: 'No connection',
+        offlineText: "When you're signed in, the app loads your reports from "
+            'the server. Check your internet connection and try again.',
+        error: 'The trend could not be loaded.',
+        retry: 'Retry',
+      ),
+    };
+    for (final locale in ['de', 'en']) {
+      final x = texts[locale]!;
+      for (final dark in [false, true]) {
+        testWidgets(
+            'offline ($locale${dark ? ', dunkel' : ''}): „Keine Verbindung“, '
+            'Erneut versuchen lädt neu', (t) async {
+          var offline = true;
+          final api = await _pump(t, locale: locale, dark: dark, width: 360,
+              handler: (c) async {
+            if (offline) {
+              throw const SocketException('Software caused connection abort');
+            }
+            return trendJson(c.date, c.granularity.apiValue);
+          });
+          final notice = find.byKey(const ValueKey('trendLoadFailure'));
+          expect(notice, findsOneWidget);
+          final w = t.widget<LoadFailureNotice>(notice);
+          expect(w.offline, isTrue);
+          expect(find.text(x.offlineTitle), findsOneWidget);
+          expect(find.text(x.offlineText), findsOneWidget);
+          expect(find.text(x.error), findsNothing);
+          expect(find.textContaining('Socket'), findsNothing);
+          expect(t.takeException(), isNull);
+
+          offline = false;
+          await t.tap(find.text(x.retry));
+          await t.pump();
+          await t.pump();
+          expect(api.calls, hasLength(2));
+          expect(notice, findsNothing);
+          expect(find.text(locale == 'de' ? 'Wochen-Trend' : 'Weekly trend'),
+              findsOneWidget);
+        });
+      }
+
+      testWidgets(
+          'anderer Fehler ($locale): bisherige Meldung, kein Ausnahmetext',
+          (t) async {
+        await _pump(t,
+            locale: locale,
+            width: 360,
+            handler: (c) async => throw Exception('boom'));
+        final notice = find.byKey(const ValueKey('trendLoadFailure'));
+        expect(notice, findsOneWidget);
+        expect(t.widget<LoadFailureNotice>(notice).offline, isFalse);
+        expect(find.text(x.error), findsOneWidget);
+        expect(find.text(x.offlineTitle), findsNothing);
+        expect(find.text(x.retry), findsOneWidget);
+        expect(find.textContaining('boom'), findsNothing);
+        expect(t.takeException(), isNull);
+      });
+    }
 
     testWidgets('leer: Hinweis statt Diagramm', (t) async {
       await _pump(t,

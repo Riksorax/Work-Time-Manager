@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_work_time/core/utils/logger.dart';
@@ -6,6 +8,11 @@ import 'package:flutter_work_time/data/datasources/remote/firestore_datasource.d
 import 'package:flutter_work_time/domain/entities/overtime_freshness.dart';
 import 'package:flutter_work_time/domain/repositories/overtime_repository.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
+import 'package:flutter_work_time/core/utils/timezone_utils.dart';
+import 'package:flutter_work_time/data/models/overtime_balance_model.dart';
+import 'package:flutter_work_time/data/repositories/overtime_balance_gate.dart';
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart';
 
 /// Repository für Überstunden, das Firestore als Backend nutzt.
 /// Wird verwendet, wenn der User eingeloggt ist.
@@ -18,6 +25,14 @@ import 'package:flutter_work_time/core/utils/time_precision.dart';
 /// angemeldeter Nutzer), liefert es diesen Stand ([OvertimeFreshness.cached]);
 /// gibt es keinen, wird der Fehler weitergereicht
 /// ([OvertimeFreshness.unknown]). Andere Fehler haben keinen Ersatzwert.
+///
+/// **Saldo mit Modus (#536):** [loadBalance] ruft `GET /api/overtime/balance`
+/// (nach einer laufenden Datenübernahme, [OvertimeBalanceGate]); 404/405
+/// einer älteren API fällt auf den alten Weg zurück (Modus `legacy`). Im
+/// Modus `ledger` merkt das Repository die ganze Antwort unter
+/// [balanceKeyFor] (JSON mit `fetchedAt`), im Modus `legacy` wie bisher
+/// Minuten und `lastUpdated`. Ohne Netz liefert [loadBalance] den zuletzt
+/// bekannten Stand dieses Profils.
 class FirebaseOvertimeRepositoryImpl implements OvertimeRepository {
   final FirestoreDataSource _dataSource;
   final String _userId;
@@ -29,20 +44,38 @@ class FirebaseOvertimeRepositoryImpl implements OvertimeRepository {
   /// Speicher für den zuletzt bekannten Saldo (#573); `null` = nicht merken.
   final SharedPreferences? _prefs;
 
+  /// Sperre während der Datenübernahme nach der Anmeldung (#536, R6).
+  final OvertimeBalanceGate? _gate;
+
+  /// IANA-Zone des Geräts für `GET /api/overtime/balance`.
+  final Future<String> Function() _timeZone;
+
+  /// Uhr für `fetchedAt` des gemerkten Stands.
+  final DateTime Function() _clock;
+
   // Lokaler Cache für schnelle synchrone Reads
   Duration? _cachedOvertime;
   DateTime? _cachedLastUpdate;
   OvertimeFreshness _freshness = OvertimeFreshness.current;
+
+  /// Letzte Antwort von [loadBalance] in dieser Instanz (#536).
+  OvertimeBalance? _lastBalance;
 
   FirebaseOvertimeRepositoryImpl({
     required FirestoreDataSource dataSource,
     required String userId,
     String? profileId,
     SharedPreferences? prefs,
+    OvertimeBalanceGate? gate,
+    Future<String> Function()? timeZone,
+    DateTime Function()? clock,
   })  : _dataSource = dataSource,
         _userId = userId,
         _profileId = profileId,
-        _prefs = prefs;
+        _prefs = prefs,
+        _gate = gate,
+        _timeZone = timeZone ?? const DeviceTimeZone().ianaName,
+        _clock = clock ?? DateTime.now;
 
   static String _suffix(String userId, String? profileId) {
     final profile =
@@ -58,6 +91,31 @@ class FirebaseOvertimeRepositoryImpl implements OvertimeRepository {
   static String lastUpdateKeyFor({required String userId, String? profileId}) =>
       'last_known_overtime_updated_${_suffix(userId, profileId)}';
 
+  /// Schlüssel des gemerkten Saldos im Modus `ledger` je Nutzer und Profil
+  /// (#536, Plan 4.6): JSON der letzten Antwort mit `fetchedAt`.
+  static String balanceKeyFor({required String userId, String? profileId}) =>
+      'last_known_balance_${_suffix(userId, profileId)}';
+
+  /// Modus aus dem gemerkten Stand (#536), ohne Repository-Instanz und ohne
+  /// Abruf: `ledger`, wenn ein Ledger-Stand gemerkt ist, sonst `null`.
+  static OvertimeMode? rememberedMode(SharedPreferences prefs,
+      {required String userId, String? profileId}) {
+    final raw =
+        prefs.getString(balanceKeyFor(userId: userId, profileId: profileId));
+    if (raw == null) return null;
+    try {
+      final json = jsonDecode(raw);
+      return json is Map && json['mode'] == 'ledger'
+          ? OvertimeMode.ledger
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String get _balanceKey =>
+      balanceKeyFor(userId: _userId, profileId: _profileId);
+
   String get _minutesKey =>
       minutesKeyFor(userId: _userId, profileId: _profileId);
   String get _lastUpdateKey =>
@@ -71,6 +129,41 @@ class FirebaseOvertimeRepositoryImpl implements OvertimeRepository {
   DateTime? _rememberedLastUpdate() {
     final raw = _prefs?.getString(_lastUpdateKey);
     return raw == null ? null : DateTime.tryParse(raw);
+  }
+
+  /// Gemerkter Stand im Modus `ledger` (#536); andere Modi werden nie
+  /// gemerkt, ein unlesbarer Wert gilt als keiner.
+  OvertimeBalance? _rememberedBalance() {
+    final raw = _prefs?.getString(_balanceKey);
+    if (raw == null) return null;
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map<String, dynamic>) return null;
+      final b = overtimeBalanceFromJson(json, requestedDate: _clock());
+      return b.isLedger ? b : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _rememberBalance(OvertimeBalance balance) async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    try {
+      if (balance.isLedger) {
+        await prefs.setString(_balanceKey,
+            jsonEncode(overtimeBalanceToJson(balance.withFetchedAt(_clock()))));
+      } else {
+        // Zurück auf legacy (Ledger im Backend gelöscht, Rückweg 0.1): der
+        // gemerkte Ledger-Stand gilt nicht mehr.
+        await prefs.remove(_balanceKey);
+        await _rememberOvertime(balance.balance);
+        await _rememberLastUpdate(balance.lastUpdated);
+      }
+    } catch (e) {
+      logger.w(
+          '[FirebaseOvertimeRepository] Saldo-Stand nicht gemerkt: ${errorLabel(e)}');
+    }
   }
 
   Future<void> _rememberOvertime(Duration overtime) async {
@@ -118,7 +211,7 @@ class FirebaseOvertimeRepositoryImpl implements OvertimeRepository {
     // Starte async Laden im Hintergrund
     _loadFromFirestore();
 
-    final remembered = _rememberedOvertime();
+    final remembered = _rememberedBalance()?.balance ?? _rememberedOvertime();
     if (remembered != null) {
       _freshness = OvertimeFreshness.cached;
       return remembered;
@@ -210,7 +303,9 @@ class FirebaseOvertimeRepositoryImpl implements OvertimeRepository {
       return overtime;
     } catch (e) {
       if (!isExpectedLoadFailure(e)) rethrow;
-      final known = _cachedOvertime ?? _rememberedOvertime();
+      final known = _cachedOvertime ??
+          _rememberedBalance()?.balance ??
+          _rememberedOvertime();
       if (known == null) {
         _freshness = OvertimeFreshness.unknown;
         rethrow;
@@ -244,5 +339,112 @@ class FirebaseOvertimeRepositoryImpl implements OvertimeRepository {
   Future<Duration> ensureOvertimeLoaded() => loadOvertimeAsync();
 
   @override
+  OvertimeMode? get knownMode =>
+      _lastBalance?.mode ??
+      (_rememberedBalance() != null ? OvertimeMode.ledger : null);
+
+  @override
+  Future<OvertimeBalance> loadBalance(DateTime date) async {
+    final gate = _gate;
+    if (gate != null) await gate.whenOpen();
+    final day = DateTime(date.year, date.month, date.day);
+    try {
+      final balance = await _fetchBalance(day);
+      _lastBalance = balance;
+      _freshness = OvertimeFreshness.current;
+      _cachedOvertime = balance.balance;
+      if (!balance.isLedger) _cachedLastUpdate = balance.lastUpdated;
+      await _rememberBalance(balance);
+      return balance;
+    } catch (e) {
+      if (!isExpectedLoadFailure(e)) rethrow;
+      final known = _lastBalance ?? _rememberedBalance();
+      if (known != null) {
+        logger.i('[FirebaseOvertimeRepository] Saldo nicht ladbar '
+            '(${errorLabel(e)}), zuletzt bekannter Stand');
+        _freshness = OvertimeFreshness.cached;
+        return known;
+      }
+      final minutes = _cachedOvertime ?? _rememberedOvertime();
+      if (minutes == null) {
+        _freshness = OvertimeFreshness.unknown;
+        rethrow;
+      }
+      logger.i('[FirebaseOvertimeRepository] Saldo nicht ladbar '
+          '(${errorLabel(e)}), zuletzt bekannter Stand (legacy)');
+      _freshness = OvertimeFreshness.cached;
+      return OvertimeBalance.legacy(
+          date: day,
+          balance: minutes,
+          lastUpdated: _cachedLastUpdate ?? _rememberedLastUpdate());
+    }
+  }
+
+  /// Ein Abruf: der neue Endpunkt, bei 404/405 (älterer API-Stand) der alte
+  /// Weg als Modus `legacy` (Web `getBalance`).
+  Future<OvertimeBalance> _fetchBalance(DateTime day) async {
+    try {
+      return await _dataSource.getOvertimeBalance(
+          _userId, day, await _timeZone(),
+          profileId: _profileId);
+    } on ApiException catch (e) {
+      if (e.statusCode != 404 && e.statusCode != 405) rethrow;
+      logger.i('[FirebaseOvertimeRepository] Saldo-Endpunkt fehlt '
+          '(${errorLabel(e)}), alter Weg');
+      final overtime =
+          await _dataSource.getOvertime(_userId, profileId: _profileId);
+      final lastUpdate = await _dataSource.getLastOvertimeUpdate(_userId,
+          profileId: _profileId);
+      return OvertimeBalance.legacy(
+          date: day, balance: overtime, lastUpdated: lastUpdate);
+    }
+  }
+
+  @override
   Future<DateTime?> ensureLastUpdateLoaded() => loadLastUpdateAsync();
+
+  // ── Korrekturbuchungen (#536, M4) ─────────────────────────────────────────
+
+  /// Fachliche Fehler des Backends (Problem-Details mit `code`) als
+  /// [OvertimeCorrectionException]; alles andere (Netz, 5xx, ältere API ohne
+  /// `code`) unverändert weiter.
+  Future<T> _correctionCall<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on ApiException catch (e, st) {
+      final code = e.code;
+      if (code == null || e.statusCode < 400 || e.statusCode >= 500) rethrow;
+      Error.throwWithStackTrace(
+          OvertimeCorrectionException(code, field: e.field), st);
+    }
+  }
+
+  @override
+  Future<List<OvertimeCorrection>> loadCorrections() => _correctionCall(
+      () => _dataSource.getOvertimeCorrections(_userId, profileId: _profileId));
+
+  /// Übernimmt nach der Buchung den Saldo der Antwort wie ein
+  /// [loadBalance] (Cache, Herkunft, gemerkter Stand #573).
+  @override
+  Future<OvertimeCorrectionResult> adjustBalanceTo(
+      DateTime date, Duration target,
+      {String? note}) async {
+    final day = DateTime(date.year, date.month, date.day);
+    final result = await _correctionCall(() =>
+        _dataSource.addOvertimeCorrection(_userId,
+            date: day,
+            targetBalance: target,
+            note: note,
+            profileId: _profileId));
+    final balance = result.balance;
+    _lastBalance = balance;
+    _freshness = OvertimeFreshness.current;
+    _cachedOvertime = balance.balance;
+    await _rememberBalance(balance);
+    return result;
+  }
+
+  @override
+  Future<void> deleteCorrection(String id) => _correctionCall(() =>
+      _dataSource.deleteOvertimeCorrection(_userId, id, profileId: _profileId));
 }

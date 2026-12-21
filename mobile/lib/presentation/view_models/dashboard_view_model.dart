@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
 import 'package:flutter_work_time/core/utils/network_error.dart';
+import 'package:flutter_work_time/core/utils/startup_timer.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 
 import '../../core/providers/app_review_provider.dart';
@@ -12,11 +13,13 @@ import '../../core/providers/clock_provider.dart';
 import '../../core/providers/providers.dart';
 import '../../core/providers/today_provider.dart';
 import '../../domain/entities/break_entity.dart';
+import '../../domain/entities/overtime_balance.dart';
 import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/entities/work_entry_entity.dart';
 import '../../domain/entities/work_profile_entity.dart';
 import '../../domain/repositories/overtime_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
+import '../../domain/repositories/work_repository.dart';
 import '../../domain/services/break_calculator_service.dart';
 import '../../domain/usecases/save_work_entry.dart';
 import '../../domain/utils/entry_day.dart';
@@ -45,6 +48,7 @@ class _ActionCtx {
     required this.settingsRepository,
     required this.now,
     required this.before,
+    required this.ledger,
   });
 
   final int gen;
@@ -53,6 +57,10 @@ class _ActionCtx {
   final SettingsRepository settingsRepository;
   final DateTime Function() now;
   final WorkEntryEntity before;
+
+  /// Saldo-Modus `ledger` zum Aktionsbeginn (#536): kein Saldo-Write, nach
+  /// einem Eintrag mit Ende lädt das Dashboard den Saldo neu.
+  final bool ledger;
 }
 
 class DashboardViewModel extends Notifier<DashboardState> {
@@ -139,7 +147,15 @@ class DashboardViewModel extends Notifier<DashboardState> {
   /// gestoppter oder leerer Eintrag schaltet still auf den neuen Tag.
   void _onDayChange() {
     if (!ref.mounted) return;
-    if (_isRunning(state.workEntry)) return;
+    if (_isRunning(state.workEntry)) {
+      // Laufender Timer: nichts anfassen. Im Modus ledger nur die Basis zum
+      // neuen Bezugstag nachladen (#536, R8); der offene Eintrag zählt im
+      // Backend 0 und läuft live mit dem Soll seines Eintragstags weiter.
+      if (state.balanceMode == OvertimeMode.ledger) {
+        unawaited(_reloadLedgerBase());
+      }
+      return;
+    }
     unawaited(_init(dayChange: true));
   }
 
@@ -153,10 +169,18 @@ class DashboardViewModel extends Notifier<DashboardState> {
     final entry = state.workEntry;
     if (_isRunning(entry) && entryDay(entry) != _dayOf(_now())) {
       final gen = _initGen;
-      final stored =
-          await ref.read(overtimeRepositoryProvider).ensureOvertimeLoaded();
+      final balance = await ref
+          .read(overtimeRepositoryProvider)
+          .loadBalance(_balanceDate(entry));
       if (gen != _initGen || !ref.mounted) return;
-      state = state.copyWith(initialOvertime: stored);
+      // Legacy: der gespeicherte Saldo enthält das Delta des beendeten
+      // Vortags; ledger: Saldo vom Backend (der laufende Tag zählt dort 0).
+      state = state.copyWith(
+        initialOvertime: balance.isLedger
+            ? balance.ledgerBase(entryDay(state.workEntry))
+            : balance.balance,
+        balanceMode: balance.mode,
+      );
       _recalculateOvertime();
       return;
     }
@@ -218,6 +242,12 @@ class DashboardViewModel extends Notifier<DashboardState> {
   /// der Lauf auf den heutigen Tag zurück.
   Future<void> _load(int gen, bool dayChange, {DateTime? pinnedDate}) async {
     bool stale() => gen != _initGen || !ref.mounted;
+    // Startzeit-Messung (#596): ein Ladelauf vor dem ersten Auth-Wert nutzt
+    // noch die lokalen Repositories und zählt nicht als "Dashboard zeigt
+    // Daten"; erst der Lauf danach gibt die Zusammenfassung aus.
+    final startup = StartupTimer.instance;
+    final tag = startup.authKnown ? 'dash' : 'dash_preauth';
+    startup.mark('${tag}_start');
     try {
       logger.i('[Dashboard] Initialisiere Dashboard...');
       final getTodayWorkEntry = ref.read(getTodayWorkEntryUseCaseProvider);
@@ -235,11 +265,23 @@ class DashboardViewModel extends Notifier<DashboardState> {
       }
       final workEntry = pinned ?? await getTodayWorkEntry.call();
       if (stale()) return;
-      // Async laden statt synchronem Cache-Zugriff (verhindert Race Condition bei Firebase-Login)
-      final storedOvertime = await overtimeRepository.ensureOvertimeLoaded();
+      // Ohne Netz liefert das Repository den gemerkten Stand (#580): nur
+      // anzeigen, Eingaben bleiben gesperrt wie in #573.
+      final entryRead = _entriesReadOf(() =>
+          pinnedRepository != null && pinned != null
+              ? pinnedRepository
+              : getTodayWorkEntry.repository);
+      final entryCached = entryRead.freshness == OvertimeFreshness.cached;
+      startup.mark('${tag}_entry');
+      // Saldo mit Modus in einem Abruf (#536; #596 K2): legacy liefert den
+      // gespeicherten Wert plus `lastUpdated` (bisher zwei Aufrufe), ledger
+      // den vom Backend gerechneten Saldo zum Bezugstag.
+      final balance =
+          await overtimeRepository.loadBalance(_balanceDate(workEntry));
       if (stale()) return;
-      final lastUpdateDate = await overtimeRepository.ensureLastUpdateLoaded();
-      if (stale()) return;
+      startup.mark('${tag}_balance');
+      final storedOvertime = balance.balance;
+      final lastUpdateDate = balance.lastUpdated;
 
       // Berechne dailyOvertime für den initialen Stand. Manuelle Überstunden
       // gehören dazu (#538): derselbe Tagesanteil wie beim Schreiben, sonst
@@ -279,7 +321,11 @@ class DashboardViewModel extends Notifier<DashboardState> {
       }
 
       Duration initialOvertime;
-      if (dayChange) {
+      if (balance.isLedger) {
+        // Ledger (#536, Plan 2.3): keine Heuristik. Basis = Saldo ohne den
+        // Beitrag des angezeigten Tags; der Tag kommt live dazu (R2).
+        initialOvertime = balance.ledgerBase(entryDay(workEntry));
+      } else if (dayChange) {
         // Tageswechsel: storedOvertime ist die Basis (Stand bis gestern).
         // Ausnahme: der neue Eintrag ist schon abgeschlossen und sein Anteil
         // wurde nach seinem Ende gespeichert.
@@ -327,8 +373,26 @@ class DashboardViewModel extends Notifier<DashboardState> {
         isSaving: _busy,
         // Ohne Netz liefert das Repository den zuletzt bekannten Stand (#573).
         overtimeFreshness: overtimeRepository.overtimeFreshness,
+        balanceMode: balance.mode,
+        loadFailure: entryCached
+            ? DashboardLoadFailure.offline
+            : DashboardLoadFailure.none,
+        entriesFreshness: entryRead.freshness,
+        entriesFetchedAt: entryRead.fetchedAt,
+        overtimeFetchedAt: balance.fetchedAt,
       );
-      _loadedOk = true;
+      if (entryCached) {
+        // Gemerkter Stand (#580): kein geladener Tag, Schreibaktionen laden
+        // erst neu (`_ensureCurrentDay`). „Dashboard zeigt Daten“ meint
+        // weiter frische Daten (#596): eigene Marke.
+        _loadedOk = false;
+        startup.mark('${tag}_cached');
+        if (tag == 'dash') startup.finish('dashboard_cached');
+      } else {
+        _loadedOk = true;
+        startup.mark('${tag}_data');
+        if (tag == 'dash') startup.finish('dashboard');
+      }
       await _recalculateStateAndSave(workEntry, save: false);
       if (stale()) return;
       _startTimerIfNeeded();
@@ -352,12 +416,32 @@ class DashboardViewModel extends Notifier<DashboardState> {
                 ? DashboardLoadFailure.none
                 : DashboardLoadFailure.failed);
         state = state.copyWith(isLoading: false, loadFailure: failure);
+        startup.mark('${tag}_failed');
+        if (tag == 'dash') startup.finish('dashboard_failed');
         // Ohne Netz bleibt der Tag unbekannt (angemeldet kommen Einträge nur
         // über die API, Schreibaktionen brechen über `_ensureCurrentDay` ab).
         // Den Gleitzeit-Saldo zeigt das Dashboard trotzdem: den zuletzt
         // bekannten Stand mit Hinweis, sonst „unbekannt“ statt +00:00 (#573).
         if (isExpectedLoadFailure(e)) await _showRememberedOvertime(stale);
       }
+    }
+  }
+
+  /// Herkunft der zuletzt gelesenen Einträge (#580). Test-Doubles ohne
+  /// diese Angabe gelten als frisch.
+  static ({OvertimeFreshness freshness, DateTime? fetchedAt}) _entriesReadOf(
+      WorkRepository Function() repository) {
+    try {
+      final repo = repository();
+      final freshness = repo.entriesFreshness;
+      return (
+        freshness: freshness,
+        fetchedAt: freshness == OvertimeFreshness.cached
+            ? repo.entriesFetchedAt
+            : null,
+      );
+    } catch (_) {
+      return (freshness: OvertimeFreshness.current, fetchedAt: null);
     }
   }
 
@@ -377,11 +461,15 @@ class DashboardViewModel extends Notifier<DashboardState> {
   Future<void> _showRememberedOvertime(bool Function() stale) async {
     final overtimeRepository = ref.read(overtimeRepositoryProvider);
     try {
-      final stored = await overtimeRepository.ensureOvertimeLoaded();
+      // Auch im Modus ledger nur der gemerkte Saldo (`balance`, ohne
+      // Live-Anteil, Plan 4.6).
+      final balance = await overtimeRepository.loadBalance(_dayOf(_now()));
       if (stale()) return;
       state = state.copyWith(
-        totalOvertime: stored,
+        totalOvertime: balance.balance,
         overtimeFreshness: overtimeRepository.overtimeFreshness,
+        balanceMode: balance.mode,
+        overtimeFetchedAt: balance.fetchedAt,
       );
     } catch (e) {
       if (stale()) return;
@@ -439,6 +527,7 @@ class DashboardViewModel extends Notifier<DashboardState> {
         settingsRepository: ref.read(settingsRepositoryProvider),
         now: ref.read(clockProvider),
         before: state.workEntry,
+        ledger: state.balanceMode == OvertimeMode.ledger,
       );
 
   /// Stellt vor einer Schreibaktion sicher, dass das Dashboard den aktuellen
@@ -447,7 +536,9 @@ class DashboardViewModel extends Notifier<DashboardState> {
   /// muss dann abbrechen (nie in den Vortag oder einen Platzhalter schreiben).
   Future<bool> _ensureCurrentDay() async {
     if (!ref.mounted) return false;
-    if (_isRunning(state.workEntry)) return true;
+    // Ein laufender Eintrag aus dem Offline-Speicher (#580) ist nicht
+    // geladen: erst neu laden (Timer-Aktionen von außen).
+    if (_isRunning(state.workEntry) && !state.showsCachedEntry) return true;
 
     ref.read(todayProvider.notifier).refresh();
     final pending = _initRun;
@@ -490,7 +581,34 @@ class DashboardViewModel extends Notifier<DashboardState> {
     );
   }
 
+  /// Saldo nach einer Korrekturbuchung übernehmen (#536, M4): gilt die
+  /// Antwort für den Bezugstag des Dashboards, wird sie direkt die Basis,
+  /// sonst (z. B. laufender Vortag) wird die Basis zum Bezugstag neu geladen.
+  /// Im Modus legacy wirkungslos.
+  void applyLedgerBalance(OvertimeBalance balance) {
+    if (!ref.mounted ||
+        !balance.isLedger ||
+        state.balanceMode != OvertimeMode.ledger) {
+      return;
+    }
+    if (balance.date == _balanceDate(state.workEntry)) {
+      _applyLedgerBase(balance.ledgerBase(entryDay(state.workEntry)));
+    } else {
+      unawaited(_reloadLedgerBase());
+    }
+  }
+
+  /// Basis neu laden, nachdem eine Korrektur gelöscht wurde (#536, M4). Im
+  /// Modus legacy wirkungslos.
+  Future<void> reloadLedgerBalance() async {
+    if (!ref.mounted || state.balanceMode != OvertimeMode.ledger) return;
+    await _reloadLedgerBase();
+  }
+
   void updateOvertimeFromSettings(Duration newBase) {
+    // Ledger (#536): das Backend wendet einen gesetzten Saldo nicht an; die
+    // Anpassung läuft als Korrekturbuchung ([applyLedgerBalance]).
+    if (state.balanceMode == OvertimeMode.ledger) return;
     // Der User gibt die Basis-Bilanz aus Vortagen ein (nicht inkl. heute).
     // Total = Basis + Heutige Überstunden.
     final currentDaily = state.dailyOvertime ?? Duration.zero;
@@ -554,7 +672,8 @@ class DashboardViewModel extends Notifier<DashboardState> {
         // Auto-Save alle 30 Sekunden, nie überlappend mit einer Aktion. Läuft
         // gerade eine, bleibt der Zähler >= 30 (Retry im nächsten Tick).
         _tickCounter++;
-        if (_tickCounter >= 30 && !_busy && _autoSaveRun == null) {
+        // Nie einen Eintrag aus dem Offline-Speicher speichern (#580).
+        if (_tickCounter >= 30 && !_busy && _autoSaveRun == null && _loadedOk) {
           _tickCounter = 0;
           late final Future<void> run;
           run = _autoSave().whenComplete(() {
@@ -941,6 +1060,8 @@ class DashboardViewModel extends Notifier<DashboardState> {
     var saved = false;
     // Eintrag schon im Saldo-Zweig geschrieben (Eintrag vor Saldo, #412).
     var entryWritten = false;
+    // Ledger (#536): nach dem Eintrag den Saldo vom Backend übernehmen.
+    var refreshLedger = false;
 
     Duration? newGrossWorkDuration;
     if (updatedEntry.workStart != null && updatedEntry.workEnd != null) {
@@ -984,45 +1105,48 @@ class DashboardViewModel extends Notifier<DashboardState> {
           entryWritten = true;
           logger.i('[Dashboard] WorkEntry erfolgreich gespeichert');
         } catch (e, st) {
-          logger.e(
-              '[Dashboard] Eintrag nicht gespeichert (${e.runtimeType})'
-              '${overtaken() ? ', Aktion überholt' : ''}',
-              stackTrace: st);
+          _logWriteFailure('Eintrag', e, st, overtaken: overtaken());
           return false;
         }
 
-        // 2. Saldo.
-        final saldo = newTotalOvertime;
-        // Nach einem Timeout läuft die Schließung weiter: sie darf
-        // lastUpdate/Warnung nicht mehr nachholen (ein bereits gesendeter
-        // saveOvertime ist nicht abbrechbar, Wiederholen ist idempotent).
-        var timedOut = false;
-        Future<void> writeSaldo() async {
-          await actionCtx.overtimeRepository.saveOvertime(saldo);
-          if (timedOut) return;
-          await actionCtx.overtimeRepository
-              .saveLastUpdateDate(actionCtx.now());
-          if (timedOut) return;
-          await _checkOvertimeWarning(saldo, actionCtx.settingsRepository);
-        }
+        if (actionCtx.ledger) {
+          // Ledger (#536, Plan 2.3): kein Saldo-Write, keine Kompensation.
+          // Optimistisch gilt Basis + lokaler Tagesanteil; nach dem State
+          // lädt `_refreshLedgerBase` den Saldo vom Backend.
+          saved = true;
+          refreshLedger = true;
+          await _checkInAppReview(entryDay(updatedEntry));
+        } else {
+          // 2. Saldo.
+          final saldo = newTotalOvertime;
+          // Nach einem Timeout läuft die Schließung weiter: sie darf
+          // lastUpdate/Warnung nicht mehr nachholen (ein bereits gesendeter
+          // saveOvertime ist nicht abbrechbar, Wiederholen ist idempotent).
+          var timedOut = false;
+          Future<void> writeSaldo() async {
+            await actionCtx.overtimeRepository.saveOvertime(saldo);
+            if (timedOut) return;
+            await actionCtx.overtimeRepository
+                .saveLastUpdateDate(actionCtx.now());
+            if (timedOut) return;
+            await _checkOvertimeWarning(saldo, actionCtx.settingsRepository);
+          }
 
-        try {
-          await writeSaldo().timeout(_writeTimeout);
-        } catch (e, st) {
-          timedOut = true;
-          // Vor dem State-Update und vor jedem Timer-Eingriff: State, Timer und
-          // Eintrag bleiben unverändert, nichts wird weitergeworfen (sonst
-          // landet es als fatal in Crashlytics, #402). Der Saldo ist absolut,
-          // ein Wiederholen ist idempotent. Nur loggen, keine Eintragsinhalte.
-          logger.e(
-              '[Dashboard] Saldo nicht gespeichert (${e.runtimeType})'
-              '${overtaken() ? ', Aktion überholt' : ''}',
-              stackTrace: st);
-          await _compensateEntry(actionCtx);
-          return false;
+          try {
+            await writeSaldo().timeout(_writeTimeout);
+          } catch (e, st) {
+            timedOut = true;
+            // Vor dem State-Update und vor jedem Timer-Eingriff: State, Timer und
+            // Eintrag bleiben unverändert, nichts wird weitergeworfen (sonst
+            // landet es als fatal in Crashlytics, #402). Der Saldo ist absolut,
+            // ein Wiederholen ist idempotent. Nur loggen, keine Eintragsinhalte.
+            _logWriteFailure('Saldo', e, st, overtaken: overtaken());
+            await _compensateEntry(actionCtx);
+            return false;
+          }
+          saved = true;
+          await _checkInAppReview(entryDay(updatedEntry));
         }
-        saved = true;
-        await _checkInAppReview(entryDay(updatedEntry));
       }
     } else {
       newActualWorkDuration = null;
@@ -1084,8 +1208,99 @@ class DashboardViewModel extends Notifier<DashboardState> {
       } else {
         await _initRun;
       }
+    } else if (refreshLedger) {
+      await _refreshLedgerBase(ctx!, updatedEntry);
     }
     return true;
+  }
+
+  /// Loggt einen gescheiterten Eintrag- oder Saldo-Write einer Aktion mit
+  /// Saldo-Block (nur `runtimeType`, keine Eintragsinhalte). Ein
+  /// Netzwerkabbruch oder der 30-s-Timeout (#623) ist kein App-Fehler: nur
+  /// info, keine Meldung an Crashlytics (wie #506). Alles andere bleibt error.
+  void _logWriteFailure(String what, Object e, StackTrace st,
+      {required bool overtaken}) {
+    final message = '[Dashboard] $what nicht gespeichert (${e.runtimeType})'
+        '${overtaken ? ', Aktion überholt' : ''}';
+    if (isTransientNetworkError(e)) {
+      logger.i(message);
+    } else {
+      logger.e(message, stackTrace: st);
+    }
+  }
+
+  // ─── Saldo im Modus ledger (#536, Plan 2.3) ───────────────────────────────
+
+  /// Bezugstag für den Saldo-Abruf: ein laufender Eintrag (auch ein Vortag
+  /// über Mitternacht, #379/#385) zählt im Backend 0, Bezugstag ist heute.
+  /// Sonst der Tag des angezeigten Eintrags: nach dem Beenden eines Vortags
+  /// enthält der Saldo von heute diesen Tag schon, die Basis muss ihn
+  /// abziehen (R2).
+  DateTime _balanceDate(WorkEntryEntity entry, [DateTime? now]) =>
+      _isRunning(entry) ? _dayOf(now ?? _now()) : entryDay(entry);
+
+  /// Setzt die Basis und rechnet den Gesamtsaldo neu (mit Start: live bzw.
+  /// bis zum Ende; ohne Start: Basis plus Tagesanteil).
+  void _applyLedgerBase(Duration base) {
+    state = state.copyWith(initialOvertime: base);
+    if (state.workEntry.workStart != null) {
+      _recalculateOvertime();
+    } else {
+      state = state.copyWith(
+          totalOvertime: base + (state.dailyOvertime ?? Duration.zero));
+    }
+  }
+
+  /// Nach einem gespeicherten Eintrag mit Ende den Saldo vom Backend
+  /// übernehmen (optimistisch steht schon Basis + lokaler Tagesanteil).
+  /// Fehler, Zeitlimit oder ein nur gemerkter Stand (ohne Netz): der
+  /// optimistische Wert bleibt. Überholt (Profil-/Tageswechsel, Reinit):
+  /// nichts. Erwartbare Fehler nur `logger.i`.
+  Future<void> _refreshLedgerBase(_ActionCtx ctx, WorkEntryEntity entry) async {
+    final repo = ctx.overtimeRepository;
+    try {
+      final balance = await repo
+          .loadBalance(_balanceDate(entry, ctx.now()))
+          .timeout(_writeTimeout);
+      if (!ref.mounted || ctx.gen != _initGen) return;
+      if (!balance.isLedger ||
+          repo.overtimeFreshness != OvertimeFreshness.current) {
+        return;
+      }
+      _applyLedgerBase(balance.ledgerBase(entryDay(state.workEntry)));
+      final total = state.totalOvertime;
+      if (total != null) {
+        await _checkOvertimeWarning(total, ctx.settingsRepository);
+      }
+    } catch (e) {
+      _logLedgerReloadFailure(e);
+    }
+  }
+
+  /// Tageswechsel mit laufendem Timer (ledger): Basis zum neuen Bezugstag,
+  /// ohne `_init` (würde den laufenden Eintrag neu laden).
+  Future<void> _reloadLedgerBase() async {
+    final gen = _initGen;
+    final repo = ref.read(overtimeRepositoryProvider);
+    try {
+      final balance = await repo.loadBalance(_balanceDate(state.workEntry));
+      if (!ref.mounted || gen != _initGen) return;
+      if (!balance.isLedger ||
+          repo.overtimeFreshness != OvertimeFreshness.current) {
+        return;
+      }
+      _applyLedgerBase(balance.ledgerBase(entryDay(state.workEntry)));
+    } catch (e) {
+      _logLedgerReloadFailure(e);
+    }
+  }
+
+  void _logLedgerReloadFailure(Object e) {
+    if (isExpectedLoadFailure(e)) {
+      logger.i('[Dashboard] Saldo nicht neu geladen (${errorLabel(e)})');
+    } else {
+      logger.w('[Dashboard] Saldo nicht neu geladen (${errorLabel(e)})');
+    }
   }
 
   /// Schreibt den Eintrag vor der Aktion ([_ActionCtx.before]) zurück, nachdem

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter_work_time/domain/entities/overtime_balance.dart';
+import 'package:flutter_work_time/domain/entities/overtime_correction_result.dart';
 import 'package:flutter_work_time/domain/entities/overtime_freshness.dart';
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart';
 import 'package:flutter_work_time/domain/repositories/overtime_repository.dart';
@@ -124,6 +126,14 @@ class FakeWorkRepository implements WorkRepository {
   Future<void> deleteWorkEntry(String entryId) async {
     store.remove(entryId);
   }
+
+  /// Herkunft der gelesenen Einträge (#580); Tests setzen `cached` samt
+  /// [entriesFetchedAt], um den Offline-Speicher nachzustellen.
+  @override
+  OvertimeFreshness entriesFreshness = OvertimeFreshness.current;
+
+  @override
+  DateTime? entriesFetchedAt;
 }
 
 /// In-Memory-[OvertimeRepository]; `saveLastUpdateDate` übernimmt den vom
@@ -231,6 +241,54 @@ class FakeOvertimeRepository implements OvertimeRepository {
 
   @override
   Future<DateTime?> ensureLastUpdateLoaded() async => lastUpdate;
+
+  /// Saldo im Modus ledger (#536): wenn gesetzt, liefert [loadBalance] das
+  /// Ergebnis dieser Funktion zum angefragten Tag (das „Backend“). Ohne
+  /// Angabe Modus legacy aus [stored] und [lastUpdate].
+  OvertimeBalance Function(DateTime date)? ledgerBalance;
+
+  /// Angefragte Bezugstage von [loadBalance] (#536).
+  final List<DateTime> balanceDates = [];
+
+  /// Wenn gesetzt, blockiert jeder weitere [loadBalance] bis zum Completer
+  /// (nach [holdOvertimeLoad]).
+  Completer<void>? holdBalance;
+
+  @override
+  Future<OvertimeBalance> loadBalance(DateTime date) async {
+    balanceDates.add(DateTime(date.year, date.month, date.day));
+    final hold = holdOvertimeLoad;
+    if (hold != null) await hold.future;
+    final holdB = holdBalance;
+    if (holdB != null) await holdB.future;
+    if (failReads) throw Exception('offline');
+    final error = loadError;
+    if (error != null) throw error;
+    final ledger = ledgerBalance;
+    if (ledger != null) {
+      return ledger(DateTime(date.year, date.month, date.day));
+    }
+    return OvertimeBalance.legacy(
+        date: date, balance: stored, lastUpdated: lastUpdate);
+  }
+
+  @override
+  OvertimeMode? get knownMode =>
+      ledgerBalance != null ? OvertimeMode.ledger : OvertimeMode.legacy;
+
+  /// Korrekturbuchungen (#536, M4): hier nicht gebraucht.
+  @override
+  Future<List<OvertimeCorrection>> loadCorrections() async => const [];
+
+  @override
+  Future<OvertimeCorrectionResult> adjustBalanceTo(
+          DateTime date, Duration target,
+          {String? note}) =>
+      throw UnimplementedError('adjustBalanceTo');
+
+  @override
+  Future<void> deleteCorrection(String id) =>
+      throw UnimplementedError('deleteCorrection');
 }
 
 /// Minimale Einstellungen: Mo-Fr, 40 h/Woche (also 8 h Soll Mo-Fr, 0 sonst).

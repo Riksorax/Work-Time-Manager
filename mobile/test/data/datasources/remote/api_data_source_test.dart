@@ -169,11 +169,12 @@ void main() {
     });
 
     test(
-        'saveSettings liest und schreibt mit derselben profileId (Read-Modify-Write)',
-        () async {
-      when(mockApi.getSettings(profileId: 'p1'))
-          .thenAnswer((_) async => {'weeklyTargetHours': 40});
-      when(mockApi.putSettings(any, profileId: 'p1')).thenAnswer((_) async {});
+        'saveSettings sendet nur die Felder per PATCH, ohne vorher zu lesen '
+        '(#597)', () async {
+      when(mockApi.patchSettings(any,
+              profileId: anyNamed('profileId'),
+              effectiveDate: anyNamed('effectiveDate')))
+          .thenAnswer((_) async => <String, dynamic>{});
 
       await dataSource.saveSettings(
           userId,
@@ -182,32 +183,32 @@ void main() {
           },
           profileId: 'p1');
 
-      final captured = verify(mockApi.putSettings(captureAny, profileId: 'p1'))
-          .captured
-          .single as Map;
-      expect(captured, {
-        'weeklyTargetHours': 40,
+      verify(mockApi.patchSettings({
         'workdays': [1, 2, 3, 4, 5]
-      });
+      }, profileId: 'p1', effectiveDate: null))
+          .called(1);
+      verifyNever(mockApi.getSettings(profileId: anyNamed('profileId')));
+      verifyNever(mockApi.putSettings(any, profileId: anyNamed('profileId')));
       verifyZeroInteractions(mockAuth);
     });
 
-    test('saveSettings reicht vacationDaysPerYear durch und erhält es (#278)',
+    test('patchSettings reicht profileId, Felder und Bezugstag durch (#597)',
         () async {
-      when(mockApi.getSettings(profileId: 'p1')).thenAnswer(
-          (_) async => {'weeklyTargetHours': 40, 'vacationDaysPerYear': 28});
-      when(mockApi.putSettings(any, profileId: 'p1')).thenAnswer((_) async {});
+      final day = DateTime(2026, 3, 2, 23, 30);
+      when(mockApi.patchSettings(any,
+              profileId: anyNamed('profileId'),
+              effectiveDate: anyNamed('effectiveDate')))
+          .thenAnswer((_) async => {'weeklyTargetHours': 35});
 
-      await dataSource.saveSettings(userId, {'weeklyTargetHours': 35},
-          profileId: 'p1');
-      await dataSource.saveSettings(userId, {'vacationDaysPerYear': 25},
-          profileId: 'p1');
+      final result = await dataSource.patchSettings(
+          userId, {'weeklyTargetHours': 35},
+          profileId: 'p1', effectiveDate: day);
 
-      final captured = verify(mockApi.putSettings(captureAny, profileId: 'p1'))
-          .captured
-          .cast<Map>();
-      expect(captured[0], {'weeklyTargetHours': 35, 'vacationDaysPerYear': 28});
-      expect(captured[1], {'weeklyTargetHours': 40, 'vacationDaysPerYear': 25});
+      expect(result, {'weeklyTargetHours': 35});
+      verify(mockApi.patchSettings({'weeklyTargetHours': 35},
+              profileId: 'p1', effectiveDate: day))
+          .called(1);
+      verifyNever(mockApi.getSettings(profileId: anyNamed('profileId')));
     });
   });
 

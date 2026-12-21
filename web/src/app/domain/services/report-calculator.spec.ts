@@ -475,4 +475,77 @@ describe('ReportCalculatorService', () => {
       expect(month.workDays).toBe(1);
     });
   });
+
+  // ─── Offene Einträge und doppelte Abwesenheit (#536 F4, wie das Backend) ─────
+  // 2026-06-03 = Mittwoch, 2026-06-04 = Donnerstag (Vertrags-Wochentage).
+
+  describe('Offene Einträge und doppelte Abwesenheit (#536 F4)', () => {
+    const closedBreak = { id: 'b', name: 'Pause', isAutomatic: false, start: d(2026, 6, 4, 12), end: d(2026, 6, 4, 12, 45) };
+
+    it('Woche/Monat: Eintrag ohne Ende zählt nicht (kein Soll, keine Pause, keine manuellen Überstunden), Tag mit 0', () => {
+      const open = makeWorkEntry({
+        date: d(2026, 6, 4), workStart: d(2026, 6, 4, 9), breaks: [closedBreak], manualOvertimeMinutes: 20,
+      });
+      const week = calculateWeeklyReport([open], d(2026, 6, 4), DEFAULT_SETTINGS);
+      expect(week.days.map(x => [x.worked, x.netWorked])).toEqual([[0, 0]]);
+      expect(week.totalBreaks).toBe(0);
+      expect(week.workDays).toBe(0);
+      expect(week.overtime).toBe(0); // vor F4: −8h 45min
+      expect(week.avgPerDay).toBe(0);
+
+      const month = calculateMonthlyReport([open], d(2026, 6, 1), DEFAULT_SETTINGS, 0);
+      expect(month.days.map(x => [x.worked, x.netWorked])).toEqual([[0, 0]]);
+      expect(month.weeks.map(w => [w.totalWorked, w.netWorked])).toEqual([[0, 0]]);
+      expect(month.totalBreaks).toBe(0);
+      expect(month.workDays).toBe(0);
+      expect(month.monthlyOvertime).toBe(0);
+    });
+
+    it('Woche: Arbeitseintrag ohne Start zählt nicht', () => {
+      const noStart = makeWorkEntry({ date: d(2026, 6, 4), breaks: [closedBreak], manualOvertimeMinutes: 20 });
+      const week = calculateWeeklyReport([noStart], d(2026, 6, 4), DEFAULT_SETTINGS);
+      expect(week.totalBreaks).toBe(0);
+      expect(week.overtime).toBe(0);
+      expect(week.days[0].netWorked).toBe(0);
+    });
+
+    it('Woche: offener Eintrag neben abgeschlossenem Tag verändert nur die Tagesliste', () => {
+      const entries = [
+        makeWorkEntry({ date: d(2026, 6, 3), workStart: d(2026, 6, 3, 8), workEnd: d(2026, 6, 3, 17) }),
+        makeWorkEntry({ date: d(2026, 6, 4), workStart: d(2026, 6, 4, 9) }),
+      ];
+      const week = calculateWeeklyReport(entries, d(2026, 6, 4), DEFAULT_SETTINGS);
+      expect(week.workDays).toBe(1);
+      expect(week.overtime).toBe(3600000);
+      expect(week.avgPerDay).toBe(9 * 3600000);
+      expect(week.days.map(x => x.worked)).toEqual([9 * 3600000, 0]);
+    });
+
+    it('Woche/Monat: zwei Abwesenheiten am selben Tag zählen einmal, manuelle Überstunden beider zählen', () => {
+      const entries = [
+        makeWorkEntry({ date: d(2026, 6, 3), type: WorkEntryType.Vacation, manualOvertimeMinutes: 10 }),
+        makeWorkEntry({ date: d(2026, 6, 3), type: WorkEntryType.Sick, manualOvertimeMinutes: 5 }),
+      ];
+      const week = calculateWeeklyReport(entries, d(2026, 6, 3), DEFAULT_SETTINGS);
+      expect(week.totalWorked).toBe(DAILY_MS);
+      expect(week.days.map(x => x.worked)).toEqual([DAILY_MS]);
+      expect(week.workDays).toBe(1);
+      expect(week.overtime).toBe(15 * 60000); // vor F4: 8h 15min
+
+      const month = calculateMonthlyReport(entries, d(2026, 6, 1), DEFAULT_SETTINGS, 0);
+      expect(month.totalWorked).toBe(DAILY_MS);
+      expect(month.weeks.map(w => w.totalWorked)).toEqual([DAILY_MS]);
+      expect(month.monthlyOvertime).toBe(15 * 60000);
+    });
+
+    it('Tag: zwei Abwesenheiten einmal, manuelle Überstunden am offenen Eintrag zählen nicht', () => {
+      const entries = [
+        makeWorkEntry({ date: d(2026, 6, 3), type: WorkEntryType.Vacation, manualOvertimeMinutes: 10 }),
+        makeWorkEntry({ date: d(2026, 6, 3), type: WorkEntryType.Sick }),
+        makeWorkEntry({ date: d(2026, 6, 3), workStart: d(2026, 6, 3, 9), manualOvertimeMinutes: 30 }),
+      ];
+      expect(calculateDailyStat(entries, d(2026, 6, 3), DEFAULT_SETTINGS))
+        .toEqual({ target: DAILY_MS, worked: DAILY_MS, overtime: 10 * 60000 });
+    });
+  });
 });

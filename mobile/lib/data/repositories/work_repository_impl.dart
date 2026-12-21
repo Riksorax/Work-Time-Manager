@@ -1,3 +1,4 @@
+import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/entities/work_entry_entity.dart';
 import '../../domain/repositories/work_repository.dart';
 import '../datasources/remote/firestore_datasource.dart';
@@ -47,4 +48,11 @@ class WorkRepositoryImpl implements WorkRepository {
   Future<void> deleteWorkEntry(String entryId) async {
     await dataSource.deleteWorkEntry(userId, entryId, profileId: profileId);
   }
+
+  /// Liest immer direkt (#580: ohne eigenen Offline-Speicher).
+  @override
+  OvertimeFreshness get entriesFreshness => OvertimeFreshness.current;
+
+  @override
+  DateTime? get entriesFetchedAt => null;
 }

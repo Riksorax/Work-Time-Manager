@@ -174,11 +174,21 @@
           </div>
 
           <button mat-flat-button
+                  class="adjust-overtime-btn"
                   (click)="openAdjustOvertimeDialog()"
                   [attr.aria-label]="'settings.adjustOvertimeAria' | translate">
             <mat-icon>tune</mat-icon>
             {{ 'settings.adjustOvertimeButton' | translate }}
           </button>
+
+          @if (svc.overtimeMode() === 'ledger') {
+            <app-overtime-corrections-list
+              [corrections]="svc.corrections()"
+              [status]="svc.correctionsStatus()"
+              [locale]="svc.locale()"
+              (deleteRequested)="onDeleteCorrection($event)"
+              (retry)="svc.retryCorrections()" />
+          }
         </section>
 
         <mat-divider />

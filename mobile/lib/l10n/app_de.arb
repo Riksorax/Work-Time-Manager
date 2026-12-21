@@ -86,15 +86,15 @@
   "@stopBreak": {
     "description": "Beschriftung des Buttons zum Beenden einer laufenden Pause."
   },
-  "expectedEndTime": "Voraussichtlicher Feierabend (±0): {time}",
+  "expectedEndTime": "Voraussichtlicher Feierabend (±0): {format, select, h24{{time} Uhr} other{{time}}}",
   "@expectedEndTime": {
-    "description": "Voraussichtliche Feierabendzeit basierend auf der Soll-Arbeitszeit.",
-    "placeholders": { "time": { "type": "String" } }
+    "description": "Voraussichtliche Feierabendzeit basierend auf der Soll-Arbeitszeit. {time} ist die bereits nach Einstellung formatierte Uhrzeit, {format} ist 'h24' (24-Stunden-Format, dann mit 'Uhr') oder 'h12' (AM/PM, ohne Zusatz) (#583).",
+    "placeholders": { "time": { "type": "String" }, "format": { "type": "String" } }
   },
-  "expectedEndTimeWithBalance": "Mit Gleitzeit-Bilanz auf 0: {time}",
+  "expectedEndTimeWithBalance": "Mit Gleitzeit-Bilanz auf 0: {format, select, h24{{time} Uhr} other{{time}}}",
   "@expectedEndTimeWithBalance": {
-    "description": "Voraussichtliche Feierabendzeit unter Berücksichtigung der Gleitzeit-Bilanz.",
-    "placeholders": { "time": { "type": "String" } }
+    "description": "Voraussichtliche Feierabendzeit unter Berücksichtigung der Gleitzeit-Bilanz. {time} ist die formatierte Uhrzeit, {format} 'h24' (mit 'Uhr') oder 'h12' (ohne Zusatz) (#583).",
+    "placeholders": { "time": { "type": "String" }, "format": { "type": "String" } }
   },
   "breaksTitle": "Pausen",
   "@breaksTitle": {
@@ -408,16 +408,10 @@
     "description": "Erfolgsmeldung nach abgeschlossener Datensynchronisierung.",
     "placeholders": { "count": { "type": "int" }, "overtimeSynced": { "type": "String" } }
   },
-  "syncErrorsMessage": "Synchronisierung mit Fehlern:\nArbeitseinträge: {count}\nFehler: {errors}",
-  "@syncErrorsMessage": {
-    "description": "Meldung nach Datensynchronisierung mit Fehlern.",
-    "placeholders": { "count": { "type": "int" }, "errors": { "type": "String" } }
-  },
-  "syncFailedMessage": "Fehler bei der Synchronisierung: {error}",
-  "@syncFailedMessage": {
-    "description": "Meldung, wenn die Datensynchronisierung komplett fehlschlägt.",
-    "placeholders": { "error": { "type": "String" } }
-  },
+  "syncErrorsMessage": "Die Synchronisierung war nur teilweise erfolgreich.\nArbeitseinträge: {count}\nBitte versuche es erneut.",
+  "@syncErrorsMessage": {"description": "Meldung nach einer Datensynchronisierung, bei der ein Teil fehlgeschlagen ist; ohne technischen Fehlertext (#582).", "placeholders": {"count": {"type": "int"}}},
+  "syncFailedMessage": "Die Synchronisierung ist fehlgeschlagen. Bitte versuche es erneut.",
+  "@syncFailedMessage": {"description": "Meldung, wenn die Datensynchronisierung komplett fehlschlägt; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#582)."},
   "yesLabel": "Ja",
   "@yesLabel": {
     "description": "Generisches Ja, z.B. in der Sync-Erfolgsmeldung."
@@ -763,11 +757,8 @@
   "@overtimeColonLabel": { "description": "Label für Überstunden in einer Statistikkarte." },
   "dailyWorkTimeLabel": "Arbeitszeit pro Tag:",
   "@dailyWorkTimeLabel": { "description": "Überschrift der Tagesliste im Wochenbericht. Die Werte sind netto (ohne Pausen; Urlaub/Krank/Feiertag mit dem Tagessoll), ihre Summe ist die Gesamte Arbeitszeit, siehe #551." },
-  "pdfExportFailed": "PDF-Export fehlgeschlagen: {error}",
-  "@pdfExportFailed": {
-    "description": "Fehlermeldung, wenn der PDF-Export fehlschlägt.",
-    "placeholders": { "error": { "type": "String" } }
-  },
+  "pdfExportFailed": "Der PDF-Export ist fehlgeschlagen. Bitte versuche es erneut.",
+  "@pdfExportFailed": {"description": "Fehlermeldung, wenn der PDF-Export fehlschlägt; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#582)."},
   "pdfWeeklyReportTitle": "Wochenbericht",
   "@pdfWeeklyReportTitle": { "description": "Titel des PDF-Wochenberichts (siehe #297)." },
   "pdfMonthlyReportTitle": "Monatsbericht",
@@ -1019,11 +1010,8 @@
   "@privacyPolicyTitle": { "description": "Titel des Datenschutz-Dialogs. Der Rechtstext selbst bleibt auf Deutsch (assets/legal/*.md)." },
   "termsOfServiceTitle": "Allgemeine Geschäftsbedingungen",
   "@termsOfServiceTitle": { "description": "Titel des AGB-Dialogs. Der Rechtstext selbst bleibt auf Deutsch (assets/legal/*.md)." },
-  "errorLoadingContent": "Fehler beim Laden: {error}",
-  "@errorLoadingContent": {
-    "description": "Fehlermeldung, wenn ein Markdown-Rechtsdokument nicht geladen werden konnte.",
-    "placeholders": { "error": { "type": "String" } }
-  },
+  "errorLoadingContent": "Der Inhalt konnte nicht geladen werden.",
+  "@errorLoadingContent": {"description": "Fehlermeldung, wenn ein Markdown-Rechtsdokument nicht geladen werden konnte; ohne technischen Fehlertext (#582)."},
   "noContentFound": "Kein Inhalt gefunden.",
   "@noContentFound": { "description": "Hinweis, wenn ein Markdown-Rechtsdokument leer ist." },
   "closeAction": "Schließen",
@@ -1041,16 +1029,10 @@
     "description": "Erfolgsmeldung nach der automatischen Synchronisierung beim Login.",
     "placeholders": { "count": { "type": "int" }, "overtimeSynced": { "type": "String" } }
   },
-  "syncFailedLoginMessage": "Synchronisierung fehlgeschlagen: {error}",
-  "@syncFailedLoginMessage": {
-    "description": "Fehlermeldung, wenn die Synchronisierung nach dem Login fehlschlägt.",
-    "placeholders": { "error": { "type": "String" } }
-  },
-  "loginFailedMessage": "Anmeldung fehlgeschlagen: {error}",
-  "@loginFailedMessage": {
-    "description": "Fehlermeldung, wenn die Google-Anmeldung fehlschlägt.",
-    "placeholders": { "error": { "type": "String" } }
-  },
+  "syncFailedLoginMessage": "Die Synchronisierung nach der Anmeldung ist fehlgeschlagen. Du kannst sie in den Einstellungen erneut starten.",
+  "@syncFailedLoginMessage": {"description": "Meldung, wenn die Synchronisierung nach dem Login fehlschlägt; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#582)."},
+  "loginFailedMessage": "Die Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.",
+  "@loginFailedMessage": {"description": "Fehlermeldung, wenn die Google-Anmeldung fehlschlägt; ohne technischen Fehlertext. Bei fehlender Verbindung steht stattdessen errorNoConnectionMessage, bei Abbruch durch den Nutzer gibt es keine Meldung (#582)."},
   "legalNoticePrefix": "Mit der Anmeldung akzeptierst du unsere ",
   "@legalNoticePrefix": { "description": "Erster Teil des rechtlichen Hinweises auf der Login-Seite, vor dem AGB-Link." },
   "termsShortLabel": "AGB",
@@ -1110,11 +1092,8 @@
     "description": "Erfolgsmeldung nach dem Anlegen eines Arbeitszeit-Profils.",
     "placeholders": { "name": { "type": "String" } }
   },
-  "profileCreationFailed": "Anlegen fehlgeschlagen: {error}",
-  "@profileCreationFailed": {
-    "description": "Fehlermeldung, wenn das Anlegen eines Profils fehlschlägt.",
-    "placeholders": { "error": { "type": "String" } }
-  },
+  "profileCreationFailed": "Das Profil konnte nicht angelegt werden. Bitte versuche es erneut.",
+  "@profileCreationFailed": {"description": "Fehlermeldung, wenn das Anlegen eines Profils fehlschlägt; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#582)."},
   "newProfileDialogTitle": "Neues Profil",
   "@newProfileDialogTitle": { "description": "Titel des Dialogs zum Anlegen eines neuen Arbeitszeit-Profils." },
   "profileNameFieldLabel": "Name (z. B. Arbeitgeber)",
@@ -1133,18 +1112,10 @@
     "description": "Erfolgsmeldung nach dem Löschen eines Arbeitszeit-Profils.",
     "placeholders": { "name": { "type": "String" } }
   },
-  "profileDeletionFailed": "Löschen fehlgeschlagen: {error}",
-  "@profileDeletionFailed": {
-    "description": "Fehlermeldung, wenn das Löschen eines Profils fehlschlägt.",
-    "placeholders": { "error": { "type": "String" } }
-  },
+  "profileDeletionFailed": "Das Profil konnte nicht gelöscht werden. Bitte versuche es erneut.",
+  "@profileDeletionFailed": {"description": "Fehlermeldung, wenn das Löschen eines Profils fehlschlägt; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#582)."},
   "manageProfilesDialogTitle": "Profile verwalten",
   "@manageProfilesDialogTitle": { "description": "Titel des Dialogs zum Verwalten der Arbeitszeit-Profile." },
-  "errorLoadingGeneric": "Fehler beim Laden: {error}",
-  "@errorLoadingGeneric": {
-    "description": "Generische Fehlermeldung beim Laden von Daten.",
-    "placeholders": { "error": { "type": "String" } }
-  },
   "noAdditionalProfiles": "Keine zusätzlichen Profile vorhanden.",
   "@noAdditionalProfiles": { "description": "Hinweis, wenn außer dem Standard-Profil keine weiteren Profile existieren." },
   "deleteProfileTooltip": "Profil löschen",
@@ -1233,11 +1204,8 @@
   "@requiredVersionLabel": { "description": "Label der mindestens erforderlichen App-Version im Update-Dialog." },
   "reflectionSaved": "Reflexion gespeichert.",
   "@reflectionSaved": { "description": "Erfolgsmeldung nach dem Speichern der Wochen-Reflexion." },
-  "saveFailed": "Speichern fehlgeschlagen: {error}",
-  "@saveFailed": {
-    "description": "Generische Fehlermeldung, wenn ein Speichervorgang fehlschlägt.",
-    "placeholders": { "error": { "type": "String" } }
-  },
+  "saveFailed": "Speichern fehlgeschlagen. Bitte versuche es erneut.",
+  "@saveFailed": {"description": "Allgemeine Fehlermeldung, wenn ein Speichervorgang fehlschlägt (Wochen-Reflexion); ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#582)."},
   "weeklyReflectionDialogTitle": "Wochen-Reflexion KW {week}",
   "@weeklyReflectionDialogTitle": {
     "description": "Titel des Wochen-Reflexion-Dialogs mit Kalenderwoche.",
@@ -1572,5 +1540,92 @@
   "dashboardOfflineText": "Die heutigen Zeiten können gerade nicht geladen werden.",
   "@dashboardOfflineText": {"description": "Satz unter „Keine Verbindung“ im Dashboard, wenn der heutige Eintrag angemeldet ohne Netz nicht geladen werden kann (#573); daneben „Erneut versuchen“."},
   "dashboardLoadErrorText": "Das Dashboard konnte nicht geladen werden.",
-  "@dashboardLoadErrorText": {"description": "Hinweis im Dashboard bei einem unerwarteten Ladefehler des heutigen Eintrags (#573); daneben „Erneut versuchen“."}
+  "@dashboardLoadErrorText": {"description": "Hinweis im Dashboard bei einem unerwarteten Ladefehler des heutigen Eintrags (#573); daneben „Erneut versuchen“."},
+  "voiceCommandsTitle": "Sprachbefehle",
+  "@voiceCommandsTitle": {"description": "Eintrag in den Einstellungen und Titel der Hilfeseite zu den Sprachbefehlen für den Google Assistant (#584)."},
+  "voiceCommandsSubtitle": "Mit dem Google Assistant",
+  "@voiceCommandsSubtitle": {"description": "Untertitel des Einstellungs-Eintrags „Sprachbefehle“ (#584)."},
+  "voiceCommandsIntro": "Sag „Hey Google, öffne … in Work Time Manager“ und setze für … einen der Befehle unten ein. Funktioniert nur auf Android.",
+  "@voiceCommandsIntro": {"description": "Einleitung der Hilfeseite „Sprachbefehle“ (#584): wie man einen Befehl spricht. Der Satz muss zum Google Assistant passen („öffne … in <App-Name>“)."},
+  "voiceCommandsTimerSection": "Timer (kostenlos)",
+  "@voiceCommandsTimerSection": {"description": "Überschrift der Timer-Befehle auf der Hilfeseite „Sprachbefehle“ (#584)."},
+  "voiceCommandStartDay": "Arbeitstag starten",
+  "@voiceCommandStartDay": {"description": "Beispiel-Befehl Arbeitsbeginn (#584). Muss in AssistantTimerIntent.kt auf timer_start abgebildet werden (Test voice_commands_mapping_test)."},
+  "voiceCommandStartBreak": "Pause starten",
+  "@voiceCommandStartBreak": {"description": "Beispiel-Befehl Pause beginnen (#584). Muss auf timer_pause abgebildet werden."},
+  "voiceCommandEndBreak": "Pause beenden",
+  "@voiceCommandEndBreak": {"description": "Beispiel-Befehl Pause beenden (#584). Muss auf timer_resume abgebildet werden."},
+  "voiceCommandClockOut": "Feierabend",
+  "@voiceCommandClockOut": {"description": "Beispiel-Befehl Arbeitsende (#584). Muss auf timer_stop abgebildet werden."},
+  "voiceCommandsQuerySection": "Abfragen (Premium, Anmeldung nötig)",
+  "@voiceCommandsQuerySection": {"description": "Überschrift der Abfrage-Befehle auf der Hilfeseite „Sprachbefehle“ (#584)."},
+  "voiceCommandOvertime": "Überstunden",
+  "@voiceCommandOvertime": {"description": "Beispiel-Befehl Überstunden-Abfrage (#584). Muss auf query_overtime abgebildet werden."},
+  "voiceCommandLeave": "Resturlaub",
+  "@voiceCommandLeave": {"description": "Beispiel-Befehl Resturlaub-Abfrage (#584). Muss auf query_leave abgebildet werden."},
+  "voiceCommandTrend": "Wochen-Trend",
+  "@voiceCommandTrend": {"description": "Beispiel-Befehl Wochen-Trend-Abfrage (#584). Muss auf query_trend abgebildet werden."},
+  "voiceCommandsRecognitionHint": "Die Spracherkennung übernimmt der Google Assistant. Welche Sätze er versteht, kann je nach Gerät und Sprache abweichen.",
+  "@voiceCommandsRecognitionHint": {"description": "Hinweis am Ende der Hilfeseite „Sprachbefehle“ (#584): die Erkennung hängt vom Google Assistant ab."},
+  "voiceCommandQuoted": "„{command}“",
+  "@voiceCommandQuoted": {"description": "Ein Sprachbefehl in Anführungszeichen auf der Hilfeseite „Sprachbefehle“ (#584).", "placeholders": {"command": {"type": "String"}}},
+  "errorNoConnectionMessage": "Keine Verbindung. Prüfe deine Internetverbindung und versuche es erneut.",
+  "@errorNoConnectionMessage": {"description": "Meldung (Snackbar), wenn eine Aktion an einem Netzwerkfehler scheitert (offline, Verbindungsabbruch, Zeitüberschreitung); ersetzt dann die allgemeine Fehlermeldung der Aktion (#582)."},
+  "profilesLoadFailed": "Die Profile konnten nicht geladen werden.",
+  "@profilesLoadFailed": {"description": "Hinweis im Dialog „Profile verwalten“, wenn die Profil-Liste nicht geladen werden kann; darunter „Erneut versuchen“, ohne Netz mit dem Titel „Keine Verbindung“ (#582)."},
+  "correctionDialogDescription": "Gib den Saldo ein, den du heute haben möchtest. Die Differenz wird als Korrektur mit dem heutigen Datum gebucht.",
+  "@correctionDialogDescription": {"description": "Text im Dialog „Saldo anpassen“ im Modus ledger (#536): der eingegebene Wert ist der Ziel-Saldo, gebucht wird die Differenz mit Datum heute."},
+  "correctionNoteLabel": "Notiz (optional)",
+  "@correctionNoteLabel": {"description": "Feld für eine optionale Notiz zur Korrekturbuchung des Saldos (#536), höchstens 200 Zeichen."},
+  "correctionBooked": "Saldo angepasst",
+  "@correctionBooked": {"description": "Snackbar nach einer erfolgreich gebuchten Korrektur des Saldos (#536)."},
+  "correctionUnchanged": "Saldo unverändert",
+  "@correctionUnchanged": {"description": "Hinweis, wenn der eingegebene Ziel-Saldo dem aktuellen Saldo entspricht und nichts gebucht wurde (#536)."},
+  "correctionsTitle": "Korrekturen",
+  "@correctionsTitle": {"description": "Überschrift der Liste der Korrekturbuchungen in den Einstellungen (#536)."},
+  "correctionsEmpty": "Noch keine Korrekturen. Über „Überstunden / Minusstunden anpassen“ buchst du eine.",
+  "@correctionsEmpty": {"description": "Leerer Zustand der Korrekturliste in den Einstellungen (#536); nennt den Knopf adjustOvertimeButton."},
+  "correctionsLoadFailed": "Die Korrekturen konnten nicht geladen werden.",
+  "@correctionsLoadFailed": {"description": "Hinweis, wenn die Korrekturliste nicht geladen werden kann; darunter „Erneut versuchen“ (#536)."},
+  "correctionDeleteTooltip": "Korrektur löschen",
+  "@correctionDeleteTooltip": {"description": "Tooltip/Semantik des Löschen-Symbols einer Korrektur (#536)."},
+  "correctionDeleteTitle": "Korrektur löschen?",
+  "@correctionDeleteTitle": {"description": "Titel der Bestätigung vor dem Löschen einer Korrektur (#536)."},
+  "correctionDeleteMessage": "Die Korrektur {amount} vom {date} wird entfernt. Der Saldo ändert sich um diesen Betrag.",
+  "@correctionDeleteMessage": {"description": "Text der Bestätigung vor dem Löschen einer Korrektur (#536).", "placeholders": {"amount": {"type": "String", "example": "+01:30"}, "date": {"type": "String", "example": "05.01.2027"}}},
+  "correctionDeleted": "Korrektur gelöscht",
+  "@correctionDeleted": {"description": "Snackbar nach dem Löschen einer Korrektur (#536)."},
+  "correctionErrorAmount": "Der Wert ist zu groß. Erlaubt sind höchstens 1666 Stunden 40 Minuten.",
+  "@correctionErrorAmount": {"description": "Fehler am Feld, wenn der Ziel-Saldo oder die Differenz über 100 000 Minuten liegt (#536, Code invalid_amount)."},
+  "correctionErrorNote": "Die Notiz darf höchstens 200 Zeichen haben.",
+  "@correctionErrorNote": {"description": "Fehler am Notizfeld (#536, Code invalid_note)."},
+  "correctionErrorBeforeStart": "Vor dem Beginn der neuen Saldo-Rechnung kann nichts gebucht werden.",
+  "@correctionErrorBeforeStart": {"description": "Fehler im Dialog, wenn der Buchungstag vor dem Stichtag des Saldos liegt (#536, Code before_start)."},
+  "correctionErrorTooMany": "Es sind schon zu viele Korrekturen gebucht. Lösche alte, um neue zu buchen.",
+  "@correctionErrorTooMany": {"description": "Fehler im Dialog bei 500 Korrekturen (#536, Code too_many_corrections)."},
+  "correctionErrorConcurrent": "Der Saldo wurde gerade an anderer Stelle geändert. Bitte erneut versuchen.",
+  "@correctionErrorConcurrent": {"description": "Fehler im Dialog, wenn parallel gebucht wurde (#536, Code concurrent_update)."},
+  "correctionErrorLedgerInactive": "Der Saldo dieses Profils wird noch auf dem bisherigen Weg geführt. Bitte passe ihn erneut an.",
+  "@correctionErrorLedgerInactive": {"description": "Fehler-Snackbar, wenn das Backend meldet, dass das Profil nicht umgestellt ist (#536, Code ledger_inactive); danach gilt der alte Dialog."},
+  "correctionErrorNotFound": "Die Korrektur gibt es nicht mehr.",
+  "@correctionErrorNotFound": {"description": "Fehler-Snackbar, wenn eine zu löschende Korrektur schon gelöscht ist (#536, Code not_found)."},
+  "correctionSaveFailed": "Die Korrektur konnte nicht gebucht werden.",
+  "@correctionSaveFailed": {"description": "Allgemeine Fehlermeldung beim Buchen einer Korrektur; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#536)."},
+  "correctionDeleteFailed": "Die Korrektur konnte nicht gelöscht werden.",
+  "@correctionDeleteFailed": {"description": "Allgemeine Fehlermeldung beim Löschen einer Korrektur; ohne technischen Fehlertext, bei fehlender Verbindung steht stattdessen errorNoConnectionMessage (#536)."},
+  "overtimeStaleHintAt": "Offline – Stand vom {date}",
+  "@overtimeStaleHintAt": {
+    "description": "Kleiner Hinweis unter dem Gleitzeit-Saldo im Dashboard, wenn ohne Netz der gemerkte Stand gezeigt wird und sein Abrufzeitpunkt bekannt ist (#580, offener Punkt aus #536 M3); date = Datum und Uhrzeit des Abrufs.",
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "dashboardOfflineCachedText": "Angezeigt wird der Stand vom {date}. Ändern geht erst wieder mit Verbindung.",
+  "@dashboardOfflineCachedText": {
+    "description": "Satz unter „Keine Verbindung“ im Dashboard, wenn der heutige Eintrag ohne Netz aus dem Offline-Speicher kommt (#580); Eingaben sind gesperrt, daneben „Erneut versuchen“. date = Datum und Uhrzeit des Abrufs.",
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "reportsOfflineCachedText": "Einträge vom Stand {date}. Auswertungen und Änderungen gibt es wieder mit Verbindung.",
+  "@reportsOfflineCachedText": {
+    "description": "Satz unter „Keine Verbindung“ im Tages-Tab der Berichte, wenn Kalender und Einträge ohne Netz aus dem Offline-Speicher kommen (#580); Kennzahlen stehen als „—“, daneben „Erneut versuchen“. date = Datum und Uhrzeit des Abrufs.",
+    "placeholders": { "date": { "type": "String" } }
+  }
 }

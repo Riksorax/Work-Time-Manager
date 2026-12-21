@@ -3,8 +3,10 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i4;
+import 'dart:async' as _i5;
 
+import 'package:flutter_work_time/domain/entities/overtime_freshness.dart'
+    as _i4;
 import 'package:flutter_work_time/domain/entities/work_entry_entity.dart'
     as _i2;
 import 'package:flutter_work_time/domain/repositories/work_repository.dart'
@@ -46,35 +48,41 @@ class MockWorkRepository extends _i1.Mock implements _i3.WorkRepository {
   }
 
   @override
-  _i4.Future<_i2.WorkEntryEntity> getWorkEntry(DateTime? date) =>
+  _i4.OvertimeFreshness get entriesFreshness => (super.noSuchMethod(
+        Invocation.getter(#entriesFreshness),
+        returnValue: _i4.OvertimeFreshness.current,
+      ) as _i4.OvertimeFreshness);
+
+  @override
+  _i5.Future<_i2.WorkEntryEntity> getWorkEntry(DateTime? date) =>
       (super.noSuchMethod(
         Invocation.method(
           #getWorkEntry,
           [date],
         ),
         returnValue:
-            _i4.Future<_i2.WorkEntryEntity>.value(_FakeWorkEntryEntity_0(
+            _i5.Future<_i2.WorkEntryEntity>.value(_FakeWorkEntryEntity_0(
           this,
           Invocation.method(
             #getWorkEntry,
             [date],
           ),
         )),
-      ) as _i4.Future<_i2.WorkEntryEntity>);
+      ) as _i5.Future<_i2.WorkEntryEntity>);
 
   @override
-  _i4.Future<void> saveWorkEntry(_i2.WorkEntryEntity? entry) =>
+  _i5.Future<void> saveWorkEntry(_i2.WorkEntryEntity? entry) =>
       (super.noSuchMethod(
         Invocation.method(
           #saveWorkEntry,
           [entry],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i5.Future<void>.value(),
+        returnValueForMissingStub: _i5.Future<void>.value(),
+      ) as _i5.Future<void>);
 
   @override
-  _i4.Future<List<_i2.WorkEntryEntity>> getWorkEntriesForMonth(
+  _i5.Future<List<_i2.WorkEntryEntity>> getWorkEntriesForMonth(
     int? year,
     int? month,
   ) =>
@@ -86,17 +94,17 @@ class MockWorkRepository extends _i1.Mock implements _i3.WorkRepository {
             month,
           ],
         ),
-        returnValue: _i4.Future<List<_i2.WorkEntryEntity>>.value(
+        returnValue: _i5.Future<List<_i2.WorkEntryEntity>>.value(
             <_i2.WorkEntryEntity>[]),
-      ) as _i4.Future<List<_i2.WorkEntryEntity>>);
+      ) as _i5.Future<List<_i2.WorkEntryEntity>>);
 
   @override
-  _i4.Future<void> deleteWorkEntry(String? entryId) => (super.noSuchMethod(
+  _i5.Future<void> deleteWorkEntry(String? entryId) => (super.noSuchMethod(
         Invocation.method(
           #deleteWorkEntry,
           [entryId],
         ),
-        returnValue: _i4.Future<void>.value(),
-        returnValueForMissingStub: _i4.Future<void>.value(),
-      ) as _i4.Future<void>);
+        returnValue: _i5.Future<void>.value(),
+        returnValueForMissingStub: _i5.Future<void>.value(),
+      ) as _i5.Future<void>);
 }

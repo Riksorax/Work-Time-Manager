@@ -8,6 +8,21 @@ test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium', 'Tests mit Konto laufen nur in Chromium');
 });
 
+/** ISO-Kalenderwoche des lokalen Tags (Montag als Wochenbeginn; Jahre mit 52 oder 53 Wochen). */
+const isoWeek = (d: Date): number => {
+  const day = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  day.setUTCDate(day.getUTCDate() + 3 - ((day.getUTCDay() + 6) % 7));
+  const firstThursday = new Date(Date.UTC(day.getUTCFullYear(), 0, 4));
+  firstThursday.setUTCDate(firstThursday.getUTCDate() + 3 - ((firstThursday.getUTCDay() + 6) % 7));
+  return 1 + Math.round((day.getTime() - firstThursday.getTime()) / (7 * 86_400_000));
+};
+
+/** Heute um `days` Tage verschoben (lokal, Mittag: robust gegen Zeitumstellungen). */
+const shiftedToday = (days: number): Date => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 12);
+};
+
 const kwOf = async (page: Page): Promise<number> => {
   const text = await page.locator('.week-nav .kw-label').innerText();
   return Number(text.replace(/\D/g, ''));
@@ -34,14 +49,16 @@ test.describe('Wochenauswahl', () => {
     await openWeekly(page, account);
     // Bis der Bericht geladen ist, steht dort „KW 0" (leerer Bericht): erst darauf warten.
     await expect.poll(() => kwOf(page)).toBeGreaterThan(0);
-    const kw = await kwOf(page);
+    // Die Seite startet in der Woche von heute; erwartet wird die KW der Nachbarwochen nach ISO 8601,
+    // nicht „52 + 1 = 1“ (Jahre mit 53 Wochen, z. B. 2026), damit der Test an keinem Datum scheitert.
+    expect(await kwOf(page)).toBe(isoWeek(shiftedToday(0)));
     const before = account.backend.calls.filter(c => c.startsWith('GET /reports/weekly/')).length;
 
     await page.getByRole('button', { name: 'Nächste Woche' }).click();
-    await expect.poll(() => kwOf(page)).toBe(kw === 52 || kw === 53 ? 1 : kw + 1);
+    await expect.poll(() => kwOf(page)).toBe(isoWeek(shiftedToday(7)));
     await page.getByRole('button', { name: 'Vorherige Woche' }).click();
     await page.getByRole('button', { name: 'Vorherige Woche' }).click();
-    await expect.poll(() => kwOf(page)).toBe(kw === 1 ? 52 : kw - 1);
+    await expect.poll(() => kwOf(page)).toBe(isoWeek(shiftedToday(-7)));
 
     const weekly = account.backend.calls.filter(c => c.startsWith('GET /reports/weekly/'));
     expect(weekly.length).toBeGreaterThan(before);

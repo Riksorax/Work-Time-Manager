@@ -51,6 +51,17 @@ class ReportsState extends Equatable {
   /// sie lokal aus dem gemerkten Saldo stammen; `current` nach der API-Antwort.
   final OvertimeFreshness overtimeFreshness;
 
+  /// Herkunft der Monatseinträge (#580): `cached` = ohne Netz aus dem
+  /// Offline-Speicher ([loadFailure] ist dann `offline`; Kalender und
+  /// Einträge zeigen den gemerkten Stand, Kennzahlen „—“).
+  final OvertimeFreshness entriesFreshness;
+
+  /// Abrufzeitpunkt der gemerkten Einträge (nur bei `cached` gültig).
+  final DateTime? entriesFetchedAt;
+
+  /// Die Einträge kommen ohne Netz aus dem Offline-Speicher (#580).
+  bool get showsCachedEntries => entriesFreshness == OvertimeFreshness.cached;
+
   const ReportsState({
     this.isLoading = false,
     required this.focusedDay,
@@ -67,6 +78,8 @@ class ReportsState extends Equatable {
     this.multiSelectMode = false,
     this.loadFailure = ReportsLoadFailure.none,
     this.overtimeFreshness = OvertimeFreshness.current,
+    this.entriesFreshness = OvertimeFreshness.current,
+    this.entriesFetchedAt,
   });
 
   /// Startzustand für den lokalen Tag [today] (aus `todayProvider`, #387).
@@ -98,6 +111,8 @@ class ReportsState extends Equatable {
     bool? multiSelectMode,
     ReportsLoadFailure? loadFailure,
     OvertimeFreshness? overtimeFreshness,
+    OvertimeFreshness? entriesFreshness,
+    DateTime? entriesFetchedAt,
   }) {
     return ReportsState(
       isLoading: isLoading ?? this.isLoading,
@@ -115,6 +130,8 @@ class ReportsState extends Equatable {
       multiSelectMode: multiSelectMode ?? this.multiSelectMode,
       loadFailure: loadFailure ?? this.loadFailure,
       overtimeFreshness: overtimeFreshness ?? this.overtimeFreshness,
+      entriesFreshness: entriesFreshness ?? this.entriesFreshness,
+      entriesFetchedAt: entriesFetchedAt ?? this.entriesFetchedAt,
     );
   }
 
@@ -135,6 +152,8 @@ class ReportsState extends Equatable {
         multiSelectMode,
         loadFailure,
         overtimeFreshness,
+        entriesFreshness,
+        entriesFetchedAt,
       ];
 }
 

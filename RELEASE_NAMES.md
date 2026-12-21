@@ -58,6 +58,7 @@ lädt den Inhalt beim Play-Upload automatisch als Änderungsprotokoll mit hoch.
 
 | Version | Charakter | Datum |
 | --- | --- | --- |
+| 1.10.0 | Aerith | 2026-12-21 |
 | 1.9.1 | Lea | 2026-11-15 |
 | 1.9.0 | Lea | 2026-11-15 |
 | 1.8.4 | Ienzo | 2026-11-14 |
@@ -138,7 +139,6 @@ verwendet werden, auch wenn die Prüfung sie formal durchlässt.
 - Cid
 - Leon
 - Yuffie
-- Aerith
 - Tifa
 - Cloud
 - Sephiroth

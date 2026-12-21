@@ -14,6 +14,7 @@ import '../../domain/entities/bundesland.dart';
 import '../../domain/entities/settings_entity.dart';
 import '../../domain/utils/weekday_labels.dart';
 import '../../l10n/app_localizations.dart';
+import '../utils/user_error_message.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/dashboard_view_model.dart' as dashboard_vm;
 import '../view_models/data_sync_view_model.dart';
@@ -27,13 +28,17 @@ import '../widgets/edit_vacation_days_modal.dart';
 import '../widgets/edit_workdays_modal.dart';
 import '../widgets/leave_balance_card.dart';
 import '../widgets/notification_settings_dialog.dart';
+import '../widgets/overtime_correction_dialog.dart';
+import '../widgets/overtime_corrections_section.dart';
 import '../widgets/pin_setup_dialog.dart';
+import '../widgets/common/error_snack_bar.dart';
 import '../widgets/common/load_failure_notice.dart';
 import '../widgets/common/overtime_freshness_hint.dart';
 import '../widgets/common/responsive_center.dart';
 import '../widgets/work_profile_switcher.dart';
 import 'app_info_page.dart';
 import 'login_page.dart';
+import 'voice_commands_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -159,16 +164,24 @@ class SettingsPage extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: ElevatedButton(
+                // Modus ledger (#536, M4): Zielwert als Korrekturbuchung,
+                // legacy: der alte Dialog setzt den Saldo.
                 onPressed: () {
                   showDialog(
                     context: context,
-                    builder: (context) => const AddAdjustmentModal(),
+                    builder: (context) => settingsState.overtimeAdjustable
+                        ? const AddAdjustmentModal()
+                        : const OvertimeCorrectionDialog(),
                   );
                 },
                 child: Text(l10n.adjustOvertimeButton),
               ),
             ),
             const SizedBox(height: 16),
+            if (!settingsState.overtimeAdjustable) ...[
+              const OvertimeCorrectionsSection(),
+              const SizedBox(height: 16),
+            ],
             _buildDataSyncSection(context, ref, authState),
             const SizedBox(height: 16),
           ];
@@ -229,6 +242,21 @@ class SettingsPage extends ConsumerWidget {
             if (!kIsWeb) ...[
               const Divider(height: 1),
               const _AppLockSection(),
+              // Hilfe zu den Sprachbefehlen (#584): Google Assistant gibt es
+              // nur in der Android-App.
+              const Divider(height: 1),
+              ListTile(
+                title: Text(l10n.voiceCommandsTitle),
+                subtitle: Text(l10n.voiceCommandsSubtitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const VoiceCommandsPage()),
+                  );
+                },
+              ),
             ],
             const Divider(height: 1),
             ListTile(
@@ -540,26 +568,26 @@ class SettingsPage extends ConsumerWidget {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              l10n.syncErrorsMessage(
-                  result.workEntriesSynced, result.errors.join(", ")),
+              // Ohne Fehlertexte (#582); die Fehler loggt DataSyncService.
+              l10n.syncErrorsMessage(result.workEntriesSynced),
             ),
             backgroundColor: Colors.orange,
             duration: const Duration(seconds: 5),
           ),
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      logUserFacingError(
+          '[SettingsPage] Synchronisierung fehlgeschlagen', e, stackTrace);
       // Schließe Loading-Dialog bei Fehler
       if (context.mounted) {
         Navigator.of(context).pop();
       }
 
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.syncFailedMessage('$e')),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 4),
-        ),
+        // Verständliche Meldung statt des Ausnahmetexts (#582).
+        errorSnackBar(messenger.context,
+            userErrorMessage(l10n, e, general: l10n.syncFailedMessage)),
       );
     }
   }

@@ -20,6 +20,8 @@ import {
 } from '../../domain/utils/overtime.utils';
 import { canResumeOpenEntry, localDateFromEntryId } from '../../domain/utils/open-entry.utils';
 import { withTimeout } from '../../shared/utils/promise-timeout.util';
+import { toDateKey } from '../../shared/utils/german-holidays.util';
+import { OvertimeBalance, OvertimeMode } from '../../domain/models/overtime-balance.models';
 import { DashboardSaveError } from './dashboard-save-error';
 
 /**
@@ -41,6 +43,11 @@ interface DashboardState {
   expectedEndTime: Date | null;
   expectedEndTotalZero: Date | null;
   isExtraDay: boolean;
+  /**
+   * Saldo-Modus des geladenen Profils (#536): `legacy` = das Dashboard schreibt den Saldo wie bisher (Heuristik mit
+   * `lastUpdated`), `ledger` = das Backend rechnet, Basis = `balanceMs − referenceDayMs`, kein Saldo-Write.
+   */
+  balanceMode: OvertimeMode;
 }
 
 function emptyEntry(): WorkEntry {
@@ -69,6 +76,7 @@ function initialState(): DashboardState {
     expectedEndTime: null,
     expectedEndTotalZero: null,
     isExtraDay: false,
+    balanceMode: 'legacy',
   };
 }
 
@@ -121,10 +129,21 @@ export class DashboardService {
   readonly netDuration     = computed(() => this._s().actualWorkMs ?? this._s().elapsedMs);
   readonly grossDuration   = computed(() => this._s().grossMs);
   readonly totalOvertime   = computed(() => this._s().totalOvertimeMs);
+  /**
+   * Vorschlagswert für „Saldo anpassen“ im Ledger (#536, W4): der Saldo am Ende des Bezugstags ohne Live-Anteil. Bei einem
+   * laufenden Eintrag zählt das Backend ihn noch nicht (F4), also die Basis; sonst der angezeigte Gesamtsaldo.
+   */
+  readonly ledgerAdjustBaseMs = computed(() => {
+    const s = this._s();
+    const running = !!s.workEntry.workStart && !s.workEntry.workEnd;
+    return running ? s.initialOvertimeMs : s.totalOvertimeMs;
+  });
   readonly dailyOvertime   = computed(() => this._s().dailyOvertimeMs);
   readonly expectedEndTime      = computed(() => this._s().expectedEndTime);
   readonly expectedEndTotalZero = computed(() => this._s().expectedEndTotalZero);
   readonly breaks          = computed(() => this._s().workEntry.breaks);
+  /** Saldo-Modus des geladenen Profils (#536); im Modus `ledger` ist „Überstunden anpassen" bis zur Korrektur-UI (W4) aus. */
+  readonly balanceMode     = computed(() => this._s().balanceMode);
   /**
    * Eine Schreibaktion läuft (Reentranz-Sperre #426): Spiegel von `_busy` für die UI. Bewusst nicht in `DashboardState`:
    * `_initInner` setzt den Zustand zurück, ein Reinit mitten in der Aktion darf die UI nicht entsperren.
@@ -302,7 +321,12 @@ export class DashboardService {
 
   private _onDayChange(day: string): void {
     const e = this._s().workEntry;
-    if (!!e.workStart && !e.workEnd) return; // laufender Timer: nichts anfassen
+    if (!!e.workStart && !e.workEnd) {
+      // Laufender Timer: nichts anfassen. Im Modus ledger nur die Basis zum neuen Bezugstag neu laden (#536, R8); der
+      // offene Eintrag zählt im Backend 0 und wird weiter live mit dem Soll seines Eintragstags gerechnet.
+      if (this._s().balanceMode === 'ledger') void this._reloadLedgerBase();
+      return;
+    }
     if (entryDayKey(e) === day && this._s().status === 'ready') return;
     void this._init(this._uid(), { dayChange: true });
   }
@@ -348,11 +372,12 @@ export class DashboardService {
         ?? this.workSvc.emptyEntry(today);
       if (gen !== this._initGen) return;
 
-      // 2. Überstunden + Datum laden
-      const storedOvertimeMs = await this.overtimeSvc.getOvertime(pid);
+      // 2. Saldo mit Modus laden (#536): legacy liefert gespeicherten Wert + lastUpdated (wie bisher zwei Aufrufe),
+      // ledger den vom Backend gerechneten Saldo zum Bezugstag.
+      const balance = await this.overtimeSvc.getBalance(this._balanceDate(workEntry), pid);
       if (gen !== this._initGen) return;
-      const lastUpdateDate   = await this.overtimeSvc.getLastUpdateDate(pid);
-      if (gen !== this._initGen) return;
+      const storedOvertimeMs = balance.balanceMs;
+      const lastUpdateDate   = balance.lastUpdated;
 
       // 3. Einstellungen laden + Cache sofort befüllen (firstValueFrom = take(1), keine dauerhafte Subscription)
       const settings = await firstValueFrom(this.settingsSvc.getSettings());
@@ -388,9 +413,12 @@ export class DashboardService {
       // Fortsetzen (`pinned`) rechnet wie ein stiller Tageswechsel: Basis = gespeicherter Saldo (bei einem offenen
       // Eintrag ist `dailyAlreadyStored` immer false).
       const storedBase = dayChange || !!opts.pinned;
-      const initialOvertimeMs = storedBase && !dailyAlreadyStored
-        ? storedOvertimeMs
-        : calculateInitialOvertime(storedOvertimeMs, lastUpdateDate, initialDailyMs);
+      // Ledger (#536, Plan 2.3): keine Heuristik, Basis = Saldo ohne den Beitrag des angezeigten Tags.
+      const initialOvertimeMs = balance.mode === 'ledger'
+        ? this._ledgerBase(balance, workEntry)
+        : storedBase && !dailyAlreadyStored
+          ? storedOvertimeMs
+          : calculateInitialOvertime(storedOvertimeMs, lastUpdateDate, initialDailyMs);
       const totalOvertimeMs   = initialOvertimeMs + initialDailyMs;
 
       this._s.set({
@@ -405,6 +433,7 @@ export class DashboardService {
         expectedEndTime:  null,
         expectedEndTotalZero: null,
         isExtraDay,
+        balanceMode: balance.mode,
       });
 
       this._recalculateState(workEntry, false);
@@ -481,9 +510,10 @@ export class DashboardService {
     try {
       if (runningPastDay) {
         const gen = this._initGen;
-        const stored = await this.overtimeSvc.getOvertime(pid);
+        const balance = await this.overtimeSvc.getBalance(this._balanceDate(e), pid);
         if (gen !== this._initGen || pid !== this._loadedProfileId) return;
-        this._s.update(s => ({ ...s, initialOvertimeMs: stored }));
+        const base = balance.mode === 'ledger' ? this._ledgerBase(balance, this._s().workEntry) : balance.balanceMs;
+        this._s.update(s => ({ ...s, initialOvertimeMs: base, balanceMode: balance.mode }));
         this._recalculateOvertime();
         return;
       }
@@ -764,6 +794,8 @@ export class DashboardService {
    */
   async updateInitialOvertime(newBaseMs: number, profileId?: string): Promise<void> {
     const target = profileId ?? this._loadedProfileId;
+    // Ledger (#536): das Backend wendet ein PUT nicht an; die Anpassung kommt als Korrekturbuchung (W4). Kein Write.
+    if (target === this._loadedProfileId && this._s().balanceMode === 'ledger') return;
     if (target === this._loadedProfileId) {
       const daily = this._s().dailyOvertimeMs ?? 0;
       this._s.update(s => ({
@@ -775,6 +807,34 @@ export class DashboardService {
     // Nur minutes speichern — kein lastUpdated-Update.
     // So behandelt _init den Wert beim nächsten Load als Basis, nicht als heutigen Total.
     await this.overtimeSvc.saveOvertime(newBaseMs, target);
+  }
+
+  // ─── Korrekturbuchung (#536, W4) ──────────────────────────────────────────
+
+  /** Profil der angezeigten Daten (für „Saldo anpassen“: dorthin wird gebucht). */
+  get loadedProfileId(): string {
+    return this._loadedProfileId;
+  }
+
+  /**
+   * Übernimmt den Saldo aus der Antwort einer Korrekturbuchung (F8, kein erneuter Abruf), nur für das geladene Profil im
+   * Ledger. Passt der Bezugstag der Antwort nicht zum angezeigten Eintrag, wird zum eigenen Bezugstag nachgeladen.
+   */
+  applyLedgerBalance(balance: OvertimeBalance, profileId: string): void {
+    if (profileId !== this._loadedProfileId || balance.mode !== 'ledger') return;
+    if (this._s().balanceMode !== 'ledger') return;
+    const entry = this._s().workEntry;
+    if (balance.date !== this._balanceDate(entry)) {
+      void this._reloadLedgerBase();
+      return;
+    }
+    this._applyBase(this._ledgerBase(balance, entry));
+  }
+
+  /** Lädt den Saldo des geladenen Profils neu (nach dem Löschen einer Korrektur); no-op für andere Profile oder legacy. */
+  async refreshLedgerBalance(profileId: string): Promise<void> {
+    if (profileId !== this._loadedProfileId || this._s().balanceMode !== 'ledger') return;
+    await this._reloadLedgerBase();
   }
 
   // ─── Timer Internals ──────────────────────────────────────────────────────
@@ -913,6 +973,8 @@ export class DashboardService {
 
     if (save) {
       const pid = ctx?.pid ?? this._loadedProfileId;
+      // Ledger (#536): kein Saldo-Write; nach dem Eintrag lädt das Dashboard den Saldo neu (Plan 2.3).
+      const ledger = (ctx?.beforeState ?? this._s()).balanceMode === 'ledger';
       const hasSaldoBlock = !!entry.workEnd && actualWorkMs !== null && totalMs !== null;
       if (!hasSaldoBlock || !ctx) {
         // Aktionen ohne Saldo-Block (Start, Pause, Ende löschen, Neue Session): optimistisch, ein Fehler wird unverändert
@@ -927,18 +989,69 @@ export class DashboardService {
           this._rollback(ctx);
           throw new DashboardSaveError(e);
         }
-        try {
-          await this._saveOvertime(pid, totalMs);
-        } catch (e) {
-          // Eintrag liegt neu vor, der Saldo nicht: Anzeige zurück (synchron, vor dem nächsten await), dann den
-          // Eintrag best-effort auf den Vorzustand zurückschreiben (nie `lastUpdated`).
-          this._rollback(ctx);
-          await this._compensateEntry(ctx);
-          throw new DashboardSaveError(e);
+        if (!ledger) {
+          try {
+            await this._saveOvertime(pid, totalMs);
+          } catch (e) {
+            // Eintrag liegt neu vor, der Saldo nicht: Anzeige zurück (synchron, vor dem nächsten await), dann den
+            // Eintrag best-effort auf den Vorzustand zurückschreiben (nie `lastUpdated`).
+            this._rollback(ctx);
+            await this._compensateEntry(ctx);
+            throw new DashboardSaveError(e);
+          }
         }
       }
+      if (ledger && ctx) await this._refreshLedgerBase(ctx, entry);
     }
     return totalMs;
+  }
+
+  // ─── Saldo im Modus ledger (#536, Plan 2.3) ───────────────────────────────
+  /**
+   * Bezugstag für den Saldo-Abruf: ein laufender Eintrag (auch ein Vortag über Mitternacht, #372/#385) zählt im Backend 0,
+   * Bezugstag ist heute (frischer lokaler Kalendertag). Sonst der Tag des angezeigten Eintrags: nach dem Beenden eines
+   * Vortags enthält der Saldo von heute diesen Tag schon, die Basis muss ihn abziehen (R2).
+   */
+  private _balanceDate(entry: WorkEntry): string {
+    if (entry.workStart && !entry.workEnd) return toDateKey(new Date());
+    return entryDayKey(entry);
+  }
+
+  /** Basis = Saldo ohne den Beitrag des angezeigten Tags; der Tag selbst kommt live dazu (R2). */
+  private _ledgerBase(balance: OvertimeBalance, entry: WorkEntry): number {
+    return balance.balanceMs - (entryDayKey(entry) === balance.date ? balance.referenceDayMs : 0);
+  }
+
+  /** Setzt die Basis und rechnet den Gesamtsaldo neu (laufend oder beendet: live; ohne Start: Basis). */
+  private _applyBase(base: number): void {
+    this._s.update(s => ({ ...s, initialOvertimeMs: base }));
+    if (this._s().workEntry.workStart) this._recalculateOvertime();
+    else this._s.update(s => ({ ...s, totalOvertimeMs: base + (s.dailyOvertimeMs ?? 0) }));
+  }
+
+  /**
+   * Nach einem gespeicherten Eintrag den Saldo vom Backend übernehmen (Plan 2.3: optimistisch steht schon Basis +
+   * lokaler Tagesanteil). Fehler/Timeout: der optimistische Wert bleibt. Überholt (Profil-/Tageswechsel, Reinit): nichts.
+   */
+  private async _refreshLedgerBase(ctx: ActionCtx, entry: WorkEntry): Promise<void> {
+    try {
+      const balance = await withTimeout(
+        this.overtimeSvc.getBalance(this._balanceDate(entry), ctx.pid), this._writeTimeoutMs,
+      );
+      if (!this._isCurrent(ctx) || balance.mode !== 'ledger') return;
+      this._applyBase(this._ledgerBase(balance, this._s().workEntry));
+    } catch { /* optimistischer Wert bleibt */ }
+  }
+
+  /** Tageswechsel mit laufendem Timer (ledger): Basis zum neuen Bezugstag, ohne `_init` (würde den Timer verwerfen). */
+  private async _reloadLedgerBase(): Promise<void> {
+    const gen = this._initGen;
+    const pid = this._loadedProfileId;
+    try {
+      const balance = await this.overtimeSvc.getBalance(this._balanceDate(this._s().workEntry), pid);
+      if (gen !== this._initGen || pid !== this._loadedProfileId || balance.mode !== 'ledger') return;
+      this._applyBase(this._ledgerBase(balance, this._s().workEntry));
+    } catch { /* Anzeige bleibt */ }
   }
 
   /**

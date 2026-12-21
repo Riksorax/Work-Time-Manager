@@ -1,13 +1,19 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_work_time/core/utils/api_errors.dart';
 import 'package:flutter_work_time/core/utils/logger.dart';
+import 'package:flutter_work_time/core/utils/sign_in_errors.dart';
+
+import '../../core/providers/providers.dart' show overtimeBalanceGateProvider;
 
 import '../../l10n/app_localizations.dart';
+import '../utils/user_error_message.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/dashboard_view_model.dart' as dashboard_vm;
 import '../view_models/data_sync_view_model.dart';
 import '../view_models/settings_view_model.dart';
+import '../widgets/common/error_snack_bar.dart';
 import '../widgets/privacy_policy_dialog.dart';
 import '../widgets/terms_of_service_dialog.dart';
 import 'home_screen.dart';
@@ -128,6 +134,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               );
                             }
 
+                            // Saldo-Abruf bis nach der Datenübernahme anhalten
+                            // (#536, R6): sonst stellt das Backend um, bevor
+                            // der Gast-Saldo im Startwert steckt.
+                            final releaseBalance =
+                                ref.read(overtimeBalanceGateProvider).hold();
                             try {
                               // Rufe den Use Case über den Provider auf.
                               await ref.read(signInWithGoogleProvider)();
@@ -198,16 +209,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 if (context.mounted) {
                                   Navigator.of(context).pop();
                                 }
-                              } catch (syncError) {
-                                logger.e(
-                                    '[LoginPage] Fehler bei der Synchronisierung: $syncError');
+                              } catch (syncError, stackTrace) {
+                                // Ohne Ausnahmetext ins Log und in die
+                                // Meldung (#582).
+                                logUserFacingError(
+                                    '[LoginPage] Synchronisierung fehlgeschlagen',
+                                    syncError,
+                                    stackTrace);
                                 // Schließe Sync-Dialog bei Fehler
                                 if (context.mounted) {
                                   Navigator.of(context).pop();
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(l10n.syncFailedLoginMessage(
-                                          '$syncError')),
+                                      content: Text(userErrorMessage(
+                                          l10n, syncError,
+                                          general:
+                                              l10n.syncFailedLoginMessage)),
                                       backgroundColor: Colors.orange,
                                       duration: const Duration(seconds: 3),
                                     ),
@@ -223,21 +240,38 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                           initialIndex: widget.returnToIndex)),
                                 );
                               }
-                            } catch (loginError) {
-                              logger.e(
-                                  '[LoginPage] Fehler beim Login: $loginError');
+                            } catch (loginError, stackTrace) {
+                              final canceled = isSignInCanceled(loginError);
+                              final offline = isSignInNetworkError(loginError);
+                              // Abbruch und Netzwerk sind kein App-Fehler;
+                              // nie mit Ausnahmetext loggen (#582).
+                              if (canceled || offline) {
+                                logger.i('[LoginPage] Anmeldung '
+                                    '${canceled ? 'abgebrochen' : 'ohne Verbindung'} '
+                                    '(${errorLabel(loginError)})');
+                              } else {
+                                logger.e(
+                                    '[LoginPage] Anmeldung fehlgeschlagen '
+                                    '(${errorLabel(loginError)})',
+                                    stackTrace: stackTrace);
+                              }
                               // Schließe Loading-Dialog bei Fehler
                               if (context.mounted) {
                                 Navigator.of(context).pop();
+                                // Abbruch durch den Nutzer: keine Meldung.
+                                if (canceled) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        l10n.loginFailedMessage('$loginError')),
-                                    backgroundColor: Colors.red,
+                                  errorSnackBar(
+                                    context,
+                                    offline
+                                        ? l10n.errorNoConnectionMessage
+                                        : l10n.loginFailedMessage,
                                     duration: const Duration(seconds: 3),
                                   ),
                                 );
                               }
+                            } finally {
+                              releaseBalance();
                             }
                           },
                         ),

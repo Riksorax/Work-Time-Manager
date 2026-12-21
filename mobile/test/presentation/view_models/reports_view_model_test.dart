@@ -651,7 +651,7 @@ void main() {
                   'workDays': 0
                 });
         when(mockApiClient.getMonthlyReport(now.year, now.month,
-                profileId: null))
+                profileId: null, date: anyNamed('date')))
             .thenAnswer((_) async => {
                   'totalWorkedMs': 0,
                   'totalBreaksMs': 0,
@@ -671,8 +671,9 @@ void main() {
         verify(mockApiClient.getWeeklyReport(now.year, now.month, now.day,
                 profileId: null))
             .called(1);
+        // Bezugstag für die Gesamtüberstunden (#536): heute, lokal.
         verify(mockApiClient.getMonthlyReport(now.year, now.month,
-                profileId: null))
+                profileId: null, date: DateTime(now.year, now.month, now.day)))
             .called(1);
       });
 
@@ -696,7 +697,7 @@ void main() {
                   'workDays': 0
                 });
         when(mockApiClient.getMonthlyReport(now.year, now.month,
-                profileId: 'p1'))
+                profileId: 'p1', date: anyNamed('date')))
             .thenAnswer((_) async => {
                   'totalWorkedMs': 0,
                   'totalBreaksMs': 0,
@@ -717,7 +718,7 @@ void main() {
                 profileId: 'p1'))
             .called(1);
         verify(mockApiClient.getMonthlyReport(now.year, now.month,
-                profileId: 'p1'))
+                profileId: 'p1', date: anyNamed('date')))
             .called(1);
       });
 
@@ -740,7 +741,7 @@ void main() {
                 profileId: null))
             .thenAnswer((_) async => {'workDays': 0});
         when(mockApiClient.getMonthlyReport(now.year, now.month,
-                profileId: null))
+                profileId: null, date: anyNamed('date')))
             .thenAnswer((_) async => {'workDays': 0});
 
         container.read(reportsViewModelProvider.notifier);
@@ -790,7 +791,7 @@ void main() {
                   profileId: null))
               .thenAnswer((_) async => {'workDays': 4, 'days': days});
           when(mockApiClient.getMonthlyReport(now.year, now.month,
-                  profileId: null))
+                  profileId: null, date: anyNamed('date')))
               .thenAnswer((_) async => {
                     'workDays': 4,
                     'weeks': [

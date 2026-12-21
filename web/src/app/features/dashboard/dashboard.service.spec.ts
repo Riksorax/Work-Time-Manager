@@ -10,6 +10,7 @@ import { WorkProfileService } from '../../core/services/work-profile';
 import { createFakeWorkProfile } from '../../shared/testing/work-profile-fake';
 import { toDateKey } from '../../shared/utils/german-holidays.util';
 import { Bundesland, DEFAULT_SETTINGS, UserSettings, WorkEntry, WorkEntryType } from '../../shared/models/index';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 describe('DashboardService.holidayToday (#279)', () => {
   let settings$: BehaviorSubject<UserSettings>;
@@ -31,11 +32,11 @@ describe('DashboardService.holidayToday (#279)', () => {
           emptyEntry: (d: Date) => ({ id: 'x', date: d, breaks: [], isManuallyEntered: false, type: WorkEntryType.Work }),
           saveEntry,
         } },
-        { provide: OvertimeService, useValue: {
+        { provide: OvertimeService, useValue: withLegacyBalance({
           getOvertime: vi.fn().mockResolvedValue(0),
           getLastUpdateDate: vi.fn().mockResolvedValue(null),
           saveOvertime: vi.fn(),
-        } },
+        }) },
         { provide: SettingsService, useValue: { getSettings: () => settings$.asObservable(), saveSettings: vi.fn() } },
         { provide: AuthService, useValue: { user: signal(null), uid: null } },
         { provide: WorkProfileService, useValue: createFakeWorkProfile() },
@@ -243,7 +244,7 @@ function setup(opts: SetupOptions = {}): Harness {
         emptyEntry: (d: Date) => mkEntry(d.getFullYear(), d.getMonth(), d.getDate()),
         saveEntry,
       } },
-      { provide: OvertimeService, useValue: { getOvertime, getLastUpdateDate, saveOvertime, saveLastUpdateDate } },
+      { provide: OvertimeService, useValue: withLegacyBalance({ getOvertime, getLastUpdateDate, saveOvertime, saveLastUpdateDate }) },
       { provide: SettingsService, useValue: { getSettings: () => settings$.asObservable(), saveSettings: vi.fn() } },
       { provide: AuthService, useValue: { user, get uid() { return user()?.uid ?? null; } } },
       { provide: WorkProfileService, useValue: createFakeWorkProfile() },
@@ -936,7 +937,8 @@ fakeClockSuite('DashboardService.reloadAfterRetroClose (#385)', () => {
       h.getOvertime.mockResolvedValue(4 * H);
       await h.svc.reloadAfterRetroClose('default');
       expect(initGen(h)).toBe(gen);
-      expect(h.getLastUpdateDate.mock.calls.length).toBe(lastUpdateReads); // _init liest lastUpdated, wir nicht
+      // #536: die Basis kommt aus getBalance (ein Saldo-Read inkl. lastUpdated); kein _init (initGen unverändert)
+      expect(h.getLastUpdateDate.mock.calls.length).toBe(lastUpdateReads + 1);
       expect(h.svc.workEntry()).toBe(entryRef);
       expect(h.svc.workEntry().id).toBe('2026-10-02');
       expect(h.svc.isTimerRunning()).toBe(true);

@@ -8,10 +8,13 @@ import 'package:intl/intl.dart';
 import 'package:flutter_work_time/core/utils/time_precision.dart';
 
 import '../../core/providers/providers.dart' as core_providers;
+import 'settings_synced.dart';
+import '../../core/providers/settings_sync_provider.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/utils/network_error.dart';
 import '../../domain/entities/overtime_freshness.dart';
 import '../../domain/entities/work_entry_entity.dart';
+import '../../domain/repositories/work_repository.dart';
 import '../../domain/services/break_calculator_service.dart';
 import '../../domain/utils/entry_day.dart';
 import '../../domain/utils/work_locations.dart';
@@ -40,6 +43,13 @@ class ReportsViewModel extends Notifier<ReportsState> {
     // Tageswechsel (#387): bewusst listen statt watch - ein watch würde den
     // Notifier neu bauen (State, gewählter Tag und Monatsdaten gingen verloren).
     ref.listen<DateTime>(todayProvider, _onDayChange);
+
+    // Einstellungen gespeichert (#597): das Backend rechnet mit dem neuen
+    // Soll, also Berichte neu laden (lokale Sofortanzeige und API).
+    ref.listen<int>(settingsRevisionProvider, (_, __) {
+      if (state.isLoading) return;
+      _updateCalculatedReports();
+    });
 
     return ReportsState.initial(ref.read(todayProvider));
   }
@@ -116,6 +126,13 @@ class ReportsViewModel extends Notifier<ReportsState> {
 
   Future<void> _loadReportsFromApi(DateTime day) async {
     try {
+      // Erst laden, wenn eine gerade geänderte Einstellung beim Server liegt
+      // (#597, höchstens 5 s, danach trotzdem).
+      final settingsSaved = settingsSyncWait(ref);
+      if (settingsSaved != null) {
+        await settingsSaved;
+        if (!ref.mounted) return;
+      }
       final api = ref.read(core_providers.apiClientProvider);
       // Aktives Arbeitszeit-Profil mitgeben (siehe #239) — sonst liefert das
       // Backend immer die Werte des Standard-Profils zurück und überschreibt
@@ -125,8 +142,10 @@ class ReportsViewModel extends Notifier<ReportsState> {
       final results = await Future.wait([
         api.getDailyReport(day.year, day.month, day.day, profileId: profileId),
         api.getWeeklyReport(day.year, day.month, day.day, profileId: profileId),
+        // Bezugstag für die Gesamtüberstunden eines umgestellten Profils
+        // (#536): heute als lokaler Kalendertag.
         api.getMonthlyReport(monthRef.year, monthRef.month,
-            profileId: profileId),
+            profileId: profileId, date: ref.read<DateTime>(todayProvider)),
       ]);
       if (!ref.mounted) return;
       state = state.copyWith(
@@ -314,8 +333,18 @@ class ReportsViewModel extends Notifier<ReportsState> {
       final workRepository = ref.read(core_providers.workRepositoryProvider);
       final entries = await workRepository.getWorkEntriesForMonth(year, month);
       _monthlyEntries = entries;
+      // Ohne Netz liefert das Repository den gemerkten Monat (#580): Kalender
+      // und Einträge zeigen ihn, die Kennzahlen bleiben dem Backend vorbehalten
+      // (kein zweiter Abruf, Hinweis wie offline).
+      final read = _entriesReadOf(workRepository);
+      final cached = read.freshness == OvertimeFreshness.cached;
       if (ref.mounted) {
-        state = state.copyWith(loadFailure: ReportsLoadFailure.none);
+        state = state.copyWith(
+          loadFailure:
+              cached ? ReportsLoadFailure.offline : ReportsLoadFailure.none,
+          entriesFreshness: read.freshness,
+          entriesFetchedAt: read.fetchedAt,
+        );
       }
     } catch (e, stackTrace) {
       var failure = ReportsLoadFailure.none;
@@ -338,12 +367,32 @@ class ReportsViewModel extends Notifier<ReportsState> {
       }
       _monthlyEntries =
           []; // Stelle sicher, dass die Liste bei einem Fehler leer ist
-      if (ref.mounted) state = state.copyWith(loadFailure: failure);
+      if (ref.mounted) {
+        state = state.copyWith(
+            loadFailure: failure, entriesFreshness: OvertimeFreshness.current);
+      }
     } finally {
       // Dieser Block wird immer ausgeführt.
       // _updateCalculatedReports setzt isLoading auf false und aktualisiert alle Report-States.
       // Nach Dispose (z. B. Logout während des Ladens) nichts mehr schreiben.
       if (ref.mounted) _updateCalculatedReports();
+    }
+  }
+
+  /// Herkunft der zuletzt gelesenen Einträge (#580). Test-Doubles ohne
+  /// diese Angabe gelten als frisch.
+  static ({OvertimeFreshness freshness, DateTime? fetchedAt}) _entriesReadOf(
+      WorkRepository repo) {
+    try {
+      final freshness = repo.entriesFreshness;
+      return (
+        freshness: freshness,
+        fetchedAt: freshness == OvertimeFreshness.cached
+            ? repo.entriesFetchedAt
+            : null,
+      );
+    } catch (_) {
+      return (freshness: OvertimeFreshness.current, fetchedAt: null);
     }
   }
 

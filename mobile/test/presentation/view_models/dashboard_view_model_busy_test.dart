@@ -645,8 +645,12 @@ void main() {
           .where((e) => e.level == Level.error)
           .map((e) => '${e.message} ${e.error}')
           .join(' ');
-      expect(errors, contains('TimeoutException'));
+      // #623: der Timeout ist ein erwartbarer Netzwerkfehler (nur info).
+      expect(errors, isNot(contains('TimeoutException')));
       expect(errors, isNot(contains('2026-10-05')));
+      expect(
+          events.where((e) => e.level == Level.info).map((e) => '${e.message}'),
+          contains('[Dashboard] Saldo nicht gespeichert (TimeoutException)'));
 
       // Der haengende Saldo-Write landet spaeter (nicht abbrechbar), schreibt
       // aber weder lastUpdate noch den Eintrag nach.

@@ -13,6 +13,7 @@ import { ProfileSwitchConfirmService } from '../../shared/components/work-profil
 import { createFakeWorkProfile, FakeWorkProfile } from '../../shared/testing/work-profile-fake';
 import { toDateKey } from '../../shared/utils/german-holidays.util';
 import { DEFAULT_SETTINGS, UserSettings, WorkEntry, WorkEntryType } from '../../shared/models/index';
+import { withLegacyBalance } from '../../shared/testing/overtime-balance-fake';
 
 // ─── Profilwechsel mit laufendem Timer (#380, Stufe 2: Bestätigungsdialog) ───────────────────────────────
 // A = Standard-Profil, B = zusätzliches Profil. Feste lokale Daten (Montag 2026-10-05) + `vi.setSystemTime`,
@@ -105,7 +106,7 @@ function fakeProviders(world: World, profile: () => ProfileSource, user: Writabl
         world.reads.push({ kind, resolved: id });
         return id;
       };
-      return {
+      return withLegacyBalance({
         getOvertime: async (pid?: string) => world.data[await read('overtime', pid)].overtimeMs,
         getLastUpdateDate: async (pid?: string) => world.data[await read('lastUpdate', pid)].lastUpdate,
         saveOvertime: async (ms: number, pid?: string) => {
@@ -115,7 +116,7 @@ function fakeProviders(world: World, profile: () => ProfileSource, user: Writabl
           world.data[pid ?? p.activeProfileId()].overtimeMs = ms;
         },
         saveLastUpdateDate: async () => undefined,
-      };
+      });
     } },
     { provide: SettingsService, useFactory: () => {
       const p = profile();

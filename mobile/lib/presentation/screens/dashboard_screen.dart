@@ -21,6 +21,8 @@ import '../widgets/assistant_query_sheet.dart';
 import '../state/dashboard_state.dart';
 import '../widgets/common/dashboard_save_feedback.dart';
 import '../widgets/common/load_failure_notice.dart';
+import '../widgets/common/offline_auto_reload.dart';
+import '../utils/offline_stand.dart';
 import '../widgets/common/overtime_freshness_hint.dart';
 import '../widgets/common/responsive_center.dart';
 import '../widgets/edit_break_modal.dart';
@@ -102,6 +104,9 @@ class DashboardScreen extends ConsumerWidget {
     // wie während einer Schreibaktion, statt erst beim Tippen zu scheitern.
     final loadFailure = dashboardState.loadFailure;
     final loadFailed = loadFailure != DashboardLoadFailure.none;
+    // Ohne Netz aus dem Offline-Speicher (#580): Werte zeigen, Eingaben
+    // bleiben gesperrt (loadFailed).
+    final showsCachedEntry = dashboardState.showsCachedEntry;
     final isSaving = dashboardState.isSaving || loadFailed;
     final settings = ref.watch(settingsViewModelProvider).value?.settings;
     final use24HourFormat = settings?.use24HourFormat ?? true;
@@ -156,7 +161,7 @@ class DashboardScreen extends ConsumerWidget {
             children: [
               // Ohne geladenen Tag ist die Zeit unbekannt: „—“ statt
               // 00:00:00 (ein laufender Eintrag sähe sonst verloren aus).
-              if (loadFailed)
+              if (loadFailed && !showsCachedEntry)
                 Center(
                   child: UnknownOvertimeValue(
                       style: Theme.of(context).textTheme.displayLarge),
@@ -190,7 +195,8 @@ class DashboardScreen extends ConsumerWidget {
               else
                 _buildOvertime(context, totalOvertime, l10n.overtimeTotalLabel),
               OvertimeFreshnessHint(
-                  freshness: dashboardState.overtimeFreshness),
+                  freshness: dashboardState.overtimeFreshness,
+                  fetchedAt: dashboardState.overtimeFetchedAt),
               const SizedBox(height: 16),
               _buildOvertime(context, dashboardState.dailyOvertime,
                   l10n.overtimeTodayLabel),
@@ -299,61 +305,73 @@ class DashboardScreen extends ConsumerWidget {
             ],
           );
 
-          return ResponsiveCenter(
-            maxContentWidth: contentWidth,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: isWide
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (loadFailed) _loadNotice(context, ref, loadFailure),
-                        const HolidayBanner(),
-                        const OpenEntryBanner(),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  timerDisplay,
-                                  const SizedBox(height: 32),
-                                  overtimeStats,
-                                ],
+          // Offline lädt das Dashboard von selbst neu (#580, Plan 4.4); den
+          // Tageswechsel behandelt das ViewModel selbst.
+          return OfflineAutoReload(
+            offline: loadFailure == DashboardLoadFailure.offline,
+            loading: dashboardState.isLoading,
+            onReload: () =>
+                ref.read(dashboardViewModelProvider.notifier).retryLoad(),
+            child: ResponsiveCenter(
+              maxContentWidth: contentWidth,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: isWide
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (loadFailed)
+                            _loadNotice(context, ref, loadFailure),
+                          const HolidayBanner(),
+                          const OpenEntryBanner(),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    timerDisplay,
+                                    const SizedBox(height: 32),
+                                    overtimeStats,
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 32),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  timerControls,
-                                  const SizedBox(height: 32),
-                                  breaksSection,
-                                ],
+                              const SizedBox(width: 32),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    timerControls,
+                                    const SizedBox(height: 32),
+                                    breaksSection,
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (loadFailed) _loadNotice(context, ref, loadFailure),
-                        const HolidayBanner(),
-                        const OpenEntryBanner(),
-                        timerDisplay,
-                        const SizedBox(height: 24),
-                        overtimeStats,
-                        const SizedBox(height: 24),
-                        timerControls,
-                        const SizedBox(height: 24),
-                        breaksSection,
-                        const SizedBox(height: 24),
-                      ],
-                    ),
+                            ],
+                          ),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (loadFailed)
+                            _loadNotice(context, ref, loadFailure),
+                          const HolidayBanner(),
+                          const OpenEntryBanner(),
+                          timerDisplay,
+                          const SizedBox(height: 24),
+                          overtimeStats,
+                          const SizedBox(height: 24),
+                          timerControls,
+                          const SizedBox(height: 24),
+                          breaksSection,
+                          const SizedBox(height: 24),
+                        ],
+                      ),
+              ),
             ),
           );
         },
@@ -366,11 +384,16 @@ class DashboardScreen extends ConsumerWidget {
       BuildContext context, WidgetRef ref, DashboardLoadFailure failure) {
     final l10n = AppLocalizations.of(context);
     final offline = failure == DashboardLoadFailure.offline;
+    final state = ref.read(dashboardViewModelProvider);
+    final cachedAt = state.showsCachedEntry ? state.entriesFetchedAt : null;
     return LoadFailureNotice(
+      key: const ValueKey('dashboardLoadFailure'),
       compact: true,
       offline: offline,
-      message:
-          offline ? l10n.dashboardOfflineText : l10n.dashboardLoadErrorText,
+      message: cachedAt != null
+          ? l10n
+              .dashboardOfflineCachedText(formatOfflineStand(context, cachedAt))
+          : (offline ? l10n.dashboardOfflineText : l10n.dashboardLoadErrorText),
       onRetry: () => ref.read(dashboardViewModelProvider.notifier).retryLoad(),
     );
   }
@@ -411,6 +434,10 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
+  /// Auswahlwert `format` der ARB-Texte `expectedEndTime*` (#583).
+  static String _clockFormatKey(bool use24HourFormat) =>
+      use24HourFormat ? 'h24' : 'h12';
+
   Widget _buildExpectedEndTime(
       BuildContext context, DateTime? expectedEndTime, bool use24HourFormat) {
     if (expectedEndTime == null) {
@@ -419,13 +446,14 @@ class DashboardScreen extends ConsumerWidget {
 
     final formattedTime =
         formatTime(expectedEndTime, use24HourFormat: use24HourFormat);
-    // "Uhr"-Suffix passt nur zum 24h-Format - AM/PM ist im 12h-Format bereits eindeutig.
-    final suffix = use24HourFormat ? ' Uhr' : '';
 
     return Padding(
       padding: const EdgeInsets.only(top: 4.0),
       child: Text(
-        AppLocalizations.of(context).expectedEndTime('$formattedTime$suffix'),
+        // Ob ein Zusatz wie "Uhr" dazugehoert, entscheidet der ARB-Text der
+        // Sprache (#583): nur Deutsch im 24-Stunden-Format.
+        AppLocalizations.of(context)
+            .expectedEndTime(formattedTime, _clockFormatKey(use24HourFormat)),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Colors.grey[600],
               fontStyle: FontStyle.italic,
@@ -443,13 +471,12 @@ class DashboardScreen extends ConsumerWidget {
 
     final formattedTimeWithBalance = formatTime(expectedEndTimeWithBalance,
         use24HourFormat: use24HourFormat);
-    final suffix = use24HourFormat ? ' Uhr' : '';
 
     return Padding(
       padding: const EdgeInsets.only(top: 2.0),
       child: Text(
-        AppLocalizations.of(context)
-            .expectedEndTimeWithBalance('$formattedTimeWithBalance$suffix'),
+        AppLocalizations.of(context).expectedEndTimeWithBalance(
+            formattedTimeWithBalance, _clockFormatKey(use24HourFormat)),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Colors.grey[500],
               fontStyle: FontStyle.italic,
