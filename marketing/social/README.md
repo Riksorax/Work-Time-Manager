@@ -24,7 +24,8 @@ Links auf Instagram und YouTube über die jeweiligen eigenen Link-Felder pflegen
 
 ## 3. Veröffentlichung & Automatisierung
 
-- **Planungstool:** Buffer (Free-Plan: 3 Kanäle, max. **10 geplante Posts pro Kanal** gleichzeitig → Planung in **9er-Batches** mit 1 Reserve-Slot pro Kanal).
-- **Video-Quelle für Buffer:** Öffentliches GitHub-Pre-Release `shorts-media-v1` (`--prerelease --latest=false`), das alle fertigen MP4s bereitstellt (MP4s aus `marketing/shorts/out/` werden nicht ins Git-Repo eingecheckt).
-- **Pflicht-Einstellungen je Post:** `isAiGenerated: true` (synthetische Qwen3-TTS-Stimme), `mode: customScheduled`, `schedulingType: automatic`, Zeitzone `Europe/Berlin`, YouTube `type: short` (`categoryId: "28"`, `madeForKids: false`, `privacy: "public"`), Instagram `type: reel` (`shouldShareToFeed: true`), TikTok `type: post`.
+- **Planungstool:** Buffer (Free-Plan: 3 Kanäle, max. **10 geplante Posts pro Kanal** gleichzeitig).
+- **Video-Quelle & Upload für Buffer:** Öffentliches GitHub-Pre-Release `shorts-media-v1` (`--prerelease --latest=false`), das alle fertigen MP4s bereitstellt (MP4s aus `marketing/shorts/out/` werden nicht ins Git-Repo eingecheckt). Vor `create_post` wird jedes Video einmal per `upload_asset` in Buffer registriert (erfordert Buffer-Scopes `assets:write` und `assets:read`).
+- **Pflicht-Einstellungen je Post:** `isAiGenerated: true` (synthetische Qwen3-TTS-Stimme), `mode: customScheduled`, `schedulingType: automatic`, Zeitzone `Europe/Berlin` (So 18:30 / Di 18:00 / Do 18:00), YouTube `type: short` (`categoryId: "28"`, `madeForKids: false`, `privacy: "public"`), Instagram `type: reel` (`shouldShareToFeed: true`), TikTok `type: post`.
+- **Nachfüll-Automation:** Die lokale Antigravity-Automation **`Buffer Shorts Nachfüllung`** läuft am **1. und 15. jedes Monats um 18:00 Uhr (`Europe/Berlin`)**, füllt freie Buffer-Slots (bis 10/10 je Kanal) in der Reihenfolge aus `marketing/shorts/THEMEN.md` auf, aktualisiert dort den Planungsstand und erstellt einen 14-Tage-Metrik-Kurzbericht.
 - **Datenschutz:** Keine privaten E-Mail-Adressen und keine internen Buffer-Organisations-, Kanal- oder Google-Drive-IDs ins öffentliche Repo schreiben (Agenten lesen sie bei Bedarf live über `buffer` bzw. `gdrive`).

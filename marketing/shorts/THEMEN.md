@@ -103,31 +103,39 @@ separat mit echten Geräte-/Emulator-Aufnahmen.
 - **Frequenz (verbindlich):** **3 Beiträge pro Woche** – **Sonntag 18:30**, **Dienstag 18:00**, **Donnerstag 18:00 (MEZ)**, dasselbe Video zeitgleich auf **YouTube Shorts, Instagram Reels und TikTok**. Große Feiertage (z. B. Heiligabend, 24.12.) werden übersprungen.
 - **Mix je Woche:** 1–2 reichweitenstarke Free-Themen + 1 Premium-Nutzen oder Community-Teaser.
 
-### Aktueller Buffer-Planungsstand (Stand 05.12.2026)
+### Aktueller Buffer-Planungsstand (Stand 22.12.2026)
 
-- **Batch 1 (Wochen 1–3, Videos #1–#9 = 27 Posts) ist vollständig in Buffer eingeplant** (9 / 10 Free-Slots je Kanal belegt, alle mit `isAiGenerated: true`, `customScheduled`, `schedulingType: automatic`).
-- **Nächster offener Batch:** startet ab **Woche 4** (`pausen-timer` → `berichte-uebersicht` → `kalender-nachtrag`, voraussichtlich ab Di, 29.12.2026 bzw. nach den Feiertagen), sobald in Buffer wieder Slots frei sind.
+- **Batch 1 (Videos #1–#9, Wochen 1–3):** #1–#7 bereits live (0 Fehler), #8 (`pdf`, heute 18:00) und #9 (`teaser-projekte`, So 27.12.) noch eingeplant.
+- **Batch 2 (Videos #10–#15, Jahreswechsel-Trio + Woche 4):** am 16.12.2026 vollständig über Buffer MCP (`upload_asset` + `create_post`) eingeplant (alle mit `isAiGenerated: true`, `customScheduled`, `schedulingType: automatic`). Silvester (Do, 31.12.2026) wurde analog zu Heiligabend übersprungen. Aktuell sind damit **8 / 10 Free-Slots je Kanal** belegt (#8–#15 bis Di, 12.01.2027).
+- **Automatisches Nachfüllen:** Die lokale Antigravity-Automation **`Buffer Shorts Nachfüllung`** läuft am **1. und 15. jedes Monats um 18:00 Uhr (`Europe/Berlin`)**, prüft freie Buffer-Slots je Kanal und plant die nächsten offenen Videos aus der Reihenfolge unten automatisch nach (erster Nachfüll-Lauf: **01.01.2027 · 18:00 MEZ**).
+- **Nächster offener Batch:** startet ab **Woche 6** (`warnungen-erinnerungen` → `trend-diagramme` → `teaser-kalender-export` ab **Do, 14.01.2027 · 18:00 MEZ**); noch **28 fertige Videos** im Pool (reichen bis ca. Mitte März 2027).
 
 | # | Termin (MEZ) | Video-ID | Kategorie | Status |
 |---|---|---|---|---|
-| 1 | So, 06.12.2026 · 18:30 | `feierabend-rechnen` | Free | in Buffer geplant (YT, IG, TT) |
-| 2 | Di, 08.12.2026 · 18:00 | `pausen` | Free | in Buffer geplant (YT, IG, TT) |
-| 3 | Do, 10.12.2026 · 18:00 | `ueberstunden` | Free | in Buffer geplant (YT, IG, TT) |
-| 4 | So, 13.12.2026 · 18:30 | `feierabend` | Free | in Buffer geplant (YT, IG, TT) |
-| 5 | Di, 15.12.2026 · 18:00 | `prognose` | Premium | in Buffer geplant (YT, IG, TT) |
-| 6 | Do, 17.12.2026 · 18:00 | `pausen-lang` | Free | in Buffer geplant (YT, IG, TT) |
-| 7 | So, 20.12.2026 · 18:30 | `home-office-tage` | Free | in Buffer geplant (YT, IG, TT) |
+| 1 | So, 06.12.2026 · 18:30 | `feierabend-rechnen` | Free | veröffentlicht (YT, IG, TT) |
+| 2 | Di, 08.12.2026 · 18:00 | `pausen` | Free | veröffentlicht (YT, IG, TT) |
+| 3 | Do, 10.12.2026 · 18:00 | `ueberstunden` | Free | veröffentlicht (YT, IG, TT) |
+| 4 | So, 13.12.2026 · 18:30 | `feierabend` | Free | veröffentlicht (YT, IG, TT) |
+| 5 | Di, 15.12.2026 · 18:00 | `prognose` | Premium | veröffentlicht (YT, IG, TT) |
+| 6 | Do, 17.12.2026 · 18:00 | `pausen-lang` | Free | veröffentlicht (YT, IG, TT) |
+| 7 | So, 20.12.2026 · 18:30 | `home-office-tage` | Free | veröffentlicht (YT, IG, TT) |
 | 8 | Di, 22.12.2026 · 18:00 | `pdf` | Premium | in Buffer geplant (YT, IG, TT) |
 | 9 | So, 27.12.2026 · 18:30 | `teaser-projekte` | Teaser | in Buffer geplant (YT, IG, TT; 24.12. ausgelassen) |
+| 10 | Di, 29.12.2026 · 18:00 | `resturlaub` | Free | in Buffer geplant (YT, IG, TT) |
+| 11 | So, 03.01.2027 · 18:30 | `jahresvergleich` | Premium | in Buffer geplant (YT, IG, TT; 31.12. ausgelassen) |
+| 12 | Di, 05.01.2027 · 18:00 | `feiertage-bundesland` | Free | in Buffer geplant (YT, IG, TT) |
+| 13 | Do, 07.01.2027 · 18:00 | `pausen-timer` | Free | in Buffer geplant (YT, IG, TT) |
+| 14 | So, 10.01.2027 · 18:30 | `berichte-uebersicht` | Premium | in Buffer geplant (YT, IG, TT) |
+| 15 | Di, 12.01.2027 · 18:00 | `kalender-nachtrag` | Free | in Buffer geplant (YT, IG, TT) |
 
 ### Gesamt-Reihenfolge (Wochen 1–14)
 
-  1. **Woche 1 (Start & Reichweite – *geplant*):** `feierabend-rechnen` → `pausen` → `ueberstunden`
-  2. **Woche 2 (Alltag & erstes Premium – *geplant*):** `feierabend` → `prognose` *(Premium)* → `pausen-lang`
-  3. **Woche 3 (Premium & Freelancer-Teaser – *geplant*):** `home-office-tage` → `pdf` *(Premium)* → `teaser-projekte` *(Teaser)*
-  4. **Woche 4 (Tagesalltag & Monatsbericht – *nächster Batch*):** `pausen-timer` → `berichte-uebersicht` *(Premium)* → `kalender-nachtrag`
-  5. **Woche 5 (Urlaub, Feiertage & Jahresvergleich):** `resturlaub` → `jahresvergleich` *(Premium)* → `feiertage-bundesland`
-  6. **Woche 6 (Komfort & Trends):** `warnungen-erinnerungen` → `trend-diagramme` *(Premium)* → `teaser-kalender-export` *(Teaser)*
+  1. **Woche 1 (Start & Reichweite – *veröffentlicht*):** `feierabend-rechnen` → `pausen` → `ueberstunden`
+  2. **Woche 2 (Alltag & erstes Premium – *veröffentlicht*):** `feierabend` → `prognose` *(Premium)* → `pausen-lang`
+  3. **Woche 3 (Premium & Freelancer-Teaser – *läuft*):** `home-office-tage` → `pdf` *(Premium)* → `teaser-projekte` *(Teaser)*
+  4. **Woche 4 / Jahreswechsel (Urlaub, Jahresvergleich & Feiertage – *geplant*):** `resturlaub` → `jahresvergleich` *(Premium)* → `feiertage-bundesland`
+  5. **Woche 5 (Tagesalltag & Monatsbericht – *geplant*):** `pausen-timer` → `berichte-uebersicht` *(Premium)* → `kalender-nachtrag`
+  6. **Woche 6 (Komfort & Trends – *nächster Batch*):** `warnungen-erinnerungen` → `trend-diagramme` *(Premium)* → `teaser-kalender-export` *(Teaser)*
   7. **Woche 7 (Datenschutz & Insights):** `datenschutz-sperre` → `insights-wochentag` *(Premium)* → `teaser-widgets` *(Teaser)*
   8. **Woche 8 (Reflexion, Profile & Pausen-Teaser):** `wochen-reflexion` *(Premium)* → `arbeitszeit-profile` *(Premium)* → `teaser-pausenregeln` *(Teaser)*
   9. **Woche 9 (Arbeitsorte, Heatmap & Sync):** `arbeitsorte` → `insights-heatmap` *(Premium)* → `web-cloud-sync`
@@ -144,14 +152,20 @@ separat mit echten Geräte-/Emulator-Aufnahmen.
 ### Standardweg: Buffer MCP + GitHub-Pre-Release `shorts-media-v1`
 
 - [ ] Prüfen, dass alle zu planenden MP4s im GitHub-Pre-Release `shorts-media-v1` (`https://github.com/Riksorax/Work-Time-Manager/releases/download/shorts-media-v1/<id>.mp4`) liegen; neu gerenderte Videos dort per `gh release upload shorts-media-v1 <datei> --clobber` ergänzen/aktualisieren.
-- [ ] In Buffer die freien Slots prüfen (Free-Plan: max. 10 geplante Posts je Kanal → in **9er-Batches** planen, 1 Reserve-Slot frei lassen) und Organisation/Kanäle live per `get_account` / `list_channels` abfragen.
-- [ ] Je Video auf allen 3 Kanälen (**YouTube `Work Time Manager`**, **Instagram `@work_time_manager`**, **TikTok `@work_time_manager`**) mit Text, Hashtags und Titel aus `marketing/shorts/posts/de/<id>.md` planen:
-  - `mode: "customScheduled"`, `schedulingType: "automatic"`, Zeitzone `Europe/Berlin` (So 18:30 / Di 18:00 / Do 18:00).
+- [ ] In Buffer die freien Slots prüfen (Free-Plan: max. 10 geplante Posts je Kanal; `list_posts` am besten kanalweise mit `channelIds: [channelId]` und `first: 20` abfragen) und Organisation/Kanäle live per `get_account` / `list_channels` abfragen.
+- [ ] Jedes Video zuerst einmal per `upload_asset` (erfordert Buffer-Scope `assets:write` + `assets:read`; mit der `shorts-media-v1`-URL und Dateiname `<id>.mp4`) in Buffer registrieren und bei `status: "processing"` per `list_assets` auf `"ready"` warten.
+- [ ] Je Video die Asset-ID auf allen 3 Kanälen (**YouTube `Work Time Manager`**, **Instagram `@work_time_manager`**, **TikTok `@work_time_manager`**) mit Text, Hashtags und Titel aus `marketing/shorts/posts/de/<id>.md` planen:
+  - `mode: "customScheduled"`, `schedulingType: "automatic"`, Zeitzone `Europe/Berlin` (So 18:30 / Di 18:00 / Do 18:00; `+01:00` MEZ bzw. `+02:00` MESZ).
   - **KI-Kennzeichnung Pflicht:** `isAiGenerated: true` auf allen 3 Plattformen setzen.
   - **YouTube:** `type: "short"`, `categoryId: "28"`, `madeForKids: false`, `privacy: "public"`, Titel aus `posts/de/<id>.md`.
   - **Instagram:** `type: "reel"`, `shouldShareToFeed: true`.
   - **TikTok:** Video-Post mit Titel aus `posts/de/<id>.md`.
 - [ ] Nach dem Anlegen per `list_posts` (und stichprobenartig `get_post`) prüfen, dass alle Posts `status: "scheduled"`, `error: null` und ein geladenes Video-Asset haben, und die Tabelle in Abschnitt 3 fortschreiben.
+
+### Wiederkehrende Nachfüll-Automation (Antigravity)
+
+- **Name / Takt:** `Buffer Shorts Nachfüllung` – läuft am **1. und 15. jedes Monats um 18:00 Uhr (`Europe/Berlin`)** (da 10 Buffer-Free-Slots bei 3 Videos/Woche ca. 3 Wochen reichen, verhindert der 14-Tage-Takt Lücken).
+- **Ablauf je Lauf:** Prüft freie Buffer-Slots je Kanal (`list_posts` kanalweise), wählt bis zu 10/10 belegte Slots die nächsten offenen Videos aus Abschnitt 3 (ohne Duplikate; große Feiertage wie Karfreitag, Ostersonntag, 24.12., 31.12. werden übersprungen), registriert MP4s aus `shorts-media-v1` per `upload_asset`, plant alle 3 Kanäle mit Texten aus `posts/de/<id>.md`, aktualisiert Abschnitt 3 dieser Datei (ohne Git-Commit/Push) und gibt einen 14-Tage-Kurzbericht via `get_aggregated_post_metrics` aus.
 
 ### Manueller Fallback (falls ohne Buffer MCP)
 
