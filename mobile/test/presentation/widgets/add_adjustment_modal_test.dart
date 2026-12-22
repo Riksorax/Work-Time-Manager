@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_work_time/core/providers/providers.dart';
@@ -271,4 +272,51 @@ void main() {
           const Duration(hours: 5));
     },
   );
+
+  for (final (width, scale) in [(412.0, 1.0), (320.0, 1.0), (412.0, 1.5)]) {
+    testWidgets(
+      'Auswahl Überstunden/Minusstunden wird nicht abgeschnitten (Breite $width, Schrift $scale)',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 800);
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              settingsViewModelProvider
+                  .overrideWith(_ImmediateSettingsViewModel.new),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('de'),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: const Scaffold(body: AddAdjustmentModal()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        for (final text in ['Überstunden (+)', 'Minusstunden (-)']) {
+          final label = find.text(text);
+          final chip =
+              find.ancestor(of: label, matching: find.byType(ChoiceChip));
+          final paragraph = tester.renderObject<RenderParagraph>(label);
+          // Der Text bekommt seine volle Breite ...
+          expect(paragraph.size.width,
+              greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(1e6) - 0.5),
+              reason: text);
+          // ... und liegt verkleinert ganz im Chip.
+          expect(tester.getRect(label).right,
+              lessThanOrEqualTo(tester.getRect(chip).right),
+              reason: text);
+        }
+      },
+    );
+  }
 }

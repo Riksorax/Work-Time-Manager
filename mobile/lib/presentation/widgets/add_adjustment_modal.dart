@@ -66,6 +66,12 @@ class _AddAdjustmentModalState extends ConsumerState<AddAdjustmentModal> {
     }
   }
 
+  /// Beschriftung der Auswahl. Beide Chips teilen sich die Dialogbreite; passt
+  /// der Text nicht (schmales Gerät, große Schrift), wird er kleiner statt
+  /// abgeschnitten. Aus demselben Grund steht im gewählten Chip kein Haken.
+  Widget _chipLabel(String text) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text));
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -85,7 +91,9 @@ class _AddAdjustmentModalState extends ConsumerState<AddAdjustmentModal> {
             children: [
               Expanded(
                 child: ChoiceChip(
-                  label: Text(l10n.overtimePositiveChip),
+                  showCheckmark: false,
+                  labelPadding: EdgeInsets.zero,
+                  label: _chipLabel(l10n.overtimePositiveChip),
                   selected: !_isNegative,
                   onSelected: (selected) {
                     if (selected) {
@@ -99,7 +107,9 @@ class _AddAdjustmentModalState extends ConsumerState<AddAdjustmentModal> {
               const SizedBox(width: 8),
               Expanded(
                 child: ChoiceChip(
-                  label: Text(l10n.overtimeNegativeChip),
+                  showCheckmark: false,
+                  labelPadding: EdgeInsets.zero,
+                  label: _chipLabel(l10n.overtimeNegativeChip),
                   selected: _isNegative,
                   onSelected: (selected) {
                     if (selected) {
