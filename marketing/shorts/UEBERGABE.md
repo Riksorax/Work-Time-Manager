@@ -73,16 +73,12 @@ Nebenbranches (nur historische Hörtests / alter Entwurf, nicht weiterentwickeln
   `npm run freigeben` (Sammelfreigabe je Charge, nur nach dem OK des Inhabers) und `npm run vorrat`. Ablauf:
   `README.md`, „Prüfen und Freigeben“. Alle 28 ungeplanten Videos sind geprüft und vom Inhaber am 22.12.2026
   freigegeben (`freigaben.json`); 16 davon wurden dafür überarbeitet und im Release `shorts-media-v1` ersetzt.
-- **Google Drive:** Dort liegen von diesen 16 noch die alten Fassungen (`gdrive` war in der Session nicht angemeldet):
-  `arbeitszeit-profile`, `assistant-abfragen`, `design-sprache`, `feiertag-banner`, `monats-pdf`, `offener-vortag`,
-  `ohne-anmeldung`, `pause-nachtragen`, `teaser-pausenregeln`, `teilzeit-schicht`, `trend-diagramme`,
-  `ueberstunden-anpassen`, `ueberstunden-grenze`, `urlaub-schnelleintrag`, `web-cloud-sync`, `wochen-reflexion`.
+- **Google Drive:** Die 16 überarbeiteten Videos sind auch dort ersetzt (43 Dateien, keine Duplikate).
 - **Checks:** `marketing/shorts`: `npm test` (52 / 52 grün).
 
 ## Nächste offene Aufgaben (für neue Chats)
 
 1. **Dauerbetrieb & Nachfüll-Automation begleiten (ab 01.01.2027):**
-   - Die 16 überarbeiteten Videos in Google Drive ersetzen (Liste oben).
    - Prüfen, ob `Buffer Shorts Nachfüllung` ab dem 01.01.2027 zuverlässig
      Woche 6+ (`warnungen-erinnerungen`, `trend-diagramme`, `teaser-kalender-export`, …) ab **Do, 14.01.2027**
      nachfüllt; danach Änderungen an `marketing/shorts/THEMEN.md` bei Gelegenheit einchecken.
