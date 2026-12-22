@@ -49,6 +49,11 @@ zweite Form: Bedienung zeigen, mit echter Wischgeste und Tipp.
   `marketing/shorts/THEMEN.md`; Kanalbilder & Profile: `marketing/social/README.md`. Keine privaten E-Mails oder
   internen Buffer-/Drive-IDs ins Repo einchecken.
 
+- **Sammelfreigabe (Entscheidung 22.12.2026):** Der Inhaber gibt die fertigen Videos je Charge gesammelt frei und nennt
+  nur die, die nicht passen. Erst nach seinem ausdrücklichen OK `npm run freigeben` ausführen, nie vorher und nie von
+  selbst. In Buffer geplant wird nur, was in `freigaben.json` steht. Die Freigabe gilt für genau diese Datei; nach
+  einem Neu-Render neu prüfen und neu freigeben lassen.
+
 ## Harte Kriterien (ein Verstoß heißt: nicht übergeben, erst beheben)
 
 Jedes Kriterium ist am fertigen Video zu prüfen, nicht an der Absicht. Im Bericht je Kriterium eine Zeile: erfüllt
@@ -114,7 +119,25 @@ oder nicht, und woran geprüft.
    `gdrive readonly search` suchen, keine Duplikate). `out/` wird nicht eingecheckt; eingecheckt werden YAML,
    Bildfolge (`frames/de/<name>.mp4` + `.json`), Beitragstext (`posts/de/<id>.md`) und Code.
 
+## Nächste Charge (wenn der Vorrat zu Ende geht)
+
+Auslöser: `npm run vorrat` meldet weniger als 45 Tage (die Nachfüll-Automation rechnet am 1. und 15. dasselbe).
+
+1. **Zahlen ansehen** (Buffer, je Video und Plattform): Views und durchschnittliche Wiedergabedauer. Stand 22.12.2026:
+   Pausen- und Feierabend-Themen liegen vorn, die Wiedergabedauer beträgt 2,3 bis 6,1 s. Die Antwort soll deshalb früher
+   kommen (Frage höchstens 3 s).
+2. **Rund 12 Themen vorschlagen:** etwa die Hälfte neue Varianten der stärksten Themen, dazu neue Funktionen
+   (`FUTURE-FEATURES.md`) und die offenen Android-Videos. Texte gesammelt vom Inhaber freigeben lassen.
+3. **Produzieren** nach „Ablauf für ein neues Video“, dann `npm run pruefen -- <ids>` und Befunde am Einzelbild klären.
+4. **Hochladen** (Release `shorts-media-v1`, Google Drive) und `npm run freigabe-seite -- <ids>` dem Inhaber zeigen.
+5. **Nach seinem OK** `npm run freigeben -- <ids>` und die Reihenfolge in `THEMEN.md` ergänzen.
+
+Herkunft: Prüfung, Freigabe per Prüfsumme und Gemini-Bildprüfung sind aus dem Tory-Workflow übernommen. Figur,
+Stimmen, Untertitel und Buffer-Konto von Tory gehören nicht hierher.
+
 ## Prüfliste vor jeder Übergabe
+
+`npm run pruefen -- <id>` erledigt Messwerte, Rücklesen des Tons und einen Bildbogen; die Punkte unten bleiben Handarbeit.
 
 Das Modell kann das Video weder abspielen noch anhören. Deshalb an Bildern und Messwerten prüfen und im Bericht
 sagen, dass es so geprüft wurde.
@@ -163,7 +186,9 @@ sagen, dass es so geprüft wurde.
 | Rote Zahl ohne Beschriftung schaute unter der Platte hervor (`ueberstunden`, erster Entwurf) | Kriterium 6 |
 | Schnitt vom Dashboard in den Insights-Tab ohne sichtbaren Wechsel (`ueberstunden`, erster Entwurf) | Kriterium 7: eine Seite je Video |
 | Platte war höher als gerechnet und schnitt die Beschriftung „Startzeit“ an (`ueberstunden`) | Höhe ≈ 130 px (Innenabstand und Marke) + 3,42 × Schrift bei drei Zeilen (120 px Schrift: 540 px; 92 px: 444 px); sie wächst während der Frage von Skala 0,97 auf 1,02 um ihre Mitte. Beide Lagen müssen in die Lücken passen; über die Länge der längsten Zeile (`aufhaengerSchrift`) die Höhe wählen, über `hoehe` des `zoom`-Ausschnitts die Lage. Ränder mit Standbildern nachmessen |
+| Frage „In welchen Wochen …?“, Schild „12 Wochen“; Schild schnitt eine Textzeile an (`trend-diagramme`, erst bei der Gemini-Prüfung am 22.12.2026 aufgefallen) | Kriterien 5 und 6: Frage und Schild umgeschrieben. Kurze Werte (bis 7 Zeichen) geben ein höheres Schild (396 px), das mehr Zeilen ganz deckt |
 | Premium-Kennzeichen lag nach dem Wisch über einer Textzeile und blendete beim Szenenwechsel neu ein (`prognose`) | Wischweg so wählen, dass neben dem Kennzeichen (y 280 bis 356, rechts) nur eine kurze Überschrift steht; bei Fortsetzung derselben Folge bleibt es jetzt stehen |
+| Kennzeichen verdeckte den Menüpunkt „Neues Profil“ (`arbeitszeit-profile`); „Anmelden“ im Sync-Video (`web-cloud-sync`); leeres Kästchen statt Emoji (`urlaub-schnelleintrag`) | `premium: { oben: … }` in eine freie Lücke; Web-App angemeldet aufnehmen; der Renderer lädt jetzt Noto Color Emoji |
 
 ## Bekannte Grenzen und offene Punkte
 

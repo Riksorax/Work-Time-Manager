@@ -65,16 +65,25 @@ Nebenbranches (nur historische Hörtests / alter Entwurf, nicht weiterentwickeln
     (`resturlaub` Di 29.12., `jahresvergleich` So 03.01. [Silvester 31.12. ausgelassen], `feiertage-bundesland` Di
     05.01.) und Woche 4 (`pausen-timer` Do 07.01., `berichte-uebersicht` So 10.01., `kalender-nachtrag` Di 12.01.).
   - **Restpool:** noch **28 fertige Videos** (Wochen 6–14 + Saison-Slot `feiertag-banner`), reichen bei 3×/Woche bis
-    ca. Mitte März 2027.
+    zum 16.03.2027.
 - **Nachfüll-Automation eingerichtet:** Die lokale Antigravity-Automation **`Buffer Shorts Nachfüllung`** ist für den
-  **1. und 15. jedes Monats um 18:00 Uhr (`Europe/Berlin`)** angelegt und per Testlauf geprüft (erster Nachfüll-Lauf:
+  **1. und 15. jedes Monats um 18:00 Uhr (`Europe/Berlin`)** angelegt, per Testlauf geprüft und seit 22.12.2026 eingeschaltet; sie plant nur Videos aus `freigaben.json` ein (erster Nachfüll-Lauf:
   01.01.2027 · 18:00 MEZ für Woche 6 ab Do 14.01.2027).
-- **Checks:** `marketing/shorts`: `npm test` (46 / 46 grün).
+- **Prüfen und Freigeben (neu, 22.12.2026):** `npm run pruefen` (Technik, Ton, Bild), `npm run freigabe-seite`,
+  `npm run freigeben` (Sammelfreigabe je Charge, nur nach dem OK des Inhabers) und `npm run vorrat`. Ablauf:
+  `README.md`, „Prüfen und Freigeben“. Alle 28 ungeplanten Videos sind geprüft und vom Inhaber am 22.12.2026
+  freigegeben (`freigaben.json`); 16 davon wurden dafür überarbeitet und im Release `shorts-media-v1` ersetzt.
+- **Google Drive:** Dort liegen von diesen 16 noch die alten Fassungen (`gdrive` war in der Session nicht angemeldet):
+  `arbeitszeit-profile`, `assistant-abfragen`, `design-sprache`, `feiertag-banner`, `monats-pdf`, `offener-vortag`,
+  `ohne-anmeldung`, `pause-nachtragen`, `teaser-pausenregeln`, `teilzeit-schicht`, `trend-diagramme`,
+  `ueberstunden-anpassen`, `ueberstunden-grenze`, `urlaub-schnelleintrag`, `web-cloud-sync`, `wochen-reflexion`.
+- **Checks:** `marketing/shorts`: `npm test` (52 / 52 grün).
 
 ## Nächste offene Aufgaben (für neue Chats)
 
 1. **Dauerbetrieb & Nachfüll-Automation begleiten (ab 01.01.2027):**
-   - Prüfen, ob `Buffer Shorts Nachfüllung` im Automations-Dashboard aktiviert ist und ab dem 01.01.2027 zuverlässig
+   - Die 16 überarbeiteten Videos in Google Drive ersetzen (Liste oben).
+   - Prüfen, ob `Buffer Shorts Nachfüllung` ab dem 01.01.2027 zuverlässig
      Woche 6+ (`warnungen-erinnerungen`, `trend-diagramme`, `teaser-kalender-export`, …) ab **Do, 14.01.2027**
      nachfüllt; danach Änderungen an `marketing/shorts/THEMEN.md` bei Gelegenheit einchecken.
    - Nach Woche 3, 6, 9 und 12 Plattform-Kennzahlen auswerten (Views, Watch-Time, Kommentare beantworten, Play-Console-Installationen).

@@ -1,6 +1,8 @@
 // Prüfung der Videobeschreibung (videos/<sprache>/<id>.yaml). Reine Funktion: Dateizugriffe
 // (gibt es das Bild?) kommen als Funktion von außen, damit die Tests ohne Dateien laufen.
 
+import { FREI, RAND } from '../src/layout.mjs';
+
 export const ARTEN = ['aufhaenger', 'app', 'teaser', 'schluss'];
 
 const KOPF = ['id', 'titel', 'musik', 'ausschnitte', 'szenen'];
@@ -268,8 +270,14 @@ export function pruefeBeschreibung(daten, optionen = {}) {
             }
           }
         }
-        if (s.premium !== undefined && typeof s.premium !== 'boolean') fehler.push(`${o}: „premium“ muss true oder false sein`);
-        szene.premium = s.premium === true;
+        // „premium: { oben: 432 }“ setzt das Kennzeichen tiefer, wenn es sonst Inhalt verdeckt.
+        const lage = istObjekt(s.premium) ? s.premium.oben : undefined;
+        if (istObjekt(s.premium)) {
+          if (!Number.isInteger(lage) || lage < FREI.oben + RAND || lage > FREI.unten - 76 || Object.keys(s.premium).length !== 1) fehler.push(`${o}: „premium.oben“ muss eine ganze Zahl von ${FREI.oben + RAND} bis ${FREI.unten - 76} sein`);
+          else szene.premiumOben = lage;
+          if (s.einblendung !== undefined) fehler.push(`${o}: „premium.oben“ gibt es nicht zusammen mit „einblendung“`);
+        } else if (s.premium !== undefined && typeof s.premium !== 'boolean') fehler.push(`${o}: „premium“ muss true, false oder { oben: … } sein`);
+        szene.premium = s.premium === true || istObjekt(s.premium);
       }
       szenen.push(szene);
     });

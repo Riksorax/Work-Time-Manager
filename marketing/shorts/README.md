@@ -113,7 +113,7 @@ Felder je Art:
 | `app` | `aufhaenger` | Frage in großer Schrift auf einer dunklen Platte über der App, höchstens 60 Zeichen (mit festen Zeilen 90). Mit Zeilenumbrüchen im Text (`"Zeile 1\nZeile 2"`) stehen die Zeilen fest, die Schrift richtet sich nach der längsten, und die Platte sitzt direkt unter dem `zoom`-Ausschnitt statt am unteren Rand der freien Fläche (so lässt sich z. B. die Zeile verdecken, die das Schild danach hervorhebt). Die App bleibt dahinter erkennbar (nur leicht und neutral abgedunkelt, nicht unscharf). Mit `zoom` sitzt die Platte so, dass der angefahrene Ausschnitt (z. B. der große Timer) frei bleibt. Sie kommt in den ersten Bildern herein und verschwindet nach dem ersten Satz der Szene |
 | `app` | `hervorhebung: { auf, zeile, wert, bei }` | Kernaussage als großes Schild: `zeile` klein (optional, höchstens 28 Zeichen), `wert` sehr groß (höchstens 12 Zeichen, in Anführungszeichen). Der Ausschnitt `auf` bekommt einen Rahmen, das Schild wächst daraus hervor und zeigt mit einer Spitze darauf. Es liegt direkt unter dem Ausschnitt (sonst darüber), nie in einer Schutzzone, und verdeckt dort die App; was sichtbar bleiben soll, muss also über dem Ausschnitt stehen. `bei`: Beginn als Anteil der Szenendauer (Standard 0.2). `nach` (nur mit `folge`): Name einer Marke; das Schild erscheint frühestens 10 Bilder, nachdem die Folge sie erreicht hat (z. B. `oben`: Seite steht nach dem Zurückwischen wieder am Anfang). Wird die Marke in der Szene nicht erreicht, ist das ein Fehler |
 | `app` | `einblendung` | Text auf einer dunklen Platte am oberen Rand der freien Fläche, höchstens 44 Zeichen; die Kamerafahrt zielt dann auf die Fläche darunter. Nicht zusammen mit `aufhaenger` |
-| `app` | `premium` | `true` zeigt das Premium-Kennzeichen (Pflicht bei Premium-Funktionen, Regel 2 im Plan). Setzt die Szene eine Premium-Szene mit derselben Folge oder demselben Bild fort, steht es schon und blendet nicht neu ein |
+| `app` | `premium` | `true` zeigt das Premium-Kennzeichen (Pflicht bei Premium-Funktionen, Regel 2 im Plan). Setzt die Szene eine Premium-Szene mit derselben Folge oder demselben Bild fort, steht es schon und blendet nicht neu ein. `{ oben: 432 }` setzt es tiefer (Pixel, 280 bis 1424, nicht zusammen mit `einblendung`), wenn es bei y 280 Inhalt verdeckt |
 | `schluss` | – | Logo auf weißem Träger, „Kostenlos bei Google Play“, `work-time-manager.app`; ohne Satz 2,5 s |
 | `teaser` | `text` (Pflicht) | Text unter dem Schild „Kommt bald“; kein Datum, keine Oberfläche der neuen Funktion |
 | `aufhaenger` | `text` (Pflicht) | Frage in großer Schrift auf Markengrund, ohne App. Nicht mehr der übliche Einstieg: dafür das Feld `aufhaenger` einer `app`-Szene nehmen |
@@ -210,6 +210,23 @@ python tts/synth.py videos/de/probe.yaml      # macht `npm run render` von selbs
 - Stille am Anfang und Ende jeder Datei (auch einer eigenen Aufnahme) wird bis auf `ton_rest` Sekunden
   abgeschnitten; `dauer.json` trägt die gekürzte Länge. Als Stille gilt alles unter −42 dB zum lautesten Wert.
 
+### Prüfen und Freigeben
+
+Einmalig einrichten (eigene Umgebung, damit die Versionen der Sprecher-Umgebung unberührt bleiben):
+`uv venv --python 3.12 tts/.venv-pruefen` und
+`uv pip install --python tts/.venv-pruefen/Scripts/python.exe -r tts/requirements-pruefen.txt`.
+Die Bildprüfung braucht die Antigravity-CLI `agy` (angemeldet), `freigeben` braucht `gh`.
+
+| Befehl | Zweck |
+|---|---|
+| `npm run pruefen -- <id> …` oder `--offen` | Technik (Maße, Länge, Lautheit), Ton per Spracherkennung zurückgelesen, Bildbogen, Bildprüfung durch Gemini (`--ohne-gemini` lässt sie weg). Ergebnis: `out/<id>/pruefung/` |
+| `npm run freigabe-seite -- <id> …` oder `--offen` | baut `out/freigabe.html` mit allen Videos und Hinweisen für die Sammelfreigabe |
+| `npm run freigeben -- <id> …` oder `--offen [--ausser id,id]` | trägt die Freigabe mit Prüfsumme in `freigaben.json` ein, nur wenn geprüft, unverändert und im Release `shorts-media-v1` dieselbe Datei liegt |
+| `npm run vorrat` | wie lange die Videos reichen; unter 45 Tagen beginnt die nächste Charge |
+
+`--offen` meint alle Videos, die nicht in der Planungstabelle von `THEMEN.md` stehen. Gemini hört keinen Ton und
+irrt sich bei Bildern gelegentlich: Befunde am Einzelbild nachsehen, bevor etwas geändert wird.
+
 ### Musik
 
 Optional: Datei mit Lizenz für gewerbliche Nutzung nach `musik/` legen (Quelle und Lizenz in einer Textdatei
@@ -221,7 +238,9 @@ bei Bedarf wiederholt und am Ende ausgeblendet.
 `frames/de/platzhalter.png` und `frames/de/platzhalter_folge.*` gehören zum Probevideo. Neu erzeugen:
 `npm run platzhalter` bzw. `npm run platzhalter-folge` (braucht `dashboard_vor_start.png` und
 `dashboard_gestartet.png`). Die echten App-Bilder schreibt `flutter test tool/shorts_frames`, die Bildfolgen
-`flutter test tool/shorts_sequences` (beide aus `mobile/`) nach `frames/de/`.
+`flutter test tool/shorts_sequences` (beide aus `mobile/`) nach `frames/de/`. Die Folge `web_dashboard_sync` nimmt
+`E2E_EMULATORS=1 npx playwright test -c playwright.shorts.config.ts` (aus `web/`, braucht Java 21, Chrome und `ffmpeg`)
+von der angemeldeten Web-App auf.
 
 ## Hörtest der Stimmen
 

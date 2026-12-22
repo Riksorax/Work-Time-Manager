@@ -5,10 +5,10 @@ id: wochen-reflexion
 titel: Freitag Feierabend – Wochen-Reflexion in Sekunden
 
 ausschnitte:
-  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.3 }
-  # Titel + erstes Reflexionsfeld „Was lief gut?“ im Dialog (y 445–910 px, <= 1068 px),
-  # endet sauber oberhalb von „Was war anstrengend?“, Schild „KW 45“ sauber darunter.
-  reflexion_felder: { x: 0.085, y: 0.232, breite: 0.83, hoehe: 0.242 }
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.3078 }
+  # Titel + erstes Reflexionsfeld „Was lief gut?“ im Dialog (y 445–894 px),
+  # endet sauber oberhalb von „Was war anstrengend?“, Schild (346 px) deckt das zweite Feld ganz und endet über den Knöpfen.
+  reflexion_felder: { x: 0.085, y: 0.232, breite: 0.83, hoehe: 0.2336 }
 
 szenen:
   - art: app
@@ -30,7 +30,7 @@ szenen:
     folge: wochen_reflexion_dialog
     premium: true
     zoom: { auf: reflexion_felder, faktor: 1.0 }
-    hervorhebung: { auf: reflexion_felder, zeile: Wochen-Reflexion, wert: "KW 45", nach: dialog_offen, bei: 0 }
+    hervorhebung: { auf: reflexion_felder, zeile: "Wochen-Reflexion KW 45", wert: "Rückblick", nach: dialog_offen, bei: 0 }
     saetze:
       - "Was lief gut, was war schwer – dein Rückblick für Kalenderwoche 45."
 

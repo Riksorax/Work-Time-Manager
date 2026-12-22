@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "gesamturteil": { "type": "string", "enum": ["in_ordnung", "ansehen", "ueberarbeiten"] },
+    "befunde": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "zeit": { "type": "string", "description": "mm:ss" },
+          "kriterium": { "type": "string", "enum": ["antwort_passt_nicht", "widerspruch_bild_text", "text_angeschnitten", "rote_zahl_verdeckt", "unlesbar", "sonstiges"] },
+          "schwere": { "type": "string", "enum": ["hoch", "mittel", "niedrig"] },
+          "befund": { "type": "string" }
+        },
+        "required": ["zeit", "kriterium", "schwere", "befund"]
+      }
+    }
+  },
+  "required": ["gesamturteil", "befunde"]
+}

@@ -1,0 +1,114 @@
+{
+ "arbeitsorte": {
+  "sha256": "6e32e1d053fd64294796becdcc97daf5a3237cfd3c4df33c738a2d108775cec6",
+  "am": "2026-12-22"
+ },
+ "arbeitszeit-profile": {
+  "sha256": "1748d82746beace703d6f711bcc1c03455dc83f785c96ea5305e006a935c8f8b",
+  "am": "2026-12-22"
+ },
+ "assistant-abfragen": {
+  "sha256": "ae9463be29c76cdb152aceba2998e25a42d4faea3b4cd501c7e7bbb366fae8f3",
+  "am": "2026-12-22"
+ },
+ "datenschutz-sperre": {
+  "sha256": "833ae32107c95d9413e880e5696492034bebf6f5cee729d0fefd10cbf2372cf4",
+  "am": "2026-12-22"
+ },
+ "dauer-ueberstunden": {
+  "sha256": "b9aac6a3a6d8fd9f0907f92ae4e52c36ab2774f7d293456f1a18d2f4db4d9557",
+  "am": "2026-12-22"
+ },
+ "design-sprache": {
+  "sha256": "e829e0e4e272b3bb7ffddfad674a71f2973bf100c7e5f56ebc8c3c484a195251",
+  "am": "2026-12-22"
+ },
+ "feiertag-banner": {
+  "sha256": "dda4f2ec6c40b7efd61702531c2c08fd1044bb81549c35ff28e29f80b779c4b2",
+  "am": "2026-12-22"
+ },
+ "gleitzeit-abbau": {
+  "sha256": "6a252b22732b0ca2beafad1d371388a0ef4d416bd7baf4b4e562a5aaa205ad69",
+  "am": "2026-12-22"
+ },
+ "insights-heatmap": {
+  "sha256": "0f7f8eeb3ffd7e92189ba16c731e5966dbfc9d02487a03e8f273a72f8e19b298",
+  "am": "2026-12-22"
+ },
+ "insights-wochentag": {
+  "sha256": "64e31eeb06bb45e6b26c5cd0f0bbbde1fe69fc9fcb97560d84800e56d6f54c34",
+  "am": "2026-12-22"
+ },
+ "monats-pdf": {
+  "sha256": "b2667bd06f432e2d066dfd6394c1bff305def62e242a570200ce4bb1bf3efa3f",
+  "am": "2026-12-22"
+ },
+ "offener-vortag": {
+  "sha256": "ae76dc9485d4b0e6a045aa8999d0b72bcfbc964c4d0a743754f2028feee5b48c",
+  "am": "2026-12-22"
+ },
+ "ohne-anmeldung": {
+  "sha256": "df2c6f8962327fdc10729aa40d7fc695388d49027b05cc75628a402ad23e6c29",
+  "am": "2026-12-22"
+ },
+ "pause-nachtragen": {
+  "sha256": "c5b78e6a49b98f8fa210ec59c6d323fc1cd97981329d667f4a22f34f1affb673",
+  "am": "2026-12-22"
+ },
+ "tagesbericht-detail": {
+  "sha256": "730feeea19424725d455905afbf512de9b0c9d092bd1c186bf20137dab563fb4",
+  "am": "2026-12-22"
+ },
+ "teaser-kalender-export": {
+  "sha256": "70862a4021d2605bdb873cb564e04d7b9ecc8df8d87ff9f32b46087cc2fa37ef",
+  "am": "2026-12-22"
+ },
+ "teaser-pausenregeln": {
+  "sha256": "46245118416e09d72e5cd73c6e416be493060795e774c5687b70a3ec14037931",
+  "am": "2026-12-22"
+ },
+ "teaser-widgets": {
+  "sha256": "b124afe979aae80504623a360837d472421dfd4ed13f5a20785af39f5b1ec33f",
+  "am": "2026-12-22"
+ },
+ "teilzeit-schicht": {
+  "sha256": "4ca1f23bfdb07fa0d6d22b993fb852c8f992657e3c8b7470ad9c425201071d40",
+  "am": "2026-12-22"
+ },
+ "trend-diagramme": {
+  "sha256": "72ca4a682c4d52bca922344c0d7994a7bf09b1f3c01aaf2d12e90bbc6f3f01f9",
+  "am": "2026-12-22"
+ },
+ "ueberstunden-anpassen": {
+  "sha256": "5bcc4f9f9b7e4f9f05ae221a0c46d07f404a0ba910336cf8b8e747ec547ea619",
+  "am": "2026-12-22"
+ },
+ "ueberstunden-grenze": {
+  "sha256": "6adc0300f1d0687b119cd1d53b62f1e45cee46a1499e4dfd9e646e5c69c4de98",
+  "am": "2026-12-22"
+ },
+ "urlaub-schnelleintrag": {
+  "sha256": "c4303cbbe30b5d32a191f9f3ad18d217759a0ca94ea790c920ad6cb92c8bd287",
+  "am": "2026-12-22"
+ },
+ "warnungen-erinnerungen": {
+  "sha256": "62062c474737f74774d6ce2111c705cf63d95e4c632fd06c97baefaddf8cc7ec",
+  "am": "2026-12-22"
+ },
+ "web-cloud-sync": {
+  "sha256": "46e19ae38cd9a38dad01d2143c05f3755ba726499817abebb1338bf23534ccc7",
+  "am": "2026-12-22"
+ },
+ "wochen-reflexion": {
+  "sha256": "1c59ce17a8dd4ccb760ac799cd71d61f125df9a2b0dd250bdf1d3efebb40775e",
+  "am": "2026-12-22"
+ },
+ "wochen-trend": {
+  "sha256": "e91d1757c90df585b0148e7a1c9859cdc60542bc6bea1c7f33df087b354d9978",
+  "am": "2026-12-22"
+ },
+ "wochenbericht-detail": {
+  "sha256": "16ccf65ffe191f6f72a0e65d8c658926b2ae3d82aa0f8d5293efe5b95ebcde77",
+  "am": "2026-12-22"
+ }
+}

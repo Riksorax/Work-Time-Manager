@@ -198,3 +198,17 @@ test('Satz ohne Ton ist ein Fehler', () => {
   pruefe({ saetze: [alle.saetze[0], eintrag('02', 'Alter Text.'), alle.saetze[2]] }, /Satz 02 .*anderem Text/);
   pruefe({ saetze: [alle.saetze[0], alle.saetze[1], { ...alle.saetze[2], sekunden: 0 }] }, /Satz 03 .*keine Länge/);
 });
+
+test('Premium-Kennzeichen: true, false oder eine Lage in der freien Fläche', () => {
+  const mit = (premium, mehr = {}) => {
+    const d = gueltig();
+    Object.assign(d.szenen[1], { premium }, mehr);
+    return d;
+  };
+  assert.equal(pruefeBeschreibung(mit(true)).szenen[1].premiumOben, undefined);
+  const b = pruefeBeschreibung(mit({ oben: 432 }));
+  assert.equal(b.szenen[1].premium, true);
+  assert.equal(b.szenen[1].premiumOben, 432);
+  for (const falsch of [{ oben: 100 }, { oben: 1450 }, { oben: 'tief' }, {}, { oben: 432, links: 1 }]) fehlerVon(mit(falsch), /premium\.oben/);
+  fehlerVon(mit('ja'), /„premium“ muss/);
+});

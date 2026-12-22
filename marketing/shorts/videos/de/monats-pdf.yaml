@@ -8,7 +8,7 @@ id: monats-pdf
 titel: Monatsbericht & Home-Office-PDF mit einem Tippen exportieren
 
 ausschnitte:
-  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.265 }
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.2374 }
 
 szenen:
   - art: app

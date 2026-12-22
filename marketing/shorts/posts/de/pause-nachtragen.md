@@ -5,7 +5,7 @@
 
 ## Text (TikTok / Instagram Reels / YouTube Shorts)
 
-Kurze Pause vergessen oder lieber genau benennen? In Work Time Manager änderst du Name, Startzeit und Endzeit jeder Pause jederzeit direkt im Dashboard – vom Arzttermin bis zur Kaffeepause.
+Pause falsch oder ohne Namen eingetragen? In Work Time Manager änderst du Name, Startzeit und Endzeit jeder Pause jederzeit direkt im Dashboard – vom Arzttermin bis zur Kaffeepause.
 
 Kostenlos bei Google Play (Link im Profil) und im Browser unter work-time-manager.app.
 

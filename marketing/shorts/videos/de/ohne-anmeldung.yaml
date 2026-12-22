@@ -8,7 +8,7 @@ id: ohne-anmeldung
 titel: Zeiterfassung sofort starten – kostenlos und ohne Anmeldung
 
 ausschnitte:
-  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.228 }
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.2108 }
 
 szenen:
   - art: app

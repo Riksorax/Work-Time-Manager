@@ -2277,10 +2277,12 @@ void main() {
       await frame();
     }
 
-    // Wisch runter: Balkendiagramm „Arbeitszeit je Woche“ steht unter dem
-    // Premium-Kennzeichen, darunter bleibt Platz fürs Schild.
+    // Wisch runter: Das Balkendiagramm „Arbeitszeit je Woche“ beginnt direkt
+    // unter dem Premium-Kennzeichen (y 280–356 px); die letzte Textzeile der
+    // Karte darüber liegt damit unter der Tab-Leiste. Darunter bleibt Platz
+    // fürs Schild.
     final beforeTop = t.getRect(barCard).top;
-    final targetTop = screenHeight / screenDpr * 0.205;
+    final targetTop = screenHeight / screenDpr * 0.179;
     final delta = (beforeTop - targetTop).clamp(0.0, scroll.maxScrollExtent);
     marks['wisch'] = await _dragBy(
         t, rec, frame, _at(0.88, 0.72), -(delta + 18.0),

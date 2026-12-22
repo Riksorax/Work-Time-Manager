@@ -15,9 +15,9 @@ szenen:
   - art: app
     folge: pause_bearbeiten_dialog
     zoom: { auf: ueber_platte, faktor: 1.0 }
-    aufhaenger: "Pause vergessen\noder sauber\nbenennen?"
+    aufhaenger: "Deine Pause ist\nfalsch oder ohne\nNamen erfasst?"
     saetze:
-      - "Pause vergessen oder willst du sie genau benennen?"
+      - "Deine Pause ist falsch oder ohne Namen erfasst?"
 
   - art: app
     folge: pause_bearbeiten_dialog

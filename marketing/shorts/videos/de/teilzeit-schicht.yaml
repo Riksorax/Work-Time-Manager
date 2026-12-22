@@ -7,7 +7,7 @@ id: teilzeit-schicht
 titel: Teilzeit, 4-Tage-Woche & Schichtarbeit flexibel einstellen
 
 ausschnitte:
-  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.268 }
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.2956 }
 
 szenen:
   - art: app

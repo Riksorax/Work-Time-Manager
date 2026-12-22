@@ -8,6 +8,10 @@
     "render": "node render.mjs",
     "platzhalter": "node render.mjs --platzhalter",
     "platzhalter-folge": "node platzhalter-folge.mjs",
+    "pruefen": "node pruefen.mjs",
+    "freigabe-seite": "node freigeben.mjs --seite",
+    "freigeben": "node freigeben.mjs",
+    "vorrat": "node vorrat.mjs",
     "test": "node --test"
   },
   "engines": {

@@ -9,7 +9,7 @@ id: urlaub-schnelleintrag
 titel: Ganze Urlaubswoche per Schnell-Eintrag auf einmal eintragen
 
 ausschnitte:
-  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.25 }
+  ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.2281 }
   urlaub_kopf: { x: 0.11, y: 0.33, breite: 0.78, hoehe: 0.21 }
 
 szenen:

@@ -80,7 +80,28 @@ Future<void> loadScreenFonts() async {
     'Roboto-MediumItalic.ttf',
   ]);
   await family('MaterialIcons', ['MaterialIcons-Regular.otf']);
+
+  // Farbige Emojis („🏖️ Urlaub“) fehlen in Roboto und wären sonst ein leeres
+  // Kästchen. Noto Color Emoji (Schrift von Android) liegt im Flutter-SDK.
+  final emoji = File('${_fontsDir().parent.parent.parent.parent.path}'
+      '/engine/src/flutter/txt/third_party/fonts/NotoColorEmoji.ttf');
+  if (!emoji.existsSync()) {
+    throw StateError('Noto Color Emoji nicht gefunden: ${emoji.path}');
+  }
+  final bytes = emoji.readAsBytesSync();
+  await (FontLoader(_emojiFamily)
+        ..addFont(Future.value(ByteData.view(bytes.buffer))))
+      .load();
 }
+
+const _emojiFamily = 'Noto Color Emoji';
+
+/// Theme der App; Zeichen, die Roboto nicht hat, kommen wie auf dem Gerät aus
+/// der Emoji-Schrift.
+ThemeData _withEmoji(ThemeData theme) => theme.copyWith(
+      textTheme:
+          theme.textTheme.apply(fontFamilyFallback: const [_emojiFamily]),
+    );
 
 const _user = UserEntity(id: 'store-demo', email: 'demo@example.com');
 
@@ -294,8 +315,8 @@ Future<AppScreen> openAppScreen(
   final key = GlobalKey();
   Widget buildApp(ThemeMode mode) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
+        theme: _withEmoji(AppTheme.lightTheme),
+        darkTheme: _withEmoji(AppTheme.darkTheme),
         themeMode: mode,
         locale: Locale(locale),
         localizationsDelegates: AppLocalizations.localizationsDelegates,

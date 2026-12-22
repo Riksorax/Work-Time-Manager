@@ -23,7 +23,7 @@ szenen:
   - art: app
     folge: feiertag_banner_dashboard
     zoom: { auf: feiertag_hinweis, faktor: 1.0 }
-    hervorhebung: { auf: feiertag_hinweis, zeile: "Tag der Arbeit", wert: "Feiertag", bei: 0.05 }
+    hervorhebung: { auf: feiertag_hinweis, zeile: "Feiertag: Tag der Arbeit", wert: "Automatisch", bei: 0.05 }
     saetze:
       - "Die App erkennt die gesetzlichen Feiertage deines Bundeslands automatisch – direkt im Dashboard."
 

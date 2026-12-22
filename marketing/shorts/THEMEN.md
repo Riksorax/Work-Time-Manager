@@ -69,7 +69,7 @@ mit echten App- bzw. Web-App-Aufnahmen gerendert und gegen alle 9 harten Kriteri
 | 36 | `feiertag-banner` | Free | Gesetzlicher Feiertag automatisch im Dashboard (`Tag der Arbeit`) | `feiertag_banner_dashboard` | geprüft |
 | 37 | `tagesbericht-detail` | Free | Tagesbericht unter dem Kalender mit Soll, Ist und Saldo (`+00:20`) | `tagesbericht_detail` | geprüft |
 | 38 | `ohne-anmeldung` | Free | Sofort ohne Anmeldung kostenlos & lokal nutzbar (`Offline-Modus`) | `gast_modus_lokal` | geprüft |
-| 39 | `design-sprache` | Free | Helles/dunkles Design (live Dunkelmodus) & Deutsch/Englisch | `design_sprache_wechsel` | geprüft |
+| 39 | `design-sprache` | Free | Dunkles Design mit einem Tippen (live Dunkelmodus) | `design_sprache_wechsel` | geprüft |
 | 40 | `wochenbericht-detail` | Premium | Wochenbericht KW 45 mit Tagesliste, Wochensumme (`40:50 h`) & PDF-Export | `wochenbericht_detail` | geprüft |
 | 41 | `monats-pdf` | Premium | Monats-Tab: Monatsbericht-PDF & Home-Office-PDF mit einem Tippen (`2 PDFs`) | `monats_pdf_export` | geprüft |
 | 42 | `dauer-ueberstunden` | Premium | Insights Dauer-Überstunden-Hinweis bei vielen Tagen über dem Soll (`12 Tage`) | `insights_dauer_ueberstunden` | geprüft |
@@ -162,10 +162,16 @@ separat mit echten Geräte-/Emulator-Aufnahmen.
   - **TikTok:** Video-Post mit Titel aus `posts/de/<id>.md`.
 - [ ] Nach dem Anlegen per `list_posts` (und stichprobenartig `get_post`) prüfen, dass alle Posts `status: "scheduled"`, `error: null` und ein geladenes Video-Asset haben, und die Tabelle in Abschnitt 3 fortschreiben.
 
+### Freigabe und Vorrat
+
+- Eingeplant wird nur, was in `freigaben.json` steht (Sammelfreigabe des Inhabers je Charge, `CLAUDE.md`).
+- `npm run vorrat` zeigt, wie lange die Videos reichen. Unter 45 Tagen beginnt die nächste Charge (`CLAUDE.md`,
+  „Nächste Charge“); bei unverändertem Takt ist das am 01.02.2027 der Fall (Vorrat bis 16.03.2027).
+
 ### Wiederkehrende Nachfüll-Automation (Antigravity)
 
 - **Name / Takt:** `Buffer Shorts Nachfüllung` – läuft am **1. und 15. jedes Monats um 18:00 Uhr (`Europe/Berlin`)** (da 10 Buffer-Free-Slots bei 3 Videos/Woche ca. 3 Wochen reichen, verhindert der 14-Tage-Takt Lücken).
-- **Ablauf je Lauf:** Prüft freie Buffer-Slots je Kanal (`list_posts` kanalweise), wählt bis zu 10/10 belegte Slots die nächsten offenen Videos aus Abschnitt 3 (ohne Duplikate; große Feiertage wie Karfreitag, Ostersonntag, 24.12., 31.12. werden übersprungen), registriert MP4s aus `shorts-media-v1` per `upload_asset`, plant alle 3 Kanäle mit Texten aus `posts/de/<id>.md`, aktualisiert Abschnitt 3 dieser Datei (ohne Git-Commit/Push) und gibt einen 14-Tage-Kurzbericht via `get_aggregated_post_metrics` aus.
+- **Ablauf je Lauf:** Prüft freie Buffer-Slots je Kanal (`list_posts` kanalweise), wählt bis zu 10/10 belegte Slots die nächsten offenen und freigegebenen Videos aus Abschnitt 3 (ohne Duplikate; große Feiertage wie Karfreitag, Ostersonntag, 24.12., 31.12. werden übersprungen), registriert MP4s aus `shorts-media-v1` per `upload_asset`, plant alle 3 Kanäle mit Texten aus `posts/de/<id>.md`, aktualisiert Abschnitt 3 dieser Datei (ohne Git-Commit/Push) und gibt einen 14-Tage-Kurzbericht via `get_aggregated_post_metrics` aus.
 
 ### Manueller Fallback (falls ohne Buffer MCP)
 

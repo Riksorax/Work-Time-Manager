@@ -25,7 +25,7 @@ szenen:
   - art: app
     folge: ueberstunden_grenze_dialog
     zoom: { auf: grenze_bereich, faktor: 1.0 }
-    hervorhebung: { auf: grenze_bereich, zeile: Gleitzeit-Warnung, wert: "Ab 20 Std.", nach: warnungen_sichtbar, bei: 0 }
+    hervorhebung: { auf: grenze_bereich, zeile: "Gleitzeit-Warnung ab", wert: "20 Std.", nach: warnungen_sichtbar, bei: 0 }
     saetze:
       - "Erreichst du dein Limit für Über- oder Minusstunden, warnt dich die App sofort."
 

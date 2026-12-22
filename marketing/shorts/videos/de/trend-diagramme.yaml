@@ -8,26 +8,27 @@ titel: Arbeitszeit- und Überstunden-Trend über 12 Wochen
 ausschnitte:
   # Seitenanfang bis unter Wochen-Trend (wie prognose.yaml, deckt Prognose-Karte exakt).
   bis_wochen_trend: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.338 }
-  # Oberer Teil der Balkendiagramm-Karte „Arbeitszeit je Woche“ (y 397–1020 px, unter dem
-  # Premium-Kennzeichen), damit das Schild sauber darunter in der freien Fläche (bis y 1500) liegt.
-  trend_balken_bereich: { x: 0.04, y: 0.207, breite: 0.92, hoehe: 0.34 }
+  # Diagramm „Arbeitszeit je Woche“ bis unter die KW-Beschriftung (y 350–1009 px). Das Schild („12“,
+  # 396 px hoch) steht damit von y 1045 bis 1441 und deckt die Zeilen darunter ganz: „KW 46 …“ ab
+  # y 1050 bis „Saldo.“ bis y 1435 (am Einzelbild gemessen).
+  trend_balken_bereich: { x: 0.04, y: 0.1823, breite: 0.92, hoehe: 0.3431 }
 
 szenen:
   - art: app
     folge: trend_diagramme_wechsel
     premium: true
     zoom: { auf: bis_wochen_trend, faktor: 1.0 }
-    aufhaenger: "In welchen Wochen\narbeitest du\nam meisten?"
+    aufhaenger: "Du kennst nur\ndeine Stunden von\ndieser Woche?"
     saetze:
-      - "In welchen Wochen arbeitest du eigentlich am meisten über deinem Soll?"
+      - "Du kennst nur die Stunden von dieser Woche?"
 
   - art: app
     folge: trend_diagramme_wechsel
     premium: true
     zoom: { auf: trend_balken_bereich, faktor: 1.0 }
-    hervorhebung: { auf: trend_balken_bereich, zeile: Arbeitszeit-Trend, wert: "12 Wochen", nach: diagramm, bei: 0 }
+    hervorhebung: { auf: trend_balken_bereich, zeile: Wochen auf einen Blick, wert: "12", nach: diagramm, bei: 0 }
     saetze:
-      - "Mit Premium zeigen dir die Diagramme Arbeitszeit und Überstunden der letzten 12 Wochen oder 12 Monate."
+      - "Mit Premium siehst du Arbeitszeit und Überstunden der letzten 12 Wochen auf einen Blick, als Diagramm."
 
   - art: schluss
     saetze:

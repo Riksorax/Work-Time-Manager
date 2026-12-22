@@ -7,7 +7,7 @@ id: teaser-pausenregeln
 titel: Individuelle Pausenregeln – kommt bald
 
 ausschnitte:
-  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.129 }
+  ueber_platte: { x: 0.1, y: 0.0965, breite: 0.8, hoehe: 0.1217 }
 
 szenen:
   - art: app

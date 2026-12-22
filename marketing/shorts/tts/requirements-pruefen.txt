@@ -1,0 +1,2 @@
+# Eigene Umgebung tts/.venv-pruefen, getrennt von der Sprecher-Umgebung (Versionen von transformers/tokenizers)
+faster-whisper==1.2.1

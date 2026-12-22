@@ -9,15 +9,15 @@ titel: Überstunden-Saldo manuell übernehmen oder anpassen
 
 ausschnitte:
   ueber_platte: { x: 0.1, y: 0.1, breite: 0.8, hoehe: 0.255 }
-  anpassen_mitte: { x: 0.10, y: 0.245, breite: 0.80, hoehe: 0.265 }
+  anpassen_mitte: { x: 0.10, y: 0.245, breite: 0.80, hoehe: 0.2603 }
 
 szenen:
   - art: app
     folge: ueberstunden_anpassen_dialog
     zoom: { auf: ueber_platte, faktor: 1.0 }
-    aufhaenger: "Start-Saldo\noder Auszahlung\nanpassen?"
+    aufhaenger: "Start-Saldo neu\neintragen oder\nanpassen?"
     saetze:
-      - "Start-Saldo übernehmen oder Überstunden anpassen?"
+      - "Start-Saldo neu eintragen oder Überstunden anpassen?"
 
   - art: app
     folge: ueberstunden_anpassen_dialog

@@ -8,14 +8,14 @@ id: offener-vortag
 titel: Gestern vergessen zu stoppen? Offenen Vortag sauber beenden
 
 ausschnitte:
-  ueber_platte: { x: 0.1, y: 0.05, breite: 0.8, hoehe: 0.19 }
+  ueber_platte: { x: 0.1, y: 0.05, breite: 0.8, hoehe: 0.1948 }
   vortag_kopf: { x: 0.09, y: 0.228, breite: 0.82, hoehe: 0.258 }
 
 szenen:
   - art: app
     folge: offener_vortag_banner
     zoom: { auf: ueber_platte, faktor: 1.0 }
-    aufhaenger: "Gestern vergessen\nzu stoppen –\nwas jetzt?"
+    aufhaenger: "Gestern nicht\ngestoppt –\nwas jetzt?"
     saetze:
       - "Gestern vergessen, abends auszustempeln?"
 
@@ -28,7 +28,7 @@ szenen:
   - art: app
     folge: offener_vortag_banner
     zoom: { auf: vortag_kopf, faktor: 1.0 }
-    hervorhebung: { auf: vortag_kopf, zeile: "Offener Vortag", wert: "15:52 Uhr", nach: dialog_offen, bei: 0 }
+    hervorhebung: { auf: vortag_kopf, zeile: "Vortag beenden um", wert: "15:52 Uhr", nach: dialog_offen, bei: 0 }
     saetze:
       - "Ein Tippen genügt: Du trägst das echte Ende ein oder setzt einfach fort."
 
